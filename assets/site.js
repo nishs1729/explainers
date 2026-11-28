@@ -197,5 +197,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 
-  window.XP = {catalog: CAT, base: BASE, url, effectiveTheme: effective, setTheme, byId, seriesOf, esc};
+  window.XP = Object.assign(window.XP || {}, {catalog: CAT, base: BASE, url, effectiveTheme: effective, setTheme, byId, seriesOf, esc});
 })();

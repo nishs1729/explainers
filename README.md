@@ -12,7 +12,10 @@ site works straight from the repo on GitHub Pages or opened locally.
 index.html              home page: cards or list view, search
 assets/
   catalog.js            the list of every explainer (the single source of truth)
-  site.js, site.css     top bar, theme switch, series navigation, footer
+  site.js, site.css     theme tokens, top bar, theme switch, series navigation, footer
+  explainer.css         shared layout, typography, widgets, tables, and quiz styles
+  explainer.js          shared DOM, HiDPI canvas, chart, math, and quiz helpers (XP.lib)
+  datasets.js           shared datasets for statistics explainers (XP.data)
   quotes.js             the footer's random quotes (each with a traceable source)
   home.js               renders the home page from the catalog
   thumbs/               card images, <id>-light.png and <id>-dark.png
@@ -21,24 +24,30 @@ probability/            one folder per category, one file per topic
 tools/
   check.py              checks catalog, files and every link/#anchor
   thumbs.py             regenerates the card images with headless Chrome
+  verify.py             runs headless-Chrome runtime & visual diff checks
 ```
 
-Each explainer is a self-contained page with its own styles. It only needs to
-define the usual theme tokens (`--bg`, `--ink`, `--accent`, …, with the
-`[data-theme="dark"]` / `[data-theme="light"]` overrides) and redraw its
-charts when the `data-theme` attribute on `<html>` changes.
+Each explainer is a self-contained HTML page with only its page-specific styles
+and widget scripts; shared theme tokens (`--bg`, `--ink`, `--accent`, …),
+components, and chart helpers come from `assets/`.
 
 ## Adding an explainer
 
 1. Write the page at `<category>/<topic>.html`. Link other pages relatively
    (`binomial.html`, `../probability/binomial.html`).
-2. Add these lines just before `</head>`:
+2. Add these lines just before `</head>` (before any page-specific `<style>`):
    ```html
    <script>try{var t=localStorage.getItem('xp-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
    <link rel="stylesheet" href="../assets/site.css">
+   <link rel="stylesheet" href="../assets/explainer.css">
    <script src="../assets/catalog.js" defer></script>
    <script src="../assets/site.js" defer></script>
    ```
+   And before the page's inline `<script>` at the end of `<body>`, load:
+   ```html
+   <script src="../assets/explainer.js"></script>
+   ```
+   (plus `<script src="../assets/datasets.js"></script>` if it uses `XP.data`).
 3. Add an entry to `assets/catalog.js` under its category (a new category is
    a new object in `categories`). To make it part of a reading order, add its
    id to a `series`; otherwise it shows as a standalone topic.

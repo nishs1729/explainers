@@ -82,7 +82,7 @@ def main():
             errors.append(f"{rel}: not listed in assets/catalog.js")
         text = p.read_text()
         if p.resolve() in paths:
-            for need in ("assets/site.css", "assets/catalog.js", "assets/site.js"):
+            for need in ("assets/site.css", "assets/explainer.css", "assets/catalog.js", "assets/site.js", "assets/explainer.js"):
                 if need not in text:
                     errors.append(f"{rel}: does not load {need}")
         for tag, ref, line in parse(p).refs:
