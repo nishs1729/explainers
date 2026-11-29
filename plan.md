@@ -67,6 +67,20 @@ See [Statistics: how every page works](#statistics-conventions) first.
 - [ ] [36. Two lenses, one dataset](#two-lenses)
 - [ ] [37. A field guide to tests](#test-guide)
 
+## Data science
+See [Dimensionality reduction: how these pages work](#dimred-conventions) first.
+
+### [Dimensionality reduction](#dimensionality-reduction)
+- [ ] [38. Matrices as transformations](#transformations)
+- [ ] [39. Projections and covariance](#covariance)
+- [ ] [40. Eigenvectors and SVD](#svd)
+- [ ] [41. PCA](#pca)
+- [ ] [42. PCoA and multidimensional scaling](#pcoa)
+- [ ] [43. ⚠ The curse of dimensionality](#curse-of-dimensionality)
+- [ ] [44. ⚠ t-SNE and UMAP](#tsne-umap)
+- [ ] [45. NMF and ICA](#nmf-ica)
+- [ ] [46. 📖 Genes mirror geography](#genes-mirror-geography)
+
 ---
 
 # Probability
@@ -1120,3 +1134,387 @@ shown with its bootstrap and shuffle counterparts.
 >   - Scenario quiz: 10 short real-world cases
 >
 > **Links:** every page in the series; companion to A Field Guide to Distributions. Ends the statistics series.
+
+---
+
+# Data science
+
+<a id="dimred-conventions"></a>
+## Dimensionality reduction: how these pages work
+
+The statistics pages are about ways of reasoning under chance. These pages are about
+**shape**: a dataset is a cloud of points, and most of what we do to it is move, squash or
+redraw that cloud. The intuition is geometric, so it is taught by *watching space move* and
+*moving it yourself*. Every rule in [Statistics: how every page works](#statistics-conventions)
+still applies (one idea per page, hook → predict → … → uses and quiz, the visual language,
+plain words first, accuracy, the line-up and scoreboard patterns). Only the additions and
+changes are listed here.
+
+### Page anatomy: "Simulate" becomes "Move it"
+1. **Hook** and **Predict**, as before.
+2. **Move it.** Before any formula, the reader moves the geometry: drags arrows, spins a
+   line, turns a 3-D cloud, flattens a picture. The algorithm is then *played* as an
+   animation from where the reader left off, so their attempt and the answer share one
+   picture.
+3. **Name it.** The matrix, eigenvector or formula arrives as a name for the motion the
+   reader just watched. Symbols are coloured like the objects they stand for (below).
+4. **When it fails / how it fools you**, **uses**, **quiz**, as before.
+
+### The 2 → 3 → many ladder
+Every page meets its idea three times: in **2-D**, where everything is visible; in **3-D**,
+on a cloud the reader can orbit by dragging; and in **many dimensions**, where only shadows,
+summaries and reconstructions can be shown. The reader should feel that the 2-D picture
+*was* the high-dimensional idea, just small enough to see.
+
+### The stage (shared component)
+One reusable widget, `assets/stage.js`, used by pages 38–45 (and later the neural-network
+page), so every transformation looks and behaves the same:
+- Background grid, the two basis arrows **î** and **ĵ** (three in 3-D), a unit circle, an
+  optional data layer (points, a doodle, or an image), and a live matrix readout.
+- **Two-way binding.** Drag an arrow tip and the matrix entries change; type an entry and
+  the arrow moves.
+- **Ghost.** The untransformed grid stays behind, faint, so "before" is always visible.
+- **Scrubber.** Every animation can be paused and dragged back and forth with a time slider.
+  Replay and step buttons are always present.
+- **Identity kept.** Points keep their colour and identity through every move. Clicking a
+  point highlights it on every linked panel. Optional faint trails show where points went.
+- **3-D mode.** Drag to orbit, double-click to reset the view. Projections play as points
+  sliding along their drop lines onto the plane or line.
+
+### Motion rules (the Manim feel)
+These pages use the visual style of 3Blue1Brown's Manim, built live in the browser, not as
+video, so the reader can always step in.
+- **Never jump.** Every change of view (applying a matrix, switching coordinates, rotating
+  onto principal components, switching a distance metric) animates from the old state to the
+  new one. Default 1.2 s, ease-in-out.
+- **Straight paths by default.** Points travel along straight lines (the map moves through
+  (1−t)I + tA), which is what Manim does and which is honest about area: a reflection visibly
+  squashes through zero area on its way. Pure rotations are the exception and turn rigidly
+  (the angle is interpolated).
+- **Staged decompositions.** A product of matrices plays one factor at a time, with a step
+  label ("rotate", "stretch", "rotate") and the matching factor highlighted in the formula.
+  The end state is checked against the one-shot map by overlaying the two.
+- **Colour links symbols to geometry.** The first matrix column, the image of î, the first
+  eigenvector and PC1 all use `--axis-1`; the second set uses `--axis-2`; the third uses
+  `--axis-3`. In KaTeX formulas the matching entries and symbols take those colours, so the
+  reader can see which number moves which arrow.
+- **Reduced motion.** Under `prefers-reduced-motion` animations become instant cuts, but the
+  scrubber stays, so the in-between states are still available on demand.
+
+### Visual language (additions)
+- New theme tokens `--axis-1`, `--axis-2`, `--axis-3` for basis arrows, eigenvectors and
+  components (light and dark versions, distinct from `--one`/`--zero`, which keep meaning
+  right/wrong).
+- Real data `--accent`, chance or noise `--ink-3`, the reader's attempt `--gold`, as before.
+  The reader's attempt is always drawn next to the algorithm's answer.
+- Projection drop lines and residuals: dashed `--ink-3`. Lost variance or reconstruction
+  error is always shown as a quantity (a bar or meter), never only described.
+- Image data (digits, photographs) is drawn in grayscale. Components that can be negative
+  use a diverging scale (`--axis-1` positive, `--axis-2` negative) with zero as the page
+  background.
+
+### Running datasets (the cast for this series)
+Embed the same numbers on every page that uses them. Larger datasets live in
+`assets/datasets.js`.
+- **Heights** (from the statistics cast): sons vs mid-parent as the standard 2-D cloud
+  (r = 0.48). Pages 38, 39, 41.
+- **Palmer penguins:** 344 penguins, 3 species, 4 measurements (bill length, bill depth,
+  flipper length, body mass; 333 complete). Gorman, Williams & Fraser (2014); CC0 via the
+  `palmerpenguins` package. The standard 3-D/4-D cloud with labels the methods never see.
+  Pages 41, 42, 44.
+- **Handwritten digits:** the UCI optical digits set (1,797 images, 8 × 8 pixels, 0–16
+  ink). The standard "many dimensions" dataset: 64 numbers per point, and every point can be
+  drawn. Pages 41, 43, 44, 45.
+- **Cities:** latitude and longitude of about 15 European and 15 world cities. Distances are
+  computed great-circle, so they are exact and need no source table. Page 42.
+- **Dune meadows:** 20 sites × 30 plant species (Jongman, ter Braak & van Tongeren 1987;
+  R `vegan::dune`). The standard ecological distance table. Page 42.
+- **A photograph:** a public-domain portrait of Francis Galton (grayscale, about 256 × 256),
+  linking back to the heights. Page 40.
+
+### Compute
+- Everything runs live in the browser where it can: matrices up to 64 × 64, PCA on the
+  datasets above, exact t-SNE up to about 500 points, ICA on two signals.
+- Heavier runs (t-SNE and UMAP on all 1,797 digits, NMF on the digits) are precomputed by a
+  script in `tools/` and embedded. Each page with a precomputed result also has a live
+  version on a subsample, so the reader can still change the settings.
+
+### Catalog
+- New category `data-science`, folder `data-science/`, file name = the anchor id below
+  (`data-science/pca.html`, …). Series **Dimensionality reduction** (38–46). Numbering
+  continues from the statistics series so cross-references like "page 26" stay unique.
+- Assumes the probability series and statistics pages 1–16 and 26–28 (Normal, Correlation,
+  Least squares, Regression to the mean). No prior linear algebra: page 38 builds it.
+
+---
+
+<a id="dimensionality-reduction"></a>
+## Dimensionality reduction
+
+Data with many columns is a cloud of points in many dimensions. This series builds the
+geometry needed to see it (matrices as motions, covariance as a shape, SVD as rotate-stretch-rotate),
+then the main ways of flattening a cloud into a picture: PCA (best straight shadow), PCoA (a
+map from distances), t-SNE and UMAP (keep the neighbours), NMF and ICA (find the
+ingredients). It ends with DNA that draws the map of Europe.
+
+<a id="transformations"></a>
+### **38. Matrices as transformations**
+
+> **Idea:** a matrix is a rule for moving every point of the plane at once; its columns say where the two basis arrows land, and the rest of the grid follows, lines staying straight and evenly spaced.
+>
+> **Hook:** "Every point of this drawing is about to move by the same rule. Four numbers are the whole rule." The reader's doodle (or a ready-made face) sits on a grid.
+>
+> **Predict first:** for the matrix [[2, 1], [0, 1]], drag a marker to where the point (1, 1) will land, then play the motion.
+>
+> **Sections:**
+>   - **Two arrows decide everything**: the columns are where î and ĵ land; any point (x, y) = x·î + y·ĵ goes along for the ride
+>   - **A gallery of moves**: stretch, rotate, shear, reflect, flatten, each as a preset that plays on the doodle
+>   - **Area and the determinant**: the unit square's area after the move; negative means the plane flipped (watch the square squash through zero thickness); zero means the plane collapsed onto a line, and a dimension is lost (the theme of the whole series, first seen here)
+>   - **One move after another**: composition is the matrix product; rotate-then-shear ≠ shear-then-rotate, side by side
+>   - **Undoing a move**: the inverse plays the movie backwards; a flattened plane can't be unflattened (information lost)
+>   - **Up a dimension, and down**: a cube and three arrows; a 2 × 3 matrix casts 3-D onto a plane; a dataset is just points, so a matrix moves a dataset
+>   - Uses, quiz
+>
+> **Widgets:**
+>   - ★ The stage: drag î and ĵ (or type entries), play or scrub from the identity, ghost grid, unit square shaded with its signed area, layers for doodle / heights cloud / photo
+>   - Order matters: two stages side by side applying the same two matrices in opposite orders
+>   - Match the warp: a target warped grid; the reader drags arrows to copy it; scored over 8 rounds (scoreboard), rounds get harder (rotations, then negative determinants)
+>
+> **Motion:** every preset plays from the identity; the determinant square deforms with the grid; inverse = same animation reversed; 3-D cube orbitable with the 2 × 3 shadow dropping onto a plane.
+>
+> **Data:** the reader's doodle; heights as the first "dataset as points".
+>
+> **Links:** no prior linear algebra assumed. Introduces the stage used through page 45.
+
+<a id="covariance"></a>
+### **39. Projections and covariance**
+
+> **Idea:** a cloud's spread has a shape, an ellipse, and that ellipse is just a circle of plain noise pushed through a matrix; projecting onto a direction reads off the spread in that direction.
+>
+> **Hook:** "A torch shines across a cloud of points onto a wall. Turn the torch: when is the shadow longest?"
+>
+> **Predict first:** drag the torch to the angle you think gives the widest shadow, and a second marker for the narrowest.
+>
+> **Sections:**
+>   - **The dot product is a shadow**: one point dropped onto a line; its shadow length is |a| cos θ
+>   - **The shadow of a cloud**: every point drops onto the line; the shadow's histogram and its variance; spinning the line traces the variance around a polar curve, whose widest and narrowest directions turn out to be perpendicular (planting PCA)
+>   - **Covariance, the recipe**: variances on the diagonal, covariance off it; the shadow variance in direction u is uᵀΣu, which is exactly the polar curve just traced
+>   - **Every ellipse is a stretched circle**: round noise (two independent standard normals) pushed through a matrix A becomes a correlated cloud with Σ = AAᵀ; a correlation slider morphs circle to ellipse (page 26 again)
+>   - **Whitening, and the distance it gives**: play the move backwards and the ellipse turns round; distance after whitening is the **Mahalanobis distance**; the ellipse contours are lines of equal "unusualness"
+>   - **⚠ Units change the shape**: measure one axis in centimetres and the ellipse stretches; scale is a choice (sets up standardising on page 41)
+>   - Uses, quiz
+>
+> **Widgets:**
+>   - ★ Torch: rotate a line through the heights cloud; points slide onto it along dashed drop lines; shadow histogram and its variance below; the polar variance curve draws itself as the line turns; reader's predicted angles in gold
+>   - Circle to ellipse: SD and correlation sliders (or drag the matrix on the stage); the noise cloud morphs; Σ readout coloured by axis; "whiten" button plays the reverse
+>   - Who's the odd one out: two highlighted points; the reader picks the more unusual; reveal Euclidean vs Mahalanobis answers (a tall son of tall parents vs a short son of tall parents)
+>
+> **Motion:** points sliding onto the projection line; circle-to-ellipse morph and its reverse (whitening) on the stage; inches-to-centimetres rescale as an animated stretch.
+>
+> **Data:** heights (sons vs mid-parent); simulated round noise.
+>
+> **Links:** builds on 38, Normal, Correlation (26). Leads to PCA (the torch's best angle is PC1).
+
+<a id="svd"></a>
+### **40. Eigenvectors and SVD**
+
+> **Idea:** every matrix, however tangled, is a rotation, a stretch along perpendicular axes, and another rotation; the stretch amounts say how much each direction matters, and dropping the small ones is compression.
+>
+> **Hook:** "This portrait uses 2% of the numbers of the original. Where did the rest go?"
+>
+> **Predict first:** on the rank slider, mark how many layers you think the portrait needs before you'd recognise the face.
+>
+> **Sections:**
+>   - **Directions that don't turn**: sweep a unit arrow around the circle and watch its image; where the two line up is an **eigenvector**, the stretch is its **eigenvalue**; a shear has one, a rotation has none, a symmetric matrix (like a covariance) always has two, at right angles: the axes of page 39's ellipse
+>   - **Circle in, ellipse out**: any matrix sends the unit circle to an ellipse; its half-axes are the **singular values** σ₁ ≥ σ₂, and the input directions that land on them are perpendicular
+>   - **Rotate, stretch, rotate**: A = UΣVᵀ played as three staged moves on the grid and doodle, then overlaid on the one-shot move to show they agree
+>   - **A matrix is a sum of layers**: A = σ₁u₁v₁ᵀ + σ₂u₂v₂ᵀ + …; each layer is a simple striped picture; the portrait builds up layer by layer
+>   - **Compression**: rank-k slider; numbers stored k(m + n + 1) vs mn; singular-value spectrum with share of "energy" kept; the best rank-k picture is exactly this one (Eckart & Young, 1936)
+>   - **Flattening is setting a σ to zero**: slide σ₂ down and the ellipse collapses onto a line; dimension reduction in a single move
+>   - Uses, quiz
+>
+> **Widgets:**
+>   - ★ SVD stage: editable matrix; "decompose" plays Vᵀ → Σ → U with step labels and the active factor highlighted in the formula; scrubber across the whole sequence; σ sliders that edit the stretch and rewrite the matrix
+>   - Eigen-sweep: a rotating input arrow and its image; they flash when aligned; presets (shear, rotation, symmetric)
+>   - Rank-k portrait: slider 1–100; the current layer shown beside the running sum; spectrum chart with the reader's predicted k in gold
+>
+> **Motion:** the eigen-sweep; staged rotate-stretch-rotate; σ₂ → 0 collapse; portrait layers fading in one at a time.
+>
+> **Data:** public-domain portrait of Francis Galton.
+>
+> **Links:** builds on 38, 39. Leads to PCA (the SVD of centred data), PCoA (eigenvectors of a distance table), NMF.
+
+<a id="pca"></a>
+### **41. PCA**
+
+> **Idea:** PCA turns the data to face its own longest directions; keeping the first few keeps the most spread, which is the same as losing the least when you flatten onto them.
+>
+> **Hook:** "You can only draw two axes, but each penguin has four measurements. Which flat picture loses the least?"
+>
+> **Predict first:** orbit the 3-D penguin cloud to the view you think shows the most; your view is scored and kept for comparison with PCA's.
+>
+> **Sections:**
+>   - **The best shadow**: in 2-D, spin a line through the heights cloud; two meters, spread along the line and squared drop distances; each point is a right triangle, so the two always add to the same total (Pythagoras), and maximum spread *is* minimum error (Pearson's "lines of closest fit", 1901)
+>   - **The axes come from the ellipse**: the best line is the long axis of page 39's ellipse, the top eigenvector of Σ; its eigenvalue is the spread along it; "face the data" rotates the whole cloud so PC1 lies flat
+>   - **⚠ Not the regression line**: PCA drops perpendicular, least squares drops vertical; the PCA line sits between the two regression lines (pages 27–28)
+>   - **Three dimensions and beyond**: penguins in 3-D flatten onto the best plane; the scree plot of spread per component; how many to keep
+>   - **⚠ Standardise first**: body mass in grams swamps everything else; switch to kilograms and PC1 swings; standardised PCA is PCA on the correlation matrix
+>   - **Reading the picture**: loading arrows (a biplot); PC1 for penguins is roughly "overall size"; signs are arbitrary (flip button); species separate though PCA never saw them, yet biggest spread is not always the interesting direction; eigen-digits: the mean digit plus a few component images rebuild any digit
+>   - Uses, quiz
+>
+> **Widgets:**
+>   - ★ Best-shadow spinner: 2-D line, then 3-D plane (drag to orient); a stacked bar of "kept + lost = total" updates live; "find best" animates from the reader's attempt to PCA's; the reader's best attempt stays in gold
+>   - Face the data: button rotates the coordinate frame onto the PCs, with the scree plot alongside
+>   - Units trap: grams/kilograms/standardised toggle; PC arrows swing to their new places
+>   - Digit rebuilder: k slider from 0 to 64; the mean digit plus weighted component images stack up into the chosen digit; error meter
+>
+> **Motion:** line or plane spinning to the optimum; points sliding onto the plane along drop lines; the whole cloud rotating to face its PCs; component images adding one by one.
+>
+> **Data:** heights (2-D); Palmer penguins (4-D); digits (64-D).
+>
+> **Links:** builds on 39, 40, Least squares (27), Regression to the mean (28). Leads to 42–46.
+
+<a id="pcoa"></a>
+### **42. PCoA and multidimensional scaling**
+
+> **Idea:** you don't need coordinates to draw a map; a table of distances is enough, and PCoA finds the flat picture whose distances match it best, and tells you when no flat picture can.
+>
+> **Hook:** "Here are the distances between 15 European cities, and nothing else. Draw the map."
+>
+> **Predict first:** the hook is the prediction: the reader drags city dots on a blank canvas to fit the distances, with a mismatch meter, before PCoA answers.
+>
+> **Sections:**
+>   - **A map from a distance table**: each pair of cities joined by a spring that glows when stretched or squashed; total mismatch (**stress**) as a meter
+>   - **From distances back to coordinates**: square, double-centre (put the origin in the middle), take eigenvectors (page 40); the top two give the map. It comes out turned or mirrored, since distances can't know north; "align" rotates and flips it onto the real map (Procrustes)
+>   - **Same as PCA on straight-line distances**: penguins via PCoA land exactly where PCA put them (the morph between the two shows no movement)
+>   - **Choose a distance, choose a picture**: the dune meadows under Euclidean, Bray–Curtis and Jaccard; why two sites shouldn't look alike just because both lack the same rare plant; counts tables with the χ² distance give correspondence analysis (page 12)
+>   - **When no flat map exists**: world cities measured over the globe can't be laid flat; some eigenvalues go negative; springs show where the flat map has to cheat
+>   - **Only the order matters**: non-metric MDS keeps just "which pairs are closer"; the Shepard plot (true vs map distance) and Kruskal's stress
+>   - Uses, quiz
+>
+> **Widgets:**
+>   - ★ Map from distances: drag cities with live springs and stress; "solve" glides the dots from the reader's layout to PCoA's; "align" plays the rotation/flip onto the real map; Europe/world toggle
+>   - Metric switcher on the dune data: the ordination morphs between distances; hover a site to see its species list
+>   - Eigenvalue bars: positive in `--axis-1`, negative in `--zero`, beside the map they come from
+>   - Shepard plot linked to the map: hover a pair to highlight both cities
+>
+> **Motion:** dots gliding from the reader's layout to the solution; Procrustes rotation and flip; ordination morphing between distance metrics; the globe flattening with distorted springs.
+>
+> **Data:** city coordinates (great-circle distances); dune meadows; penguins.
+>
+> **Links:** builds on 40, 41, Chi-square tests (12). Leads to t-SNE and UMAP, which keep only the short distances.
+
+<a id="curse-of-dimensionality"></a>
+### **43. ⚠ The curse of dimensionality**
+
+> **Idea:** in many dimensions space is almost all edge and corner, and every point is about as far from every other, so "nearest" stops meaning anything; real data survives because it lives on something much thinner, which is why flattening it works.
+>
+> **Hook:** "An orange in 100 dimensions is almost all peel."
+>
+> **Predict first:** what share of a 10-dimensional ball lies in its outer 10% shell? Drag a slider. (65%; in 100-D, 99.997%.)
+>
+> **Sections:**
+>   - **All peel**: shell share 1 − 0.9ᵈ as d grows; the typical point from a bell-shaped cloud sits near radius √d, not near the centre
+>   - **All corners**: the ball inside a cube fills 79% in 2-D, 52% in 3-D, 0.25% in 10-D; throw darts and count
+>   - **Everyone is equally far away**: pairwise distances between random points bunch up around their average as d grows; nearest and farthest neighbour become almost the same distance
+>   - **Data needs explode**: ten points per axis needs 10ᵈ points (Bellman, 1957)
+>   - **Why real data is rescued**: the digits have 64 numbers but few ways to vary; their distances stay spread out, and the scree plot from page 41 shows why
+>   - **Random flattening works anyway**: squash points through a random matrix to k dimensions; distances survive to within a few percent, and the k needed depends on how many points there are, not on d (Johnson & Lindenstrauss, 1984)
+>   - Uses, quiz
+>
+> **Widgets:**
+>   - ★ Distance histogram with a dimension slider (1 → 1,000): pairwise distances of random points, scaled by their mean, narrow into a spike; nearest/farthest ratio meter; overlay the digits' histogram, which stays wide
+>   - Dart board: ball-in-cube with a d slider and live share of darts inside
+>   - Random squash: k slider; scatter of original vs squashed distances tightening onto the diagonal
+>
+> **Motion:** the histogram narrowing as d rises; darts landing; the original-vs-squashed scatter collapsing onto its diagonal.
+>
+> **Data:** simulated uniform and normal points; digits.
+>
+> **Links:** builds on 41, Normal (concentration, the √n law). Leads to 44 (neighbours), Overfitting (32).
+
+<a id="tsne-umap"></a>
+### **44. ⚠ t-SNE and UMAP**
+
+> **Idea:** t-SNE and UMAP draw maps that keep each point's near neighbours near and let everything else go; they reveal local clusters beautifully, but sizes, gaps and positions between clusters mean almost nothing.
+>
+> **Hook:** "Both plots show the same 1,797 handwritten digits. One is PCA, one is t-SNE. Why does one look so much better, and what is it hiding?"
+>
+> **Predict first:** a t-SNE map of three clusters: guess which two clusters are closest in the original data, and which cluster is most spread out. Reveal: neither can be read off the map.
+>
+> **Sections:**
+>   - **Why a flat shadow smears**: curved or tangled structure can't be shown by any single projection; PCA's digits overlap
+>   - **Keep the neighbours**: each point spreads a bell-shaped "who's near me" weight over the others, its width set by the **perplexity** (roughly, how many neighbours count); the map matches those weights using heavy-tailed Student-t bumps (page 11), and the heavy tails push unrelated points apart
+>   - **Watch it settle**: the map starts as random dots; neighbours pull, everything else pushes; clusters condense live
+>   - **⚠ What the map can't tell you**: cluster sizes are evened out; gaps between clusters are not distances; pure noise grows clumps at low perplexity; rings break; another seed gives another layout (Wattenberg, Viégas & Johnson, 2016)
+>   - **The perplexity dial**: the same data at 2, 5, 30, 50, 100
+>   - **UMAP**: the same family, faster, keeps somewhat more of the big picture; its two dials (neighbours, minimum distance); the same warnings apply
+>   - Uses (exploring, checking labels), misuses (counting clusters, measuring distances); quiz
+>
+> **Widgets:**
+>   - ★ t-SNE playground: datasets (digits subsample, two clusters of very different spread, three clusters at unequal gaps, pure noise, a ring, two linked rings); perplexity and seed controls; live optimisation with play, pause and step; the true layout beside the map with linked brushing (select on one, highlight on the other)
+>   - Noise line-up: six t-SNE maps, some from pure noise; pick the ones with real structure (the line-up pattern)
+>   - UMAP dials on digits and penguins, with the PCA plot for reference
+>
+> **Motion:** points condensing from random into clusters; morphing between perplexity settings; a selected point's neighbour weights shown as a halo in both panels.
+>
+> **Data:** digits; penguins; synthetic shapes. All-digits maps precomputed; the playground runs live on up to about 500 points.
+>
+> **Links:** builds on 42 (distances), 43 (neighbours), Student's t (11). Leads to 46. t-SNE: van der Maaten & Hinton (2008); UMAP: McInnes, Healy & Melville (2018).
+
+<a id="nmf-ica"></a>
+### **45. NMF and ICA**
+
+> **Idea:** PCA's axes are the best summary but rarely the real ingredients; ask for different properties (parts that only add, or sources that are independent) and the same factorisation recovers ingredients you can name.
+>
+> **Hook:** "Two people talk at once; two microphones each record a mix. Can you pull the voices apart?" Both mixes play.
+>
+> **Predict first:** turn the unmixing dial by ear and eye until each output sounds like one voice; your setting is kept for comparison.
+>
+> **Sections:**
+>   - **Recipes and ingredients**: data ≈ weights × ingredients (X ≈ WH); PCA's ingredients mix positive and negative ghosts and blend everything
+>   - **Parts that only add (NMF)**: forbid negatives and the ingredients become strokes; a digit is a sum of strokes with weights (Lee & Seung, 1999, on faces); the same idea finds topics in documents
+>   - **The cocktail party**: two sources pushed through a mixing matrix; the scatter of mic 1 vs mic 2 is a slanted parallelogram, the stage from page 38 acting on a square
+>   - **Unmixing in two moves**: whiten (page 39) and the parallelogram becomes a turned square; then rotate until its edges line up with the axes
+>   - **Why mixing makes things normal**: a mix of independent sources is more bell-shaped than either (the central limit theorem), so the right rotation is the one where the outputs look *least* normal; a non-normality meter climbs as you turn; with normal sources every angle looks the same and unmixing is impossible
+>   - **What can't come back**: the order of the sources, their loudness and sign
+>   - Uses (EEG blink removal, brain imaging, spectra, topic models); quiz
+>
+> **Widgets:**
+>   - ★ Unmixer: two sources, mixing sliders, mic-vs-mic scatter; "whiten" plays the parallelogram becoming a square; a rotation dial with the non-normality meter and output histograms; play buttons for each output; "auto" swings from the reader's angle to the best one
+>   - Normal sources: the same widget with bell-shaped sources; the meter stays flat at every angle
+>   - Parts board: k slider; learned NMF parts as tiles next to PCA components; click a digit to see it as stacked weighted parts vs PCA's reconstruction
+>
+> **Motion:** parallelogram → square (whitening) → aligned square (rotation); the output histograms changing shape as the dial turns; parts stacking into a digit.
+>
+> **Data:** two short public-domain audio clips (plus simple synthetic signals, a sine and a sawtooth, for the scatter); digits (NMF precomputed, live on a subsample).
+>
+> **Links:** builds on 38, 39, 40, 41, Normal (central limit theorem). ICA: Comon (1994); Bell & Sejnowski (1995).
+
+<a id="genes-mirror-geography"></a>
+### **46. 📖 Genes mirror geography**
+
+> **Idea (case study):** given only DNA from about 1,400 Europeans, PCA's first two components redraw the map of Europe, because the structure really is low-dimensional; the same story shows how easily components get over-read.
+>
+> **Hook:** "1,387 people. About 200,000 DNA positions each. No birthplaces. Plot them with PCA."
+>
+> **Predict first:** before the reveal, drag a few country labels to where you think those people will land on the PC1–PC2 plot (or pick: north–south, language families, or nothing).
+>
+> **Sections:**
+>   - **The data**: a people × positions table of 0, 1, 2 counts; far too many dimensions to look at (page 43)
+>   - **The reveal**: the PC plot coloured by country rotates (about 16°) onto the map of Europe (Novembre et al., 2008); the Procrustes move from page 42
+>   - **Why it happens**: people mostly have children with people from nearby; a toy world of villages on a grid swapping genes with neighbours, where PCA recovers the grid
+>   - **⚠ Waves without history**: on any data with smooth spatial similarity, the components come out as gradients and saddles even with no migrations at all, so "PC1 shows an ancient migration" can be an artefact (Novembre & Stephens, 2008)
+>   - **Who's sampled shapes the axes**: leave out or over-sample a country and the axes swing (page 3); ancestry is not identity
+>   - What it teaches; quiz
+>
+> **Widgets:**
+>   - ★ Genes to map: PC scatter → rotate and align onto Europe; country toggles; reader's predicted labels in gold beside the truth
+>   - Village simulator: grid of villages, migration-distance slider; simulated genomes; PCA live; each component drawn as a heat map over the grid (the waves appear)
+>   - Sampling toggle: drop or over-sample a group and watch the components move
+>
+> **Motion:** PC scatter rotating onto the map; village genomes reshaping the PCA as migration distance changes.
+>
+> **Data:** Novembre et al., *Nature* 456: 98–101 (2008); Novembre & Stephens, *Nature Genetics* 40: 646–649 (2008); Cavalli-Sforza, Menozzi & Piazza (1994) as background. Individual genotypes (POPRES) are controlled-access: check what can be shared; otherwise use per-country positions from the paper or reproduce the picture on a public panel (1000 Genomes, HGDP), and say so on the page.
+>
+> **Links:** recaps 39–44, Who's missing? (3). Ends the dimensionality reduction series.
