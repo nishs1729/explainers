@@ -71,7 +71,7 @@ See [Statistics: how every page works](#statistics-conventions) first.
 See [Dimensionality reduction: how these pages work](#dimred-conventions) first.
 
 ### [Dimensionality reduction](#dimensionality-reduction)
-- [ ] [38. Matrices as transformations](#transformations)
+- [x] [38. Matrices as transformations](https://nishs1729.github.io/explainers/data-science/transformations.html)
 - [ ] [39. Projections and covariance](#covariance)
 - [ ] [40. Eigenvectors and SVD](#svd)
 - [ ] [41. PCA](#pca)

@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Matrices as Transformations — a visual introduction</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script>try{var t=localStorage.getItem('xp-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/explainer.css">
+<style>
+/* page 38 */
+.a1{color:var(--axis-1)}.a2{color:var(--axis-2)}.a3{color:var(--axis-3)}.gd{color:var(--gold)}
+b.a1,b.a2,b.a3,span.a1,span.a2,span.a3{font-weight:650}
+.hat{font-family:var(--serif);font-style:italic;font-weight:700}
+.hero-play{max-width:700px}
+.mxrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px;margin:12px 0 0}
+.tex{overflow-x:auto;overflow-y:hidden}
+.tex-c{text-align:center;font-size:1.05em;margin:4px 0 0}
+.fac{padding:1px 5px;border-radius:5px;transition:background .2s,color .2s}
+.fac.on{background:var(--accent-soft);color:var(--accent)}
+.meter{position:relative;height:14px;border-radius:7px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden;flex:1 1 220px;max-width:340px}
+.meter i{position:absolute;inset:0 auto 0 0;background:var(--accent);border-radius:7px 0 0 7px}
+.meterrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-family:var(--mono);font-size:14px;color:var(--ink-2);margin-top:10px}
+.meterrow b{color:var(--ink)}
+.quote{margin:18px auto;max-width:640px;font-family:var(--serif);font-size:17px;line-height:1.5;color:var(--ink);border-left:3px solid var(--accent);background:var(--surface);padding:12px 16px;border-radius:0 10px 10px 0}
+.quote cite{display:block;margin-top:6px;font-family:var(--sans);font-style:normal;font-size:13px;color:var(--ink-3)}
+canvas#detChart{margin-top:8px}
+</style>
+<script src="../assets/catalog.js" defer></script>
+<script src="../assets/site.js" defer></script>
+</head>
+<body>
+<main>
+
+<header class="hero">
+  <p class="kicker">A visual introduction</p>
+  <h1>Matrices as Transformations</h1>
+  <p class="lede">A table with many columns is a cloud of points in many dimensions, and most of what we do with such data is move, squash or flatten that cloud. The tool for moving space is the matrix. Forget the grid of numbers for now: a matrix is a motion.</p>
+  <div class="hero-play" id="heroPlay">
+    <p class="ask">Every point of this face is about to move by the same rule, and four numbers are the whole rule. Where will the point (1, 1) land?</p>
+    <div class="tex tex-c" id="heroTex"></div>
+    <canvas id="heroStage" role="img" aria-label="A face drawn on a square grid, with the point (1, 1) marked, two short arrows from the centre, and a matrix of four numbers above it"></canvas>
+    <div class="controls">
+      <button class="btn primary" id="heroGo" disabled>Play the move</button>
+      <button class="linkbtn" id="heroSkip">skip the guess</button>
+      <button class="btn" id="heroDraw" hidden>Draw my own face</button>
+    </div>
+    <div id="heroCtl" hidden></div>
+    <p class="hint" id="heroHint" aria-live="polite">Click where you think (1, 1) will end up, then play the move.</p>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#arrows">Two arrows decide everything</a></li>
+    <li><a href="#gallery">A gallery of moves</a></li>
+    <li><a href="#determinant">Area and the determinant</a></li>
+    <li><a href="#composition">One move after another</a></li>
+    <li><a href="#inverse">Undoing a move</a></li>
+    <li><a href="#dimensions">Up a dimension, and down</a></li>
+    <li><a href="#uses">Where you will meet it</a></li>
+  </ol>
+</nav>
+
+<!-- 1 -->
+<section id="arrows">
+  <div class="secnum">01</div>
+  <h2>Two arrows decide everything</h2>
+  <p>The face moved because the whole plane moved. Watch the grid while it happens: the lines stay straight, stay parallel and stay evenly spaced, and the centre never moves. A move with those properties is called <strong>linear</strong>, and every linear move is settled by where just two arrows land: <b class="a1 hat">î</b>, one step to the right, and <b class="a2 hat">ĵ</b>, one step up.</p>
+  <p>The reason is that every point is a recipe in those two arrows. The point (3, 2) means three steps of <span class="a1 hat">î</span> and then two steps of <span class="a2 hat">ĵ</span>. When the plane moves, the recipe stays the same and only the arrows change, so the point goes to three of the new <span class="a1 hat">î</span> plus two of the new <span class="a2 hat">ĵ</span>. Write down where <span class="a1 hat">î</span> lands and where <span class="a2 hat">ĵ</span> lands, four numbers in all, and you have written down the whole move.</p>
+
+  <div class="widget">
+    <p class="widget-title">★ The stage</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="What sits on the plane">
+        <button class="btn on" data-s1="face" aria-pressed="true">a face</button>
+        <button class="btn" data-s1="mine" aria-pressed="false">my drawing</button>
+        <button class="btn" data-s1="heights" aria-pressed="false">Galton’s heights</button>
+      </div>
+      <button class="linkbtn" id="s1Clear" hidden>clear my drawing</button>
+    </div>
+    <canvas id="s1" role="img" aria-label="An editable stage: a grid moved by a matrix, with the untouched grid faint behind it, the arrows i-hat and j-hat, the shaded unit square, and a draggable point drawn as steps along the two arrows"></canvas>
+    <div class="mxrow">
+      <div id="s1Mx"></div>
+      <button class="btn" id="s1Reset">Back to the identity</button>
+    </div>
+    <div id="s1Ctl"></div>
+    <div class="legend"><span><i class="sw line" style="border-color:var(--axis-1)"></i><span>where <span class="hat">î</span> lands = column 1</span></span><span><i class="sw line" style="border-color:var(--axis-2)"></i><span>where <span class="hat">ĵ</span> lands = column 2</span></span><span><i class="sw dot" style="background:var(--ink)"></i><span>a point (drag it)</span></span><span><i class="sw line" style="border-color:var(--line)"></i><span>the plane before the move</span></span></div>
+    <div class="readout" id="s1Read" style="margin-top:8px" aria-live="polite"></div>
+  </div>
+  <p>Drag the tips of the arrows, or type into the matrix. The black point always sits at the end of its recipe: so many steps of the new <span class="a1 hat">î</span>, then so many of the new <span class="a2 hat">ĵ</span>. Those four numbers, arranged so that the first column is where <span class="a1 hat">î</span> lands and the second where <span class="a2 hat">ĵ</span> lands, are the <strong>matrix</strong> of the move. Putting a matrix next to a point means “move this point”, and it is called <strong>multiplying</strong>:</p>
+  <div class="tex" id="tex1"></div>
+  <p>The row-by-row rule taught in school (first row times the column gives the new <i>x</i>) is the same recipe written out. Read a matrix by its columns first: each column is a picture, an arrow you can draw.</p>
+  <p>Now switch the layer to <strong>Galton’s heights</strong>. Each dot is one of 481 sons from Francis Galton’s family records, placed across by his parents’ average height and up by his own, both measured from the average in standard deviations (one square is 1.8 inches for parents, 2.6 for sons). The same four numbers move all 481 dots at once. That is the starting point of this whole series: <em>a dataset is a cloud of points, and a matrix moves the cloud.</em></p>
+  <div class="callout"><p><strong>What no matrix can do.</strong> The centre always stays put, because (0, 0) is zero steps of everything. And no line can bend, because every point follows the same straight recipe. Shifting is done by adding a fixed step after the matrix. Bending needs something else entirely; that is what a neural network adds between its matrices.</p></div>
+</section>
+
+<!-- 2 -->
+<section id="gallery">
+  <div class="secnum">02</div>
+  <h2>A gallery of moves</h2>
+  <p>A handful of moves cover most of what matrices do. Each button plays its move from the start. Watch where <span class="a1 hat">î</span> and <span class="a2 hat">ĵ</span> go, then find their landing spots in the two columns.</p>
+
+  <div class="widget">
+    <p class="widget-title">Five kinds of move</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Move">
+        <button class="btn on" data-s2="stretch" aria-pressed="true">stretch</button>
+        <button class="btn" data-s2="rotate" aria-pressed="false">rotate</button>
+        <button class="btn" data-s2="shear" aria-pressed="false">shear</button>
+        <button class="btn" data-s2="mirror" aria-pressed="false">mirror</button>
+        <button class="btn" data-s2="flatten" aria-pressed="false">flatten</button>
+      </div>
+    </div>
+    <canvas id="s2" role="img" aria-label="The face on the grid, moved by the chosen kind of matrix"></canvas>
+    <div class="mxrow"><div id="s2Mx"></div></div>
+    <div id="s2Ctl"></div>
+    <p class="msg" id="s2Msg" aria-live="polite"></p>
+  </div>
+  <p>A <strong>rotation</strong> is the one move that turns rigidly here; everything else travels the straight path from where it starts to where it ends. That is also why the <strong>mirror</strong> squashes the face to zero width on its way: a page cannot be turned face-down inside the plane without passing through an instant of no thickness. The <strong>flatten</strong> is the most important move in this series. Its two columns point along the same line, so the whole plane is crushed onto that line and one dimension is gone. Every method on the later pages is a careful way of doing exactly that.</p>
+
+  <div class="widget">
+    <p class="widget-title">Match the warp</p>
+    <p class="cast-q">A secret matrix has moved the dashed grid and the dashed letter F. Drag <span class="a1 hat">î</span> and <span class="a2 hat">ĵ</span> until your gold F sits exactly on it.</p>
+    <canvas id="game" role="img" aria-label="Match the warp: a dashed target grid and letter F, and the reader's own grid and gold F moved by two draggable arrows"></canvas>
+    <div class="controls">
+      <button class="btn primary" id="gmCheck">Check</button>
+      <button class="btn" id="gmNext" hidden>Next round</button>
+      <button class="btn" id="gmReset">Arrows back to the start</button>
+    </div>
+    <div class="readout" id="gmScore" aria-live="polite"></div>
+    <p class="msg" id="gmMsg" aria-live="polite">The F is lopsided on purpose: a grid looks the same after a half-turn or a mirror, but the F does not.</p>
+  </div>
+</section>
+
+<!-- 3 -->
+<section id="determinant">
+  <div class="secnum">03</div>
+  <h2>Area and the determinant</h2>
+  <p>Keep an eye on the shaded unit square, the one with corners at the centre, at <span class="a1 hat">î</span> and at <span class="a2 hat">ĵ</span>. After a move it becomes a parallelogram with the new arrows as two of its sides. Because the grid stays evenly spaced, every square of the grid becomes a copy of that parallelogram. So a single number, its area, says how much the move scales every area in the plane, the face included. That number is the <strong>determinant</strong>:</p>
+  <div class="tex" id="tex3"></div>
+  <p>It carries a sign. A <strong>negative determinant</strong> means the plane was flipped over, like a page turned face-down: going from <span class="a1 hat">î</span> to <span class="a2 hat">ĵ</span> now runs clockwise instead of anticlockwise. A <strong>zero determinant</strong> means the square was crushed to no area at all: the plane collapsed onto a line (or a single point), and a dimension was lost.</p>
+
+  <div class="widget">
+    <p class="widget-title">Signed area along the way</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Move">
+        <button class="btn on" data-s3="stretch" aria-pressed="true">stretch</button>
+        <button class="btn" data-s3="shear" aria-pressed="false">shear</button>
+        <button class="btn" data-s3="rotate" aria-pressed="false">rotate</button>
+        <button class="btn" data-s3="mirror" aria-pressed="false">mirror</button>
+        <button class="btn" data-s3="swap" aria-pressed="false">swap the arrows</button>
+        <button class="btn" data-s3="flatten" aria-pressed="false">flatten</button>
+      </div>
+    </div>
+    <canvas id="s3" role="img" aria-label="The unit square, shaded, moved by the chosen matrix, with its signed area written inside; flipped squares are tinted"></canvas>
+    <div class="mxrow"><div id="s3Mx"></div></div>
+    <div id="s3Ctl"></div>
+    <canvas id="detChart" style="height:150px" role="img" aria-label="The signed area of the unit square at each moment of the move, from the start to the end, with the zero line marked"></canvas>
+    <div class="readout" id="s3Read" style="margin-top:8px" aria-live="polite"></div>
+  </div>
+  <p>The chart under the stage traces the signed area through the whole move. A shear leaves it at 1 the whole way: the square leans but keeps its area, like a pushed deck of cards. A rotation keeps it at 1 too. The mirror and the swap start at +1 and end at −1, and any smooth path between those must cross zero, the instant the plane has no thickness. The arrows stay editable here; drag one across the other and watch the sign change.</p>
+</section>
+
+<!-- 4 -->
+<section id="composition">
+  <div class="secnum">04</div>
+  <h2>One move after another</h2>
+  <p>Do one move, then another. Lines are still straight and evenly spaced at the end, so the combined move is linear too, and it has a matrix of its own: the <strong>product</strong>. It is written with the second move on the left, <i>BA</i> for “first <i>A</i>, then <i>B</i>”, because a point meets <i>A</i> first: <i>B</i>(<i>A</i><b>x</b>). No new rule is needed to find it. Follow the arrows: the product’s first column is wherever <i>A</i> sent <span class="a1 hat">î</span>, moved on by <i>B</i>.</p>
+  <div class="tex" id="tex4"></div>
+
+  <div class="widget">
+    <p class="widget-title">Order matters</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="The two moves">
+        <button class="btn on" data-s4="0" aria-pressed="true">shear and quarter turn</button>
+        <button class="btn" data-s4="1" aria-pressed="false">stretch and quarter turn</button>
+        <button class="btn" data-s4="2" aria-pressed="false">turn 30° and turn 60°</button>
+      </div>
+    </div>
+    <div class="pair">
+      <div><p class="mcap" id="o1Cap"></p><canvas id="o1" role="img" aria-label="The face moved by the first move and then the second"></canvas><div class="tex tex-c" id="o1Tex"></div></div>
+      <div><p class="mcap" id="o2Cap"></p><canvas id="o2" role="img" aria-label="The face moved by the same two moves in the opposite order"></canvas><div class="tex tex-c" id="o2Tex"></div></div>
+    </div>
+    <div id="s4Ctl"></div>
+    <p class="msg" id="s4Msg" aria-live="polite"></p>
+  </div>
+  <p>Shear then turn, and turn then shear, end in different places, so in general <i>BA</i> ≠ <i>AB</i>. The dashed arrows that appear at the end are the one-shot product, played in a single move; they land exactly on the two-step result. Some pairs do agree in either order: two turns of the plane add up to the same total turn whichever comes first.</p>
+  <p>This is no accident of notation. When Arthur Cayley set out the rules for matrices in 1858, he defined their product to be exactly this: the matrix of one move followed by another. The word “matrix” itself was coined eight years earlier by his friend James Joseph Sylvester.</p>
+</section>
+
+<!-- 5 -->
+<section id="inverse">
+  <div class="secnum">05</div>
+  <h2>Undoing a move</h2>
+  <p>If a move can be undone, the undo is a matrix too, the <strong>inverse</strong> <i>A</i><sup>−1</sup>: the movie played backwards. Doing <i>A</i> and then <i>A</i><sup>−1</sup> puts every point back where it started, so <i>A</i><sup>−1</sup><i>A</i> = <i>I</i>, the <strong>identity</strong>, the move that does nothing. For a 2 × 2 matrix there is a short formula:</p>
+  <div class="tex" id="tex5"></div>
+  <p>It divides by the determinant. That is the catch.</p>
+
+  <div class="widget">
+    <p class="widget-title">Apply, then undo</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Move">
+        <button class="btn on" data-s5="shear" aria-pressed="true">shear</button>
+        <button class="btn" data-s5="rotate" aria-pressed="false">turn 60°</button>
+        <button class="btn" data-s5="stretch" aria-pressed="false">stretch</button>
+        <button class="btn" data-s5="flatten" aria-pressed="false">flatten</button>
+      </div>
+    </div>
+    <canvas id="s5" role="img" aria-label="The face moved by the chosen matrix and moved back by its inverse; for the flattening matrix, a dashed line of starting points that all land on one spot"></canvas>
+    <div class="controls">
+      <button class="btn primary" id="s5Apply">Apply A</button>
+      <button class="btn" id="s5Undo">Undo: apply A⁻¹</button>
+    </div>
+    <div class="tex" id="s5Tex"></div>
+    <p class="msg" id="s5Msg" aria-live="polite"></p>
+  </div>
+  <p>With a zero determinant the plane has been crushed onto a line, and a whole line of starting points lands on every spot of it. Asked to go back, the matrix cannot know which of them you came from. The information is gone, and no formula brings it back. This is the price of every dimension reduction in the series: flattening throws something away, and the methods on later pages differ mainly in what they choose to keep.</p>
+</section>
+
+<!-- 6 -->
+<section id="dimensions">
+  <div class="secnum">06</div>
+  <h2>Up a dimension, and down</h2>
+  <p>Nothing so far depended on the plane. In three dimensions there are three arrows, <b class="a1 hat">î</b>, <b class="a2 hat">ĵ</b> and <b class="a3 hat">k̂</b>; a move is settled by where all three land, so its matrix has three columns of three numbers. The unit square becomes the unit cube, and the determinant becomes its signed volume.</p>
+
+  <div class="widget">
+    <p class="widget-title">A cube and three arrows</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Move">
+        <button class="btn on" data-s6="stretch" aria-pressed="true">stretch</button>
+        <button class="btn" data-s6="shear" aria-pressed="false">shear</button>
+        <button class="btn" data-s6="rotate" aria-pressed="false">turn</button>
+        <button class="btn" data-s6="down" aria-pressed="false">cast straight down</button>
+        <button class="btn" data-s6="slant" aria-pressed="false">cast at a slant</button>
+      </div>
+    </div>
+    <canvas id="s6" role="img" aria-label="A unit cube with three coloured arrows and a spiral of points, in 3-D above a floor grid; drag to turn the view"></canvas>
+    <div class="mxrow">
+      <div class="tex" id="s6Tex"></div>
+      <div class="seg"><button class="btn" id="s6Top">Look from above</button><button class="btn" id="s6Side">Look from the side</button></div>
+    </div>
+    <div id="s6Ctl"></div>
+    <p class="cap">Drag the picture to turn it; double-click to reset the view.</p>
+    <p class="msg" id="s6Msg" aria-live="polite"></p>
+  </div>
+  <p>The two casts are <strong>2 × 3 matrices</strong>: two rows, three columns. They take three numbers in and give two out, so they land 3-D space on a flat floor, the way a lamp casts a shadow. Each point slides along a dashed drop line to its shadow. Look from above and the floor is an ordinary flat picture, but the height of every point is gone, either forgotten (straight down) or mixed into its sideways position (at a slant). A 2 × 3 matrix has no determinant; there is no single volume ratio between a space and a floor.</p>
+
+  <h3>A dataset, flattened</h3>
+  <p>The same move works on data. Here are Galton’s heights again, two columns per son. Each button flattens the cloud onto one line through the centre, with every dot sliding straight to its nearest spot on the line. Keeping only one column, as you would by deleting the other in a spreadsheet, is one such line. A blend of the two is another.</p>
+  <div class="widget">
+    <p class="widget-title">Which line keeps the most?</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Line">
+        <button class="btn on" data-s7="sons" aria-pressed="true">keep the sons</button>
+        <button class="btn" data-s7="parents" aria-pressed="false">keep the parents</button>
+        <button class="btn" data-s7="diag" aria-pressed="false">the diagonal</button>
+        <button class="btn" data-s7="anti" aria-pressed="false">the other diagonal</button>
+      </div>
+    </div>
+    <canvas id="s7" role="img" aria-label="Galton's heights as dots, sliding along dashed drop lines onto the chosen line through the centre"></canvas>
+    <div class="mxrow"><div id="s7Mx"></div></div>
+    <div id="s7Ctl"></div>
+    <div class="meterrow"><span>spread kept</span><div class="meter"><i id="s7Bar"></i></div><span id="s7Val"></span></div>
+    <p class="msg" id="s7Msg" aria-live="polite"></p>
+  </div>
+  <p>“Spread” here is the total variance of the cloud, the sum of the variances along the two axes (2, since each column is in standard deviations). Either single column keeps exactly half of it. The diagonal, which averages the two heights, keeps 74%, and the other diagonal, which takes their difference, keeps only 26%. The best line for a cloud is not, in general, one of its original columns. Finding the line, or plane, that keeps the most is <strong>principal component analysis</strong>, three pages on.</p>
+  <p><strong>And in many dimensions?</strong> A table with 64 columns, like the 8 × 8 pixel images of handwritten digits used later in the series, is a cloud of points in 64 dimensions. Nobody can draw that space, but the algebra does not change: there are 64 basis arrows, a move is settled by where they land, and a 2 × 64 matrix, two rows of 64 numbers, casts the whole cloud onto a page. Every flat picture of high-dimensional data in this series is a shadow like that, or, for t-SNE and UMAP, a deliberately bent one. The question is always which shadow to cast.</p>
+</section>
+
+<!-- 7 -->
+<section id="uses">
+  <div class="secnum">07</div>
+  <h2>Where you will meet it</h2>
+  <div class="cards">
+    <div class="card"><h4>Computer graphics</h4><p>Every corner of a 3-D scene is multiplied by matrices that turn the model, place the camera and flatten the scene onto the screen, many times a second. An extra fourth coordinate turns shifts into matrices too.</p></div>
+    <div class="card"><h4>Photo editing</h4><p>Resizing, rotating and skewing an image are 2 × 2 matrices (plus a shift) applied to the positions of its pixels.</p></div>
+    <div class="card"><h4>Units and recipes</h4><p>Converting inches to centimetres, or turning two columns into their average and their difference, is a matrix applied to every row of a table.</p></div>
+    <div class="card"><h4>Neural networks</h4><p>Each layer multiplies by a matrix, then bends the result. The numbers in those matrices are what training learns.</p></div>
+    <div class="card"><h4>Physics</h4><p>Turning a rigid body, or the strain in a stretched material, is a matrix; its determinant tracks how the volume changes.</p></div>
+    <div class="card"><h4>This series</h4><p>PCA, PCoA, NMF and ICA all come down to choosing a matrix that flattens a cloud well.</p></div>
+  </div>
+
+  <h3>Check yourself</h3>
+  <div class="widget">
+    <div class="quiz" id="quiz"></div>
+    <div class="readout" id="quizScore" style="margin-top:10px" aria-live="polite"></div>
+  </div>
+
+  <p>Sources: the word “matrix” is from J. J. Sylvester, “Additions to the articles ‘On a new class of theorems’ and ‘On Pascal’s theorem’”, <i>Philosophical Magazine</i> 37 (1850); the product as one move after another is from A. Cayley, “A memoir on the theory of matrices”, <i>Philosophical Transactions of the Royal Society of London</i> 148 (1858). The heights are Galton’s family records as transcribed by J. A. Hanley, “‘Transmuting’ women into men: Galton’s family data on human stature”, <i>The American Statistician</i> 58 (2004).</p>
+  <p>Next: a cloud’s spread has a shape, an ellipse, and that ellipse is a circle of plain noise pushed through a matrix. <strong>Projections and covariance</strong> (coming soon).</p>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="../assets/explainer.js"></script>
+<script src="../assets/datasets.js"></script>
+<script src="../assets/stage.js"></script>
+<script>
+(function(){
+'use strict';
+const {$, $$, C, MONO, TAU, fit, redraws, markAllOverflow, pressSeg, setH, yGrid, ticksIn, dot, tag, tagAt, emptyNote} = XP.lib;
+const {Stage, Stage3, matrixUI, controls} = XP.stage;
+const {eye, copy, mul, apply, det2, det3, inv2, rot2, rot3, fmt} = XP.stage.m;
+
+/* ---------- KaTeX with colours tied to the arrows ---------- */
+const MACROS = {'\\ca': '\\htmlClass{a1}{#1}', '\\cb': '\\htmlClass{a2}{#1}', '\\cc': '\\htmlClass{a3}{#1}', '\\ihat': '\\hat{\\imath}', '\\jhat': '\\hat{\\jmath}', '\\khat': '\\hat{k}'};
+function tex(el, s, display){
+  if (!el) return;
+  if (window.katex) {
+    try { katex.render(s, el, {displayMode: display !== false, throwOnError: false, strict: 'ignore', macros: Object.assign({}, MACROS), trust: c => c.command === '\\htmlClass'}); markAllOverflow(); return; } catch (e) {}
+  }
+  el.textContent = s;
+}
+const tn = v => fmt(v).replace('−', '-');
+/* a matrix in KaTeX with its columns coloured like the arrows */
+function bm(M, cols){
+  cols = cols || ['\\ca', '\\cb', '\\cc'];
+  return '\\begin{bmatrix}' + M.map(r => r.map((v, j) => `${cols[j]}{${tn(v)}}`).join(' & ')).join(' \\\\ ') + '\\end{bmatrix}';
+}
+
+/* ---------- shapes ---------- */
+const arc = (cx, cy, r, a0, a1, n) => Array.from({length: n + 1}, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; });
+/* lopsided on purpose (wink, grin, tuft) so mirrors show */
+const FACE = [
+  arc(0, 0, 1.25, 0, TAU, 72),
+  arc(-0.45, 0.38, 0.13, 0, TAU, 18),
+  [[0.28, 0.36], [0.43, 0.5], [0.58, 0.36]],
+  arc(0.12, 0.08, 0.62, Math.PI * 1.13, Math.PI * 1.9, 24),
+  [[0.02, 0.24], [-0.12, -0.08], [0.07, -0.08]],
+  [[-0.42, 1.18], [-0.64, 1.62]], [[-0.18, 1.24], [-0.27, 1.7]], [[0.06, 1.25], [0.13, 1.66]]
+];
+const LETTER_F = [[[0.5, 0], [0.5, 2]], [[0.5, 2], [1.5, 2]], [[0.5, 1], [1.2, 1]]];
+const MINE = [];   /* the reader's own drawing, shared by the hero and section 1 */
+const faceLayer = () => ({kind: 'doodle', strokes: FACE, color: '--ink', width: 2.6});
+const mineLayer = () => ({kind: 'doodle', strokes: MINE, color: '--gold', width: 3});
+
+/* Galton's sons, in standard deviations from the averages */
+const HEIGHTS = (function(){
+  const S = XP.data.SONS, n = S.length;
+  const mx = S.reduce((s, p) => s + p.mp, 0) / n, my = S.reduce((s, p) => s + p.h, 0) / n;
+  const sx = Math.sqrt(S.reduce((s, p) => s + (p.mp - mx) ** 2, 0) / n), sy = Math.sqrt(S.reduce((s, p) => s + (p.h - my) ** 2, 0) / n);
+  const pts = S.map(p => [(p.mp - mx) / sx, (p.h - my) / sy]);
+  const r = pts.reduce((s, p) => s + p[0] * p[1], 0) / n;
+  return {pts, r, sx, sy};
+})();
+const heightsLayer = () => ({kind: 'points', pts: HEIGHTS.pts, color: '--accent', r: 2.4, alpha: .6});
+
+const R = th => rot2(th * Math.PI / 180);
+const near = (a, b) => Math.abs(a - b) < 1e-6;
+const P = (x, y) => `(${fmt(x)}, ${fmt(y)})`;
+function hookArrowHead(ctx, x0, y0, x1, y1, color){
+  const dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy); if (d < 2) return;
+  const ux = dx / d, uy = dy / d, h = 7;
+  ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(x1, y1);
+  ctx.lineTo(x1 - ux * h - uy * h * .5, y1 - uy * h + ux * h * .5); ctx.lineTo(x1 - ux * h + uy * h * .5, y1 - uy * h - ux * h * .5); ctx.closePath(); ctx.fill();
+}
+
+/* ---------- hero: where does (1, 1) land? ---------- */
+(function(){
+  const A = [[2, 1], [0, 1]], hint = $('#heroHint'), go = $('#heroGo'), skip = $('#heroSkip'), drawBtn = $('#heroDraw');
+  let guess = null, played = false, drawing = false;
+  tex($('#heroTex'), `A = ${bm(A)}`);
+  const st = Stage($('#heroStage'), {
+    range: 3, height: [360, 300], square: false, layer: faceLayer(),
+    onPick(w, phase){
+      if (drawing || st.playing() || phase === 'up') return;
+      guess = [Math.round(w[0] * 10) / 10, Math.round(w[1] * 10) / 10];
+      go.disabled = false; skip.hidden = true;
+      if (played) message(); st.redraw();
+    },
+    draw(ctx, v){
+      const st = v.st, M = v.M, q = v.px(apply(M, [1, 1])), done = played && near(st.T(), 1) && !drawing;
+      if (done) {
+        /* the recipe: one step of the new î, then one of the new ĵ */
+        const O = v.px([0, 0]), a = v.px([M[0][0], M[1][0]]);
+        ctx.save(); ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = C('--axis-1'); ctx.beginPath(); ctx.moveTo(O[0], O[1]); ctx.lineTo(a[0], a[1]); ctx.stroke();
+        ctx.strokeStyle = C('--axis-2'); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(q[0], q[1]); ctx.stroke();
+        ctx.restore(); hookArrowHead(ctx, a[0], a[1], q[0], q[1], C('--axis-2'));
+      }
+      if (guess) {
+        const g = v.px(guess);
+        ctx.save(); ctx.strokeStyle = C('--gold'); ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(g[0], g[1], 9, 0, TAU); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(g[0] - 14, g[1]); ctx.lineTo(g[0] - 5, g[1]); ctx.moveTo(g[0] + 5, g[1]); ctx.lineTo(g[0] + 14, g[1]);
+        ctx.moveTo(g[0], g[1] - 14); ctx.lineTo(g[0], g[1] - 5); ctx.moveTo(g[0], g[1] + 5); ctx.lineTo(g[0], g[1] + 14); ctx.stroke(); ctx.restore();
+        tagAt(ctx, `your guess ${P(guess[0], guess[1])}`, g[0] + 6, g[1] - 30, C('--gold'), 6, v.w - 6);
+      }
+      if (!drawing) {
+        ctx.fillStyle = C('--ink'); dot(ctx, q[0], q[1], 6.5); ctx.fillStyle = C('--surface'); dot(ctx, q[0], q[1], 2.6);
+        const im = apply(M, [1, 1]);
+        tagAt(ctx, st.T() < 1e-6 ? '(1, 1)' : `(1, 1) → ${P(im[0], im[1])}`, q[0] + 4, q[1] + 10, C('--ink'), 6, v.w - 6);
+      }
+      if (drawing && !MINE.length) emptyNote(ctx, v.w, v.h + 40, 'draw a face (or anything) with your pointer');
+    }
+  });
+  controls($('#heroCtl'), st);
+  function message(){
+    let s = `The point (1, 1) lands on <b>(3, 1)</b>.`;
+    if (guess) {
+      const d = Math.hypot(guess[0] - 3, guess[1] - 1);
+      s += d < .25 ? ` Your guess, ${P(guess[0], guess[1])}, was spot on.` : ` Your guess, ${P(guess[0], guess[1])}, was ${fmt(d, 1)} squares away.`;
+    }
+    s += ` Why 3? The point (1, 1) is one step along <span class="a1 hat">î</span> plus one along <span class="a2 hat">ĵ</span>. The matrix’s first column says <span class="a1 hat">î</span> lands on (2, 0), its second that <span class="a2 hat">ĵ</span> lands on (1, 1), so (1, 1) lands on (2, 0) + (1, 1) = (3, 1). Every other point follows the same recipe.`;
+    hint.innerHTML = s;
+  }
+  function play(){
+    hint.textContent = 'Every point moves at once, along a straight line…';
+    go.hidden = true;
+    st.play([{M: A, label: 'apply A'}], () => { played = true; message(); drawBtn.hidden = false; $('#heroCtl').hidden = false; st.redraw(); });
+  }
+  go.addEventListener('click', () => { if (drawing) finishDrawing(); else play(); });
+  skip.addEventListener('click', () => { go.disabled = false; skip.hidden = true; });
+  function finishDrawing(){
+    drawing = false; st.drawMode(false); drawBtn.textContent = 'Draw my own face'; go.textContent = 'Play the move';
+    if (!MINE.length) st.setLayer(faceLayer());
+    play();
+  }
+  drawBtn.addEventListener('click', () => {
+    if (drawing) { MINE.length = 0; finishDrawing(); return; }   /* "use the face instead" */
+    drawing = true; MINE.length = 0; st.stop(); st.setT(0); st.setLayer(mineLayer()); st.drawMode(true);
+    drawBtn.textContent = 'Use the face instead'; go.textContent = 'Done: play the move'; go.disabled = false; go.hidden = false;
+    hint.textContent = 'Draw on the grid. Your drawing is in gold, like everything that is yours on these pages, and it will be waiting in the stage below.';
+  });
+})();
+
+/* ---------- 1. the stage ---------- */
+(function(){
+  const st = Stage($('#s1'), {range: 3.4, height: [420, 340], editable: true, snap: .1, probe: [2, 1], layer: faceLayer()});
+  matrixUI($('#s1Mx'), st, {name: 'A'});
+  controls($('#s1Ctl'), st);
+  st.set([[1.5, -0.5], [0.5, 1]]);
+  let layer = 'face';
+  function read(){
+    if (layer === 'heights') {
+      $('#s1Read').innerHTML = `481 sons · across: mid-parent height, up: son’s height, both in standard deviations from the average · correlation ${HEIGHTS.r.toFixed(2)}<br>Every dot moves by the same matrix. Try a quarter turn, or a flatten.`;
+      return;
+    }
+    const M = st.M(), p = st.o.probe, im = apply(M, p);
+    $('#s1Read').innerHTML =
+      `<span class="a1 hat">î</span> lands on <b class="a1">${P(M[0][0], M[1][0])}</b> · <span class="a2 hat">ĵ</span> lands on <b class="a2">${P(M[0][1], M[1][1])}</b><br>` +
+      `the point (${fmt(p[0], 1)}, ${fmt(p[1], 1)}) = ${fmt(p[0], 1)}·<span class="a1 hat">î</span> + ${fmt(p[1], 1)}·<span class="a2 hat">ĵ</span> → ` +
+      `${fmt(p[0], 1)}·<span class="a1">${P(M[0][0], M[1][0])}</span> + ${fmt(p[1], 1)}·<span class="a2">${P(M[0][1], M[1][1])}</span> = <b>${P(im[0], im[1])}</b>`;
+  }
+  st.on('frame', read); st.on('probe', read); read();
+  function setLayer(k){
+    layer = k; pressSeg('[data-s1]', 's1', k);
+    $('#s1Clear').hidden = k !== 'mine';
+    st.drawMode(k === 'mine');
+    st.setLayer(k === 'face' ? faceLayer() : k === 'mine' ? mineLayer() : heightsLayer());
+    st.setProbe(k === 'heights' ? null : (st.o.probe || [2, 1]));
+    read();
+  }
+  $$('[data-s1]').forEach(b => b.addEventListener('click', () => setLayer(b.dataset.s1)));
+  $('#s1Clear').addEventListener('click', () => { MINE.length = 0; st.redraw(); });
+  $('#s1Reset').addEventListener('click', () => st.go(eye(2)));
+  st.o.draw = (ctx, v) => { if (layer === 'mine' && !MINE.length) emptyNote(ctx, v.w, v.h + 60, 'draw on the plane, then move the arrows'); };
+  st.redraw();
+})();
+
+/* ---------- 2. gallery & game ---------- */
+const C45 = Math.SQRT1_2;
+(function(){
+  const G = {
+    stretch: {M: [[2, 0], [0, 0.5]], m: '<span class="a1 hat">î</span> doubles in length and <span class="a2 hat">ĵ</span> halves. A matrix with zeros off its diagonal only stretches or squashes along the two axes; its diagonal entries are the stretch factors.'},
+    rotate: {M: R(45), angle: Math.PI / 4, m: 'Both arrows turn 45° and keep their length, so the face turns without changing shape. Every rotation matrix has the columns (cos θ, sin θ) and (−sin θ, cos θ); here θ = 45° and cos θ = sin θ ≈ 0.71.'},
+    shear: {M: [[1, 1], [0, 1]], m: '<span class="a1 hat">î</span> stays where it is and <span class="a2 hat">ĵ</span> leans over to (1, 1). Every horizontal line slides sideways, further the higher it is, like a deck of cards pushed from the top.'},
+    mirror: {M: [[-1, 0], [0, 1]], m: '<span class="a1 hat">î</span> flips to (−1, 0) and <span class="a2 hat">ĵ</span> stays put: a mirror in the vertical axis. The wink changes sides. On the way the face is squashed to zero width before it comes out reversed.'},
+    flatten: {M: [[1, 2], [0.5, 1]], m: '<span class="a2 hat">ĵ</span> lands on (2, 1), on the same line as <span class="a1 hat">î</span>’s (1, 0.5). With both arrows on one line, the whole plane is crushed onto it. A dimension is gone, and the face can no longer be recognised: its height and width have been mixed into one number.'}
+  };
+  const st = Stage($('#s2'), {range: 3, height: [380, 320], layer: faceLayer(), square: false});
+  matrixUI($('#s2Mx'), st, {name: 'A', editable: false});
+  controls($('#s2Ctl'), st);
+  function pick(k, animate){
+    pressSeg('[data-s2]', 's2', k);
+    const g = G[k];
+    if (animate) st.play([{M: g.M, label: k, angle: g.angle}]);
+    else st.setPath([{M: g.M, label: k, angle: g.angle}], 1);
+    $('#s2Msg').innerHTML = g.m;
+  }
+  $$('[data-s2]').forEach(b => b.addEventListener('click', () => pick(b.dataset.s2, true)));
+  pick('stretch', false);
+})();
+
+(function(){
+  const ROUNDS = [
+    [[2, 0], [0, 1]], [[1, 1], [0, 1]], [[1.5, 0], [0.5, 1]], [[0, -1], [1, 0]],
+    [[-1, 0], [0, -1]], [[1, -1], [1, 1]], [[-1, 0], [0, 1]], [[1, 1.5], [1, -0.5]]
+  ];
+  let round = 0, matched = 0, checked = false;
+  const st = Stage($('#game'), {range: 3.2, height: [400, 340], editable: true, snap: .5, square: false, areaLabel: false,
+    layer: {kind: 'doodle', strokes: LETTER_F, color: '--gold', width: 4},
+    overlay: {M: ROUNDS[0], F: LETTER_F, color: '--ink-2'}});
+  function score(){
+    $('#gmScore').innerHTML = round < ROUNDS.length
+      ? `Round <b>${round + 1}</b> of ${ROUNDS.length} · matched <b>${matched}</b>`
+      : `All ${ROUNDS.length} rounds done · matched <b>${matched}</b> of ${ROUNDS.length}`;
+  }
+  function start(k){
+    round = k; checked = false;
+    st.setOverlay({M: ROUNDS[k], F: LETTER_F, color: '--ink-2'});
+    st.go(eye(2));
+    $('#gmCheck').hidden = false; $('#gmCheck').disabled = false; $('#gmNext').hidden = true;
+    $('#gmMsg').textContent = k === 0 ? 'Start easy: where has î gone?' : k === 3 ? 'Turns next. Follow the F, not just the grid.' : k === 4 ? 'The grid looks untouched. Does the F?' : k === 6 ? 'Flips next: the F will read backwards.' : 'Drag the arrow tips; they snap to half-squares.';
+    score();
+  }
+  $('#gmCheck').addEventListener('click', () => {
+    if (checked) return;
+    checked = true;
+    const T = ROUNDS[round], M = st.M(), ok = T.every((r, i) => r.every((v, j) => Math.abs(v - M[i][j]) < 1e-6));
+    if (ok) matched++;
+    st.setOverlay({M: T, F: LETTER_F, color: ok ? '--one' : '--zero', arrows: true});
+    const d = det2(T);
+    $('#gmMsg').innerHTML = (ok ? '<b class="ok">✓ Matched.</b>' : '<b class="warn">✗ Not quite.</b>') +
+      ` The secret matrix sends <span class="a1 hat">î</span> to <b class="a1">${P(T[0][0], T[1][0])}</b> and <span class="a2 hat">ĵ</span> to <b class="a2">${P(T[0][1], T[1][1])}</b> (dashed arrows)` +
+      (d < 0 ? `. Its determinant is ${fmt(d)}: negative, so the F is flipped.` : `. Its determinant is ${fmt(d)}.`);
+    $('#gmCheck').hidden = true;
+    $('#gmNext').hidden = false; $('#gmNext').textContent = round + 1 < ROUNDS.length ? 'Next round' : 'Play again';
+    if (round + 1 >= ROUNDS.length) { round++; score(); round--; }
+    else score();
+  });
+  $('#gmNext').addEventListener('click', () => {
+    if (round + 1 >= ROUNDS.length) { matched = 0; start(0); } else start(round + 1);
+  });
+  $('#gmReset').addEventListener('click', () => { if (!checked) st.go(eye(2)); });
+  score();
+})();
+
+/* ---------- 3. determinant ---------- */
+(function(){
+  const G = {
+    stretch: {M: [[2, 0], [0, 1.5]]}, shear: {M: [[1, 1], [0, 1]]}, rotate: {M: R(90), angle: Math.PI / 2},
+    mirror: {M: [[-1, 0], [0, 1]]}, swap: {M: [[0, 1], [1, 0]]}, flatten: {M: [[1, 2], [0.5, 1]]}
+  };
+  const st = Stage($('#s3'), {range: 2.8, height: [360, 310], editable: true, snap: .1, layer: faceLayer()});
+  matrixUI($('#s3Mx'), st, {name: 'A', det: true});
+  controls($('#s3Ctl'), st);
+  const cv = $('#detChart');
+  function chart(){
+    const {ctx, w, h} = fit(cv), n = st.n(), N = 160, vals = [];
+    for (let i = 0; i <= N; i++) vals.push(det2(st.at(n * i / N)));
+    const lo = Math.min(-1.2, ...vals) * 1.08, hi = Math.max(1.2, ...vals) * 1.08;
+    const X0 = 46, X1 = w - 12, Y1 = 22, Y0 = h - 28;
+    const xs = t => X0 + t * (X1 - X0), ys = v => Y0 - (v - lo) / (hi - lo) * (Y0 - Y1);
+    yGrid(ctx, X0, X1, ys, ticksIn(lo, hi, 4), v => fmt(v, 1));
+    ctx.save(); ctx.strokeStyle = C('--ink-2'); ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(X0, Math.round(ys(0)) + .5); ctx.lineTo(X1, Math.round(ys(0)) + .5); ctx.stroke(); ctx.restore();
+    /* negative stretch tinted */
+    ctx.save(); ctx.fillStyle = C('--zero-soft'); ctx.beginPath(); ctx.moveTo(xs(0), ys(0));
+    vals.forEach((v, i) => ctx.lineTo(xs(i / N), ys(Math.min(0, v)))); ctx.lineTo(xs(1), ys(0)); ctx.closePath(); ctx.fill(); ctx.restore();
+    ctx.save(); ctx.strokeStyle = C('--ink'); ctx.lineWidth = 2.2; ctx.lineJoin = 'round'; ctx.beginPath();
+    vals.forEach((v, i) => i ? ctx.lineTo(xs(i / N), ys(v)) : ctx.moveTo(xs(0), ys(v))); ctx.stroke(); ctx.restore();
+    ctx.font = '11px ' + MONO; ctx.fillStyle = C('--ink-3'); ctx.textBaseline = 'top';
+    ctx.textAlign = 'left'; ctx.fillText('start', X0, Y0 + 6); ctx.textAlign = 'right'; ctx.fillText('end of the move', X1, Y0 + 6);
+    ctx.textAlign = 'left'; ctx.fillText('signed area of the unit square', X0 - 40, 4);
+    const t = n ? st.T() / n : 1, v = det2(st.M());
+    ctx.fillStyle = C(v < -1e-9 ? '--zero' : '--ink'); dot(ctx, xs(t), ys(v), 5.5);
+    tagAt(ctx, fmt(v), xs(t), ys(v) - 22, C(v < -1e-9 ? '--zero' : '--ink'), X0, X1);
+  }
+  function read(){
+    const d = det2(st.M());
+    $('#s3Read').innerHTML = Math.abs(d) < 1e-6 ? `area <b>0</b>: the plane is flat, every shape has lost all its area`
+      : d < 0 ? `area <b class="warn">${fmt(d)}</b>: every area is multiplied by ${fmt(-d)} and the plane is <b>flipped over</b> (the wink is on the other side)`
+      : `area <b>${fmt(d)}</b>: every area in the plane, the face’s included, is multiplied by ${fmt(d)}`;
+  }
+  st.on('frame', () => { chart(); read(); }); st.on('path', chart);
+  redraws.push(chart);
+  function pick(k, animate){
+    pressSeg('[data-s3]', 's3', k);
+    const g = G[k];
+    if (animate) st.play([{M: g.M, label: k, angle: g.angle}]); else st.setPath([{M: g.M, label: k, angle: g.angle}], 1);
+  }
+  $$('[data-s3]').forEach(b => b.addEventListener('click', () => pick(b.dataset.s3, true)));
+  pick('mirror', false);
+  setH(cv, 150, 140); chart(); read();
+})();
+
+/* ---------- 4. order matters ---------- */
+(function(){
+  const S = [[1, 1], [0, 1]], Q = R(90), Sx = [[2, 0], [0, 1]];
+  const PAIRS = [
+    {a: {M: S, n: 'shear', s: 'S'}, b: {M: Q, n: 'quarter turn', s: 'R', angle: Math.PI / 2}},
+    {a: {M: Sx, n: 'stretch', s: 'S'}, b: {M: Q, n: 'quarter turn', s: 'R', angle: Math.PI / 2}},
+    {a: {M: R(30), n: 'turn 30°', s: 'R_{30}', h: 'R₃₀', angle: Math.PI / 6}, b: {M: R(60), n: 'turn 60°', s: 'R_{60}', h: 'R₆₀', angle: Math.PI / 3}}
+  ];
+  let pr = PAIRS[0];
+  const mk = id => Stage($('#' + id), {range: 3.2, height: [320, 320], square: false, layer: faceLayer(), draw: finish});
+  const L1 = mk('o1'), L2 = mk('o2');
+  controls($('#s4Ctl'), [L1, L2]);
+  /* at the end, overlay the one-shot product: it must coincide */
+  function finish(ctx, v){
+    const st = v.st; if (st.n() < 2 || st.T() < st.n() - 1e-6) return;
+    const M = st.keys()[st.n()].M, O = v.px([0, 0]);
+    ctx.save(); ctx.setLineDash([4, 4]); ctx.lineWidth = 2;
+    [[0, '--axis-1'], [1, '--axis-2']].forEach(([j, c]) => {
+      const t = v.px([M[0][j], M[1][j]]);
+      ctx.strokeStyle = C('--surface'); ctx.lineWidth = 5; ctx.setLineDash([]); ctx.beginPath(); ctx.moveTo(O[0], O[1]); ctx.lineTo(t[0], t[1]); ctx.stroke();
+      ctx.strokeStyle = C(c); ctx.lineWidth = 2.2; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(O[0], O[1]); ctx.lineTo(t[0], t[1]); ctx.stroke();
+    });
+    ctx.restore();
+    tag(ctx, '✓ dashed: the product in one move', 10, v.h - 24, C('--one'));
+  }
+  const hs = x => x.h || x.s;
+  function caps(){
+    const s1 = L1.seg(), s2 = L2.seg(), on1 = L1.T() > 1e-6, on2 = L2.T() > 1e-6;
+    $('#o1Cap').innerHTML = `${pr.a.n}, then ${pr.b.n} = <span class="fac${on1 && s1 === 2 ? ' on' : ''}">${hs(pr.b)}</span><span class="fac${on1 && s1 === 1 ? ' on' : ''}">${hs(pr.a)}</span>`;
+    $('#o2Cap').innerHTML = `${pr.b.n}, then ${pr.a.n} = <span class="fac${on2 && s2 === 2 ? ' on' : ''}">${hs(pr.a)}</span><span class="fac${on2 && s2 === 1 ? ' on' : ''}">${hs(pr.b)}</span>`;
+  }
+  L1.on('frame', caps); L2.on('frame', caps);
+  function setup(k, animate){
+    pr = PAIRS[k]; pressSeg('[data-s4]', 's4', k);
+    const BA = mul(pr.b.M, pr.a.M), AB = mul(pr.a.M, pr.b.M);
+    const k1 = [{M: pr.a.M, label: pr.a.n, angle: pr.a.angle}, {M: BA, label: pr.b.n, angle: pr.b.angle}];
+    const k2 = [{M: pr.b.M, label: pr.b.n, angle: pr.b.angle}, {M: AB, label: pr.a.n, angle: pr.a.angle}];
+    if (animate) { L1.play(k1); L2.play(k2); } else { L1.setPath(k1, 2); L2.setPath(k2, 2); }
+    tex($('#o1Tex'), `${pr.b.s}${pr.a.s} = ${bm(BA)}`);
+    tex($('#o2Tex'), `${pr.a.s}${pr.b.s} = ${bm(AB)}`);
+    const same = BA.every((r, i) => r.every((v, j) => Math.abs(v - AB[i][j]) < 1e-9));
+    $('#s4Msg').innerHTML = same
+      ? `Same result either way: a turn of 30° and a turn of 60° make a quarter turn in any order. Turns of the plane always <strong>commute</strong>.`
+      : `Different results: the two orders send <span class="a1 hat">î</span> to <b class="a1">${P(BA[0][0], BA[1][0])}</b> and <b class="a1">${P(AB[0][0], AB[1][0])}</b>. ` +
+        (k === 1 ? `Stretching first stretches the face sideways; turning first means the stretch hits what used to be its height.` : `The shear always pushes along the horizontal; whether the face has already turned decides which of its features get pushed.`);
+    caps();
+  }
+  $$('[data-s4]').forEach(b => b.addEventListener('click', () => setup(+b.dataset.s4, true)));
+  setup(0, false);
+})();
+
+/* ---------- 5. inverse ---------- */
+(function(){
+  const G = {
+    shear: {M: [[1, 1], [0, 1]]}, rotate: {M: R(60), angle: Math.PI / 3}, stretch: {M: [[1.5, 0], [0, 0.5]]}, flatten: {M: [[1, 2], [0.5, 1]]}
+  };
+  let key = 'shear', spot = null;
+  const A = () => G[key].M;
+  const singular = () => Math.abs(det2(A())) < 1e-9;
+  /* a rank-one matrix is u·wᵀ: everything lands on the line through u */
+  function rank1(M){
+    const c0 = [M[0][0], M[1][0]], c1 = [M[0][1], M[1][1]], c = Math.hypot(...c0) >= Math.hypot(...c1) ? c0 : c1, l = Math.hypot(...c);
+    const u = [c[0] / l, c[1] / l], w = [M[0][0] * u[0] + M[1][0] * u[1], M[0][1] * u[0] + M[1][1] * u[1]];
+    return {u, w};
+  }
+  const st = Stage($('#s5'), {range: 3, height: [380, 320], square: false, layer: faceLayer(),
+    onPick(p, phase){
+      if (!singular() || st.T() < 1 - 1e-6 || phase === 'up') return;
+      const {u} = rank1(A()); spot = u[0] * p[0] + u[1] * p[1]; st.redraw(); msg();
+    },
+    draw(ctx, v){
+      if (!singular() || spot == null || v.st.T() < 1 - 1e-6) return;
+      const {u, w} = rank1(A()), ww = w[0] ** 2 + w[1] ** 2, x0 = [w[0] * spot / ww, w[1] * spot / ww], d = [-w[1] / Math.sqrt(ww), w[0] / Math.sqrt(ww)];
+      const land = v.px([u[0] * spot, u[1] * spot]);
+      const a = v.px([x0[0] - 12 * d[0], x0[1] - 12 * d[1]]), b = v.px([x0[0] + 12 * d[0], x0[1] + 12 * d[1]]);
+      ctx.save(); ctx.strokeStyle = C('--zero'); ctx.lineWidth = 2; ctx.setLineDash([7, 5]);
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); ctx.restore();
+      for (let k = -3; k <= 3; k++) {
+        const q = v.px([x0[0] + k * .8 * d[0], x0[1] + k * .8 * d[1]]);
+        ctx.save(); ctx.globalAlpha = .45; ctx.strokeStyle = C('--zero'); ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.lineTo(land[0], land[1]); ctx.stroke(); ctx.restore();
+        ctx.fillStyle = C('--zero'); dot(ctx, q[0], q[1], 4);
+      }
+      ctx.save(); ctx.strokeStyle = C('--ink'); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(land[0], land[1], 8, 0, TAU); ctx.stroke(); ctx.restore();
+      tagAt(ctx, 'every red point lands here', land[0] + 6, land[1] + 10, C('--zero'), 6, v.w - 6);
+    }
+  });
+  function texes(){
+    const M = A(), d = det2(M), Mi = inv2(M);
+    tex($('#s5Tex'), Mi ? `A = ${bm(M)},\\qquad A^{-1} = ${bm(Mi)},\\qquad \\det A = ${tn(d)}` : `A = ${bm(M)},\\qquad \\det A = 0,\\qquad A^{-1}\\ \\text{does not exist}`);
+  }
+  /* with a singular matrix the undo button stays live: it explains instead of moving */
+  function buttons(){
+    const t = st.T();
+    $('#s5Apply').disabled = t > 1 - 1e-6 || st.playing();
+    $('#s5Undo').disabled = t < 1e-6 || st.playing();
+  }
+  function msg(){
+    const t = st.T();
+    if (singular() && t > 1 - 1e-6) {
+      $('#s5Msg').innerHTML = `The whole plane now lies on one line. To undo, each point on the line would have to go back to where it came from, but a whole line of starting points (red) landed on each spot. Click anywhere to pick another spot. There is no way back, which is why <i>A</i><sup>−1</sup> does not exist: the formula would divide by a determinant of 0.`;
+    } else if (t > 1 - 1e-6) {
+      $('#s5Msg').innerHTML = `Applied. Every point has a single place it came from, so the move can be undone. Undo plays the same motion backwards; the matrix that does it in one step is <i>A</i><sup>−1</sup>.`;
+    } else if (t < 1e-6) {
+      $('#s5Msg').innerHTML = st.n() ? `Back to the start: <i>A</i><sup>−1</sup><i>A</i> = <i>I</i>.` : '';
+    }
+  }
+  st.on('frame', () => { buttons(); if (!st.playing()) msg(); });
+  $('#s5Apply').addEventListener('click', () => {
+    spot = null;
+    st.play([{M: A(), label: 'apply A', angle: G[key].angle}], () => {
+      if (singular()) { const {u} = rank1(A()), im = apply(A(), [1, 0]); spot = u[0] * im[0] + u[1] * im[1]; }
+      msg(); st.redraw();
+    });
+  });
+  $('#s5Undo').addEventListener('click', () => {
+    if (singular()) { msg(); return; }
+    st.runTo(0, msg);
+  });
+  $$('[data-s5]').forEach(b => b.addEventListener('click', () => {
+    key = b.dataset.s5; spot = null; pressSeg('[data-s5]', 's5', key);
+    st.setPath([{M: A(), label: 'apply A', angle: G[key].angle}], 0);
+    texes(); $('#s5Msg').textContent = 'Apply the move, then try to undo it.'; buttons();
+  }));
+  st.setPath([{M: A(), label: 'apply A'}], 0);
+  texes(); buttons(); $('#s5Msg').textContent = 'Apply the move, then try to undo it.';
+})();
+
+/* ---------- 6. three dimensions ---------- */
+(function(){
+  const helix = [];
+  for (let i = 0; i < 36; i++) { const t = i / 35, a = t * TAU * 1.6; helix.push({p: [.5 + .32 * Math.cos(a), .5 + .32 * Math.sin(a), .08 + .84 * t], c: '--accent', r: 3.6}); }
+  const G = {
+    stretch: {M: [[1.6, 0, 0], [0, 1, 0], [0, 0, .6]], m: 'Zeros off the diagonal again: each arrow just changes length. <span class="a1 hat">î</span> grows to 1.6, <span class="a3 hat">k̂</span> shrinks to 0.6, and the volume is 1.6 × 1 × 0.6 = 0.96.'},
+    shear: {M: [[1, 0, .8], [0, 1, 0], [0, 0, 1]], m: '<span class="a3 hat">k̂</span> leans over to (0.8, 0, 1): each horizontal layer slides sideways in proportion to its height. The volume stays 1.'},
+    rotate: {M: rot3('z', Math.PI / 2), angle: Math.PI / 2, axis: 'z', m: 'A quarter turn about the vertical axis: <span class="a1 hat">î</span> goes to where <span class="a2 hat">ĵ</span> was, <span class="a2 hat">ĵ</span> to minus <span class="a1 hat">î</span>, and <span class="a3 hat">k̂</span> stays put.'},
+    down: {M: [[1, 0, 0], [0, 1, 0], [0, 0, 0]], drop: true, two: true, m: 'The third column is (0, 0): <span class="a3 hat">k̂</span> lands on the centre of the floor, so height is simply forgotten. The cube’s shadow is the unit square, and the spiral becomes a circle; you can no longer tell its top from its bottom.'},
+    slant: {M: [[1, 0, .6], [0, 1, .4], [0, 0, 0]], drop: true, two: true, m: 'Now <span class="a3 hat">k̂</span> lands on (0.6, 0.4), so each point’s height turns into a sideways shift, like a shadow under a low sun. The spiral’s shadow is a stretched coil, and the cube’s is a hexagon.'}
+  };
+  const st = Stage3($('#s6'), {points: helix});
+  controls($('#s6Ctl'), st);
+  function pick(k, animate){
+    const g = G[k]; pressSeg('[data-s6]', 's6', k);
+    const ks = [{M: g.M, label: g.two ? 'cast onto the floor' : k, drop: g.drop, angle: g.angle, axis: g.axis}];
+    if (animate) st.play(ks); else st.setPath(ks, 1);
+    const shown = g.two ? g.M.slice(0, 2) : g.M;
+    tex($('#s6Tex'), (g.two ? 'A_{2\\times 3} = ' : 'A = ') + bm(shown) + (g.two ? '' : `,\\quad \\det A = ${tn(det3(g.M))}`));
+    $('#s6Msg').innerHTML = g.m;
+  }
+  $$('[data-s6]').forEach(b => b.addEventListener('click', () => pick(b.dataset.s6, true)));
+  $('#s6Top').addEventListener('click', () => st.look(0, Math.PI / 2));
+  $('#s6Side').addEventListener('click', () => st.look(st.o.yaw, st.o.pitch));
+  pick('stretch', false);
+})();
+
+/* ---------- 6b. a dataset, flattened ---------- */
+(function(){
+  const r = HEIGHTS.r, Sig = [[1, r], [r, 1]];
+  const G = {
+    sons: {M: [[0, 0], [0, 1]], m: 'Keep only the sons’ column: every dot slides across onto the vertical axis. Their parents’ heights are forgotten.'},
+    parents: {M: [[1, 0], [0, 0]], m: 'Keep only the parents’ column: every dot drops onto the horizontal axis.'},
+    diag: {M: [[.5, .5], [.5, .5]], m: 'The diagonal: each dot lands at the average of its two heights. Tall sons of tall parents end up far out on one side, short sons of short parents on the other, so most of the spread survives.'},
+    anti: {M: [[.5, -.5], [-.5, .5]], m: 'The other diagonal records the difference between a son and his parents. Because the two heights go together (correlation 0.48), differences are small, and most of the spread is lost.'}
+  };
+  const st = Stage($('#s7'), {range: 3.4, height: [400, 330], layer: heightsLayer(), trails: true, square: false, arrows: true});
+  matrixUI($('#s7Mx'), st, {name: 'P', editable: false});
+  controls($('#s7Ctl'), st);
+  /* total variance after the move: trace(M Σ Mᵀ), out of 2 */
+  function meter(){
+    const M = st.M(), V = mul(mul(M, Sig), [[M[0][0], M[1][0]], [M[0][1], M[1][1]]]), kept = (V[0][0] + V[1][1]) / 2;
+    $('#s7Bar').style.width = (100 * Math.min(1, kept)) + '%';
+    $('#s7Val').innerHTML = `<b>${Math.round(100 * kept)}%</b> · lost ${Math.round(100 * Math.max(0, 1 - kept))}%`;
+  }
+  st.on('frame', meter);
+  function pick(k, animate){
+    pressSeg('[data-s7]', 's7', k);
+    const g = G[k];
+    if (animate) st.play([{M: g.M, label: 'flatten'}]); else st.setPath([{M: g.M, label: 'flatten'}], 1);
+    $('#s7Msg').innerHTML = g.m;
+  }
+  $$('[data-s7]').forEach(b => b.addEventListener('click', () => pick(b.dataset.s7, true)));
+  pick('sons', false); meter();
+})();
+
+/* ---------- formulas ---------- */
+tex($('#tex1'), `\\begin{bmatrix} \\ca{a} & \\cb{b} \\\\ \\ca{c} & \\cb{d} \\end{bmatrix}\\begin{bmatrix} x \\\\ y \\end{bmatrix} = x\\,\\ca{\\begin{bmatrix} a \\\\ c \\end{bmatrix}} + y\\,\\cb{\\begin{bmatrix} b \\\\ d \\end{bmatrix}} = \\begin{bmatrix} \\ca{a}x + \\cb{b}y \\\\ \\ca{c}x + \\cb{d}y \\end{bmatrix}`);
+tex($('#tex3'), `\\det \\begin{bmatrix} \\ca{a} & \\cb{b} \\\\ \\ca{c} & \\cb{d} \\end{bmatrix} = \\ca{a}\\cb{d} - \\cb{b}\\ca{c}`);
+tex($('#tex4'), `BA = \\Big[\\; B\\,(\\ca{A\\ihat}) \\;\\Big|\\; B\\,(\\cb{A\\jhat}) \\;\\Big]`);
+tex($('#tex5'), `\\begin{bmatrix} \\ca{a} & \\cb{b} \\\\ \\ca{c} & \\cb{d} \\end{bmatrix}^{-1} = \\frac{1}{\\ca{a}\\cb{d} - \\cb{b}\\ca{c}} \\begin{bmatrix} \\cb{d} & -\\cb{b} \\\\ -\\ca{c} & \\ca{a} \\end{bmatrix}`);
+
+/* ---------- 7. quiz ---------- */
+XP.quiz([
+  {s: 'Predict: the matrix has columns (0, 1) and (−1, 0). Where does the point (2, 0) land?',
+   o: ['(0, 2)', '(0, −2)', '(−2, 0)'], a: 0,
+   e: '(2, 0) is two steps of î, and the first column says î lands on (0, 1). Two of those make (0, 2). The matrix is a quarter turn anticlockwise.'},
+  {s: 'A matrix has rows (2, 1) and (0, 1). Which reading is <em>wrong</em>?',
+   o: ['î lands on (2, 0)', 'ĵ lands on (1, 1)', 'î lands on (2, 1)'], a: 2,
+   e: 'Columns, not rows, are where the arrows land. The first row, (2, 1), says the new x is 2x + y.'},
+  {s: 'A shape of area 2 is moved by a matrix with determinant 3. What is its new area?',
+   o: ['6', '3', '5'], a: 0,
+   e: 'The determinant is the factor by which every area is multiplied: 2 × 3 = 6.'},
+  {s: 'A move has determinant −1. What happened to the plane?',
+   o: ['It was flipped over, and areas kept their size', 'It was crushed to nothing', 'It was turned by 180°'], a: 0,
+   e: 'The sign says the plane was flipped; the size, 1, says areas are unchanged. A half-turn has determinant +1: it is a rotation and never reverses the F.'},
+  {s: 'Shear then turn, or turn then shear: do they give the same matrix?',
+   o: ['Not in general; BA and AB are usually different', 'Always the same', 'The same whenever both determinants are 1'], a: 0,
+   e: 'The shear and quarter turn in section 4 both have determinant 1 and still disagree. Only some pairs, like two turns of the plane, commute.'},
+  {s: 'Which of these moves cannot be undone?',
+   o: ['rows (2, 4) and (1, 2)', 'rows (0, 1) and (1, 0)', 'rows (3, 0) and (0, 0.5)'], a: 0,
+   e: 'Its determinant is 2·2 − 4·1 = 0: the second column (4, 2) is twice the first (2, 1), so the plane is crushed onto a line. The other two are a mirror and a stretch, and both can be undone.'},
+  {s: 'What does a 2 × 3 matrix do?',
+   o: ['Lands 3-D points on a plane; its three columns are where î, ĵ and k̂ land', 'Lifts 2-D points into 3-D', 'Multiplies volumes by its determinant'], a: 0,
+   e: 'Three numbers in, two out: it casts a shadow. Each column has two numbers, the landing spot of one of the three arrows. It is not square, so it has no determinant.'},
+  {s: 'Which of these can no matrix do?',
+   o: ['Move the origin or bend a straight line', 'Turn the plane upside down', 'Squash the plane onto a line'], a: 0,
+   e: 'The origin is zero steps of every arrow, so it stays put, and every point follows the same straight recipe, so lines stay straight.'}
+]);
+})();
+</script>
+</body>
+</html>

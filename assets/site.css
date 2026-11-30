@@ -9,6 +9,7 @@
   --zero:#d9573a; --zero-soft:rgba(217,87,58,.15);
   --accent:#3654c9; --accent-soft:rgba(54,84,201,.11);
   --gold:#b98317; --gold-soft:rgba(185,131,23,.22);
+  --axis-1:#c2307a; --axis-2:#3b8a1e; --axis-3:#7048c8;
   --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
   --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
@@ -21,6 +22,7 @@
     --zero:#ff7f5e; --zero-soft:rgba(255,127,94,.18);
     --accent:#8095ff; --accent-soft:rgba(128,149,255,.14);
     --gold:#e2b04a; --gold-soft:rgba(226,176,74,.24);
+    --axis-1:#f27bb5; --axis-2:#8fd163; --axis-3:#ac8ff7;
     color-scheme:dark;
   }
 }
@@ -30,6 +32,7 @@
   --zero:#ff7f5e; --zero-soft:rgba(255,127,94,.18);
   --accent:#8095ff; --accent-soft:rgba(128,149,255,.14);
   --gold:#e2b04a; --gold-soft:rgba(226,176,74,.24);
+  --axis-1:#f27bb5; --axis-2:#8fd163; --axis-3:#ac8ff7;
   color-scheme:dark;
 }
 .xs-bar{border-bottom:1px solid var(--line,#e3dfd5);background:var(--bg,#faf8f4);font:14px/1.4 var(--sans,system-ui,sans-serif)}

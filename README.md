@@ -16,11 +16,13 @@ assets/
   explainer.css         shared layout, typography, widgets, tables, and quiz styles
   explainer.js          shared DOM, HiDPI canvas, chart, math, and quiz helpers (XP.lib)
   datasets.js           shared datasets for statistics explainers (XP.data)
+  stage.js              the transformation stage for data-science pages (XP.stage)
   quotes.js             the footer's random quotes (each with a traceable source)
   home.js               renders the home page from the catalog
   thumbs/               card images, <id>-light.png and <id>-dark.png
 probability/            one folder per category, one file per topic
   bernoulli.html …
+statistics/, data-science/
 tools/
   check.py              checks catalog, files and every link/#anchor
   thumbs.py             regenerates the card images with headless Chrome
@@ -47,7 +49,8 @@ components, and chart helpers come from `assets/`.
    ```html
    <script src="../assets/explainer.js"></script>
    ```
-   (plus `<script src="../assets/datasets.js"></script>` if it uses `XP.data`).
+   (plus `<script src="../assets/datasets.js"></script>` if it uses `XP.data`,
+   and `<script src="../assets/stage.js"></script>` after it if it uses `XP.stage`).
 3. Add an entry to `assets/catalog.js` under its category (a new category is
    a new object in `categories`). To make it part of a reading order, add its
    id to a `series`; otherwise it shows as a standalone topic.

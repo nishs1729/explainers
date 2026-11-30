@@ -316,6 +316,30 @@ window.EXPLAINERS = {
           "preview": { "select": "#heroPlay", "click": ["#heroSkip", "#heroGo"] }
         }
       ]
+    },
+    {
+      "id": "data-science",
+      "title": "Data science",
+      "blurb": "Data with many columns is a cloud of points in many dimensions. These pages are about its shape: watch space move, then move it yourself.",
+      "series": [
+        {
+          "id": "dimensionality-reduction",
+          "title": "Dimensionality reduction",
+          "blurb": "The geometry needed to see high-dimensional data (matrices as motions, covariance as a shape, SVD as rotate-stretch-rotate), then the main ways of flattening a cloud into a picture: PCA, PCoA, t-SNE and UMAP, NMF and ICA.",
+          "topics": ["transformations"]
+        }
+      ],
+      "topics": [
+        {
+          "id": "transformations",
+          "title": "Matrices as Transformations",
+          "short": "Transformations",
+          "path": "data-science/transformations.html",
+          "summary": "Four numbers move every point of the plane at once: two arrows that decide everything, a gallery of moves, area and the determinant, why order matters, why a flattened plane can’t be unflattened, and a 3-D cube casting its shadow.",
+          "tags": ["linear algebra", "matrix", "determinant", "inverse", "projection"],
+          "preview": { "select": "#heroPlay", "click": ["#heroSkip", "#heroGo"] }
+        }
+      ]
     }
   ]
 };
