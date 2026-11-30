@@ -326,7 +326,7 @@ window.EXPLAINERS = {
           "id": "dimensionality-reduction",
           "title": "Dimensionality reduction",
           "blurb": "The geometry needed to see high-dimensional data (matrices as motions, covariance as a shape, SVD as rotate-stretch-rotate), then the main ways of flattening a cloud into a picture: PCA, PCoA, t-SNE and UMAP, NMF and ICA.",
-          "topics": ["transformations", "covariance", "svd"]
+          "topics": ["transformations", "covariance", "svd", "pca"]
         }
       ],
       "topics": [
@@ -356,6 +356,15 @@ window.EXPLAINERS = {
           "summary": "Every matrix is a turn, a stretch and another turn. Sweep for the directions a matrix doesn’t turn, watch a circle become an ellipse, play A = UΣVᵀ step by step, and rebuild a portrait of Galton layer by layer from 16% of its numbers.",
           "tags": ["eigenvector", "eigenvalue", "SVD", "low-rank approximation", "compression"],
           "preview": { "select": "#heroPlay", "click": ["#heroSkip", "#heroGo"] }
+        },
+        {
+          "id": "pca",
+          "title": "Principal Component Analysis",
+          "short": "PCA",
+          "path": "data-science/pca.html",
+          "summary": "Turn a cloud of penguins to the flat view that shows the most: the best line keeps the most spread and loses the least (Pythagoras), why PCA is not regression, the scree plot, why grams wreck it, reading a biplot, and rebuilding handwritten digits from eigen-digits.",
+          "tags": ["PCA", "principal components", "scree plot", "biplot", "standardising"],
+          "preview": { "select": "#heroPlay", "click": ["#heroKeep", "#heroPCA"] }
         }
       ]
     }

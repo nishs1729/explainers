@@ -19,6 +19,7 @@ assets/
   stage.js              the transformation stage for data-science pages (XP.stage)
   linalg.js             eigen-decomposition and SVD, run live (XP.linalg)
   portrait.js           Galton's portrait as pixels, made by tools/portrait.py
+  penguins.js, digits.js  Palmer penguins and UCI handwritten digits, made by tools/dsdata.py
   quotes.js             the footer's random quotes (each with a traceable source)
   home.js               renders the home page from the catalog
   thumbs/               card images, <id>-light.png and <id>-dark.png
@@ -30,6 +31,7 @@ tools/
   thumbs.py             regenerates the card images with headless Chrome
   verify.py             runs headless-Chrome runtime & visual diff checks
   portrait.py           rebuilds assets/portrait.js from the source photograph
+  dsdata.py             rebuilds assets/penguins.js and assets/digits.js from the source files
 ```
 
 Each explainer is a self-contained HTML page with only its page-specific styles

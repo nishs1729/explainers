@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PCA — a visual introduction</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script>try{var t=localStorage.getItem('xp-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/explainer.css">
+<style>
+/* page 41 */
+.a1{color:var(--axis-1)}.a2{color:var(--axis-2)}.a3{color:var(--axis-3)}.gd{color:var(--gold)}
+b.a1,b.a2,b.a3,span.a1,span.a2{font-weight:650}
+.c1{color:var(--cat-1)}.c2{color:var(--cat-2)}.c3{color:var(--cat-3)}
+.hero-play{max-width:700px}
+canvas.turn{touch-action:none;cursor:grab}
+.tex{overflow-x:auto;overflow-y:hidden}
+.mxrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px;margin:12px 0 0}
+.stack{position:relative;height:18px;border-radius:9px;background:var(--surface-2);border:1px solid var(--line);overflow:visible;margin:10px 0 4px}
+.stack .k{position:absolute;inset:0 auto 0 0;background:var(--accent);border-radius:9px 0 0 9px}
+.stack .l{position:absolute;top:0;bottom:0;background:var(--ink-3);opacity:.55;border-radius:0 9px 9px 0}
+.stack .g{position:absolute;top:-6px;bottom:-6px;width:3px;margin-left:-1.5px;background:var(--gold);border-radius:2px}
+.stackcap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 14px;font-family:var(--mono);font-size:13px;color:var(--ink-2)}
+.stackcap b{color:var(--ink)}
+.meterrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-family:var(--mono);font-size:14px;color:var(--ink-2);margin-top:8px}
+.meterrow b{color:var(--ink)}
+.meter{position:relative;height:14px;border-radius:7px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden;flex:1 1 200px;max-width:320px}
+.meter i{position:absolute;inset:0 auto 0 0;background:var(--ink-3);border-radius:7px 0 0 7px}
+.digits{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:10px}
+.digits canvas,.comps canvas{aspect-ratio:1/1;height:auto;border-radius:6px;image-rendering:pixelated}
+.digits canvas{max-width:170px;margin:0 auto}
+.digits .mcap{text-align:center}
+.comps{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin-top:12px}
+.comps .cc{font-family:var(--mono);font-size:11px;color:var(--ink-3);text-align:center;line-height:1.3;margin-top:2px}
+.comps .on .cc{color:var(--ink)}
+.comps > div{opacity:.5;transition:opacity .25s}
+.comps > div.on{opacity:1}
+@media (max-width:560px){.comps{grid-template-columns:repeat(5,1fr)}}
+.side{display:grid;grid-template-columns:3fr 2fr;gap:14px;align-items:start}
+@media (max-width:640px){.side{grid-template-columns:1fr}}
+</style>
+<script src="../assets/catalog.js" defer></script>
+<script src="../assets/site.js" defer></script>
+</head>
+<body>
+<main>
+
+<header class="hero">
+  <p class="kicker">A visual introduction</p>
+  <h1>Principal Component Analysis</h1>
+  <p class="lede">A page has two directions; a dataset can have dozens. PCA turns the data to face its own longest directions, so that the flat picture you draw keeps as much of the spread as any flat picture can, and loses as little.</p>
+  <div class="hero-play" id="heroPlay">
+    <p class="ask">You can only draw two axes, but each penguin has four measurements. Here are three of them for 342 penguins. Turn the cloud to the flat view you think shows the most.</p>
+    <canvas id="heroCv" class="turn" role="img" aria-label="342 penguins as a 3-D cloud of dots, by bill length, bill depth and flipper length, each in standard deviations; drag to turn it"></canvas>
+    <div class="controls">
+      <button class="btn primary" id="heroKeep">Keep this view</button>
+      <button class="btn" id="heroPCA" disabled>Show PCA’s view</button>
+      <button class="btn" id="heroMine" hidden>Back to my view</button>
+    </div>
+    <p class="hint" id="heroHint" aria-live="polite">Drag to turn the cloud. The screen is the flat picture: what you see is what you would publish.</p>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#best">The best shadow</a></li>
+    <li><a href="#axes">The axes come from the ellipse</a></li>
+    <li><a href="#regression">⚠ Not the regression line</a></li>
+    <li><a href="#three">Three dimensions and beyond</a></li>
+    <li><a href="#standardise">⚠ Standardise first</a></li>
+    <li><a href="#reading">Reading the picture</a></li>
+    <li><a href="#uses">Where you will meet it</a></li>
+  </ol>
+</nav>
+
+<!-- 1 -->
+<section id="best">
+  <div class="secnum">01</div>
+  <h2>The best shadow</h2>
+  <p>Start where everything can be seen: Galton’s heights from the <a href="covariance.html">covariance page</a>, two measurements per son, in inches from the average. Flatten the cloud onto a line through the centre and two things happen to every dot. It keeps its position along the line, and it loses its distance from the line. Spin the line and watch both.</p>
+
+  <div class="widget">
+    <p class="widget-title">★ The best-shadow spinner</p>
+    <canvas id="bsCv" class="turn" role="img" aria-label="Galton's heights with a line through the centre; each dot drops to the line along a short dashed segment; one dot shows the right triangle of its distances"></canvas>
+    <div class="stack"><span class="k" id="bsK"></span><span class="l" id="bsL"></span><span class="g" id="bsG" hidden></span></div>
+    <div class="stackcap"><span>kept: spread along the line <b id="bsKv"></b></span><span>lost: average squared drop <b id="bsLv"></b></span><span>total <b id="bsTv"></b></span></div>
+    <div class="controls">
+      <button class="btn primary" id="bsFind">Find the best line</button>
+      <span class="readout" id="bsBest"></span>
+    </div>
+    <div class="legend"><span><i class="sw" style="background:var(--accent)"></i><span>kept</span></span><span><i class="sw" style="background:var(--ink-3)"></i><span>lost</span></span><span><i class="sw line" style="border-color:var(--gold)"></i><span>your best line so far</span></span><span><i class="sw line" style="border-color:var(--axis-1)"></i><span>PC1</span></span></div>
+    <div class="readout" id="bsRead" style="margin-top:8px" aria-live="polite"></div>
+  </div>
+  <p>The two meters always add up to the same total, 10.02 square inches, wherever the line points. The highlighted son shows why. His distance from the centre is the long side of a right triangle; his position along the line and his drop to the line are the two short sides. By Pythagoras, the squares of the short sides add up to the square of the long side, whatever the angle. Average over all 481 sons and the spread kept plus the squared distance lost is the cloud’s total spread, a fixed amount.</p>
+  <p>So the line that keeps the most spread is <em>the same line</em> as the one that loses the least. Karl Pearson put it this way in 1901, in a paper on finding “lines and planes of closest fit to systems of points in space”. That line is the <strong>first principal component</strong>, PC1.</p>
+</section>
+
+<!-- 2 -->
+<section id="axes">
+  <div class="secnum">02</div>
+  <h2>The axes come from the ellipse</h2>
+  <p>No spinning is needed. The spread along a direction <b class="a1">u</b> is <b class="a1">u</b><sup>T</sup>Σ<b class="a1">u</b>, and the <a href="svd.html">eigenvector page</a> showed that it is largest along the top eigenvector of the covariance matrix Σ and smallest along the bottom one. The eigenvalues are the spreads along them. For the heights, λ<sub>1</sub> = 7.93 and λ<sub>2</sub> = 2.09 square inches: PC1 keeps 79% of the total, and PC2, perpendicular to it, keeps the other 21%.</p>
+  <div class="tex" id="tex2"></div>
+  <p>The components are a new pair of axes for the same data. “Facing the data” means turning the cloud (a rotation, so nothing is stretched) until PC1 lies along the horizontal axis and PC2 along the vertical. Each son’s new coordinates are his <strong>scores</strong>: how far along PC1 and PC2 he sits.</p>
+
+  <div class="widget">
+    <p class="widget-title">Face the data</p>
+    <div class="side">
+      <div><canvas id="fdCv" role="img" aria-label="Galton's heights with their principal axes and one-standard-deviation ellipse; playing turns the cloud so the first principal component lies flat"></canvas></div>
+      <div><p class="mcap">spread on each component</p><canvas id="fdScree" style="height:200px" role="img" aria-label="Bar chart: PC1 holds 79% of the spread, PC2 21%"></canvas></div>
+    </div>
+    <div id="fdCtl"></div>
+    <div class="readout" id="fdRead" style="margin-top:8px" aria-live="polite"></div>
+  </div>
+  <p>After the turn the ellipse sits square to the axes. The two new columns have no covariance left, because the ellipse is no longer tilted. This is what PCA hands back: a rotation of the data in which the columns are uncorrelated and sorted from most spread to least.</p>
+</section>
+
+<!-- 3 -->
+<section id="regression">
+  <div class="secnum">03</div>
+  <h2>⚠ Not the regression line</h2>
+  <p>PC1 looks like a line fitted through the cloud, so it is easy to mistake it for the regression line. They answer different questions. A regression line predicts the son’s height from the parents’, so it makes the <em>vertical</em> misses small. Predicting the parents from the son makes the horizontal misses small. PCA treats both measurements alike and makes the <em>perpendicular</em> misses small.</p>
+
+  <div class="widget">
+    <p class="widget-title">Three ways to miss</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Line">
+        <button class="btn on" data-rg="yx" aria-pressed="true">predict sons (drop down)</button>
+        <button class="btn" data-rg="pca" aria-pressed="false">PCA (drop square-on)</button>
+        <button class="btn" data-rg="xy" aria-pressed="false">predict parents (drop across)</button>
+      </div>
+    </div>
+    <canvas id="rgCv" role="img" aria-label="Galton's heights with three lines through the centre: the regression of sons on parents, the first principal component, and the regression of parents on sons; the chosen line shows its misses"></canvas>
+    <div class="readout" id="rgRead" style="margin-top:8px" aria-live="polite"></div>
+  </div>
+  <p>The PCA line always sits between the two regression lines. Its slope, 2.13 inches of son per inch of mid-parent, falls between 0.71 (predicting sons, flattened by regression to the mean) and 3.06 (predicting parents). Use regression when one column is to be predicted from the others; use PCA when no column is special and you want the shape of the cloud.</p>
+</section>
+
+<!-- 4 -->
+<section id="three">
+  <div class="secnum">04</div>
+  <h2>Three dimensions and beyond</h2>
+  <p>Back to the penguins. With three measurements there are three components, at right angles to each other. Facing the data turns the cloud so that PC1 runs left to right, PC2 front to back and PC3 up and down. Flattening onto the best plane then drops every penguin straight down onto the floor, losing only its PC3 score.</p>
+
+  <div class="widget">
+    <p class="widget-title">Flatten onto the best plane</p>
+    <canvas id="tdCv" class="turn" role="img" aria-label="The penguin cloud in 3-D turned to face its principal components, then flattened onto the floor along drop lines"></canvas>
+    <div class="mxrow">
+      <div class="seg"><button class="btn primary" id="tdGo">Face the data, then flatten</button><button class="btn" id="tdTop">Look from above</button><button class="btn" id="tdSide">Look from the side</button></div>
+    </div>
+    <div id="tdCtl"></div>
+    <p class="cap">Drag the picture to turn it; double-click to reset the view.</p>
+    <div class="readout" id="tdRead" aria-live="polite"></div>
+  </div>
+  <p>Seen from above, the flattened cloud is the 2-D PCA picture of the penguins, and it keeps 92% of the spread of the three measurements: PC1 holds 67%, PC2 26%, PC3 the last 8%. No other flat view keeps more, which is why the hero’s PCA view beat yours (unless you found the same one).</p>
+  <p>With all four measurements there is nothing left to turn by hand, but the algebra is unchanged: a 4 × 4 covariance matrix, four perpendicular eigenvectors, four spreads. A <strong>scree plot</strong> (from the slope of loose rock at the foot of a cliff) lines them up.</p>
+  <div class="widget">
+    <p class="widget-title">How many to keep</p>
+    <canvas id="scCv" style="height:220px" role="img" aria-label="Scree plot of the four principal components of the standardised penguin measurements: 69%, 19%, 9% and 3%, with the running total"></canvas>
+    <div class="readout" id="scRead" aria-live="polite"></div>
+  </div>
+  <p>Two components keep 88% of the spread of all four measurements. There is no single rule for how many to keep. Common ones are “enough to reach 90%”, or “stop where the scree flattens out”, or simply two, because that is what a page can show. The digits at the end of this page need about 20 for 90%.</p>
+</section>
+
+<!-- 5 -->
+<section id="standardise">
+  <div class="secnum">05</div>
+  <h2>⚠ Standardise first</h2>
+  <p>The <a href="covariance.html#units">covariance page</a> warned that the shape of a cloud depends on its units, and PCA inherits the problem. Penguin body mass is recorded in grams, numbers in the thousands, while bills are a few dozen millimetres. In grams, the spread of body mass is so much larger than everything else that it <em>is</em> the first component.</p>
+
+  <div class="widget">
+    <p class="widget-title">Change the units</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Units">
+        <button class="btn on" data-un="g" aria-pressed="true">mass in grams</button>
+        <button class="btn" data-un="kg" aria-pressed="false">mass in kilograms</button>
+        <button class="btn" data-un="std" aria-pressed="false">all standardised</button>
+      </div>
+    </div>
+    <canvas id="unCv" role="img" aria-label="The penguins plotted on their first two principal components, with arrows showing how much each measurement contributes to each component"></canvas>
+    <div class="readout" id="unRead" style="margin-top:8px" aria-live="polite"></div>
+  </div>
+  <p>In grams, PC1 holds 99.99% of the spread and is body mass alone; the arrows for the other three measurements are invisible stubs. In kilograms body mass shrinks to nothing, and flipper length, measured in millimetres in the 170s to 230s, takes over with 92%. Neither picture says anything about penguins: both say which column has the biggest numbers. The usual fix is to <strong>standardise</strong> every column first, measuring each in its own standard deviations. Then every measurement starts with a spread of 1, and the components are about how the measurements vary <em>together</em>. Standardised PCA is the same as PCA on the correlation matrix instead of the covariance matrix.</p>
+</section>
+
+<!-- 6 -->
+<section id="reading">
+  <div class="secnum">06</div>
+  <h2>Reading the picture</h2>
+  <p>The standardised picture is a <strong>biplot</strong>: the penguins as dots on PC1 and PC2, and each measurement as an arrow built from its <strong>loadings</strong>, how much it contributes to each component (drawn scaled by each component’s spread). Arrows pointing the same way are measurements that rise and fall together.</p>
+
+  <div class="widget">
+    <p class="widget-title">The penguin biplot</p>
+    <div class="controls">
+      <button class="btn" id="rdSpecies">Colour by species</button>
+      <button class="btn" id="rdFlip1">Flip PC1</button>
+      <button class="btn" id="rdFlip2">Flip PC2</button>
+    </div>
+    <canvas id="rdCv" role="img" aria-label="Biplot of the standardised penguin measurements: penguins on PC1 and PC2 with loading arrows for bill length, bill depth, flipper length and body mass"></canvas>
+    <div class="legend" id="rdLeg" hidden><span><i class="sw dot" style="background:var(--cat-1)"></i><span>Adelie</span></span><span><i class="sw dot" style="background:var(--cat-2)"></i><span>Chinstrap</span></span><span><i class="sw dot" style="background:var(--cat-3)"></i><span>Gentoo</span></span></div>
+    <div class="readout" id="rdRead" style="margin-top:8px" aria-live="polite"></div>
+  </div>
+  <p>Flipper length, body mass and bill length point roughly the same way along PC1: it is mostly <em>overall size</em>. Bill depth points the other way, because the biggest penguins, the Gentoos, have long but shallow bills. PC2 is mostly the bill itself, long and deep against short and shallow. The flip buttons show that the signs mean nothing: a component is a line, and either end can be called positive. Software picks one arbitrarily, so two programs can draw mirror images of the same PCA.</p>
+  <p>Colour by species and the three groups appear, although PCA was never told there were species. The Gentoos stand apart along PC1, the size axis. Adelie and Chinstrap penguins, much alike in size, are separated mainly by bill length, which lives partly in PC2. That is a general lesson: the direction with the most spread is not always the direction that matters for your question. PCA finds spread, not meaning.</p>
+
+  <h3>Eigen-digits</h3>
+  <p>The same recipe works with 64 columns. Each handwritten digit below is an 8 × 8 grid of ink counts, a point in 64 dimensions, and PCA on all 1,797 of them gives 64 components, each of which can be drawn as an 8 × 8 image. Any digit is then the <strong>average digit</strong> plus so much of component 1, plus so much of component 2, and so on.</p>
+  <div class="widget">
+    <p class="widget-title">Digit rebuilder</p>
+    <div class="controls">
+      <label class="ctrl">components <i>k</i> <input type="range" id="dgK" min="0" max="64" step="1" value="0"><output id="dgKOut"></output></label>
+      <button class="btn primary" id="dgBuild">Add them one by one</button>
+      <button class="btn" id="dgNext">Another digit</button>
+    </div>
+    <div class="digits">
+      <div><p class="mcap">the digit</p><canvas id="dgOrig" role="img" aria-label="A handwritten digit as an 8 by 8 grid of gray squares"></canvas></div>
+      <div><p class="mcap">the average digit</p><canvas id="dgMean" role="img" aria-label="The average of all 1,797 digits, a gray blur"></canvas></div>
+      <div><p class="mcap" id="dgRecCap"></p><canvas id="dgRec" role="img" aria-label="The digit rebuilt from the average plus the first k components"></canvas></div>
+    </div>
+    <div class="comps" id="dgComps"></div>
+    <div class="meterrow"><span>error left</span><div class="meter"><i id="dgBar"></i></div><span id="dgVal"></span></div>
+    <div class="readout" id="dgRead" style="margin-top:6px" aria-live="polite"></div>
+  </div>
+  <p>The first component images are smooth, broad strokes; later ones are finer and noisier. A digit is recognisable after about ten, and 21 of the 64 keep 90% of the spread of the whole collection. The images of components are drawn in two colours, positive and negative, because a component says where to add ink and where to take it away.</p>
+</section>
+
+<!-- 7 -->
+<section id="uses">
+  <div class="secnum">07</div>
+  <h2>Where you will meet it</h2>
+  <div class="cards">
+    <div class="card"><h4>Genetics</h4><p>PCA of thousands of genetic markers places people on a map; the last page of this series shows Europeans’ genes drawing the map of Europe.</p></div>
+    <div class="card"><h4>Faces</h4><p>“Eigenfaces” (Turk and Pentland, 1991) recognised faces by their scores on a few dozen components of many face images.</p></div>
+    <div class="card"><h4>Interest rates</h4><p>Three components explain most daily moves of the yield curve, often called level, slope and curvature (Litterman and Scheinkman, 1991).</p></div>
+    <div class="card"><h4>Climate</h4><p>Climate scientists call components “empirical orthogonal functions”; the leading patterns of sea-surface temperature include El Niño.</p></div>
+    <div class="card"><h4>Questionnaires</h4><p>Harold Hotelling developed PCA in 1933 for batteries of test scores, to find the few abilities behind many questions.</p></div>
+    <div class="card"><h4>Before anything else</h4><p>PCA is a common first step: drop the components with almost no spread, then cluster, plot or model what is left.</p></div>
+  </div>
+
+  <h3>Check yourself</h3>
+  <div class="widget">
+    <div class="quiz" id="quiz"></div>
+    <div class="readout" id="quizScore" style="margin-top:10px" aria-live="polite"></div>
+  </div>
+
+  <p>Sources: K. Pearson, “On lines and planes of closest fit to systems of points in space”, <i>Philosophical Magazine</i> 2 (1901); H. Hotelling, “Analysis of a complex of statistical variables into principal components”, <i>Journal of Educational Psychology</i> 24 (1933). Penguins: K. B. Gorman, T. D. Williams and W. R. Fraser, <i>PLoS ONE</i> 9 (2014), via the palmerpenguins package (CC0); 342 penguins have all four measurements. Digits: the test set of the UCI “Optical Recognition of Handwritten Digits” data, E. Alpaydin and C. Kaynak (1998), CC BY 4.0. Heights: Galton’s family records as transcribed by J. A. Hanley (2004).</p>
+  <p>Next: what if all you have is a table of distances between things, and no measurements at all? <strong>PCoA and multidimensional scaling</strong> (coming soon).</p>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="../assets/explainer.js"></script>
+<script src="../assets/datasets.js"></script>
+<script src="../assets/penguins.js"></script>
+<script src="../assets/digits.js"></script>
+<script src="../assets/linalg.js"></script>
+<script src="../assets/stage.js"></script>
+<script>
+(function(){
+'use strict';
+const {$, $$, C, MONO, TAU, RM, fit, redraws, markAllOverflow, pressSeg, setH, yGrid, dot, tag, tagAt, emptyNote, bindRange} = XP.lib;
+const {Stage, Stage3, controls, nextFrame, ease} = XP.stage;
+const {mul, apply, det3, rot2, axisAngle3, fmt} = XP.stage.m;
+const DEG = Math.PI / 180;
+
+/* ---------- KaTeX ---------- */
+const MACROS = {'\\ca': '\\htmlClass{a1}{#1}', '\\cb': '\\htmlClass{a2}{#1}'};
+function tex(el, s){
+  if (!el) return;
+  if (window.katex) { try { katex.render(s, el, {displayMode: true, throwOnError: false, strict: 'ignore', macros: Object.assign({}, MACROS), trust: c => c.command === '\\htmlClass'}); markAllOverflow(); return; } catch (e) {} }
+  el.textContent = s;
+}
+const pct = (x, d) => (100 * x).toFixed(d == null ? 1 : d) + '%';
+function tween(ms, f, done){
+  let stop = false;
+  if (RM) { f(1); if (done) done(); return () => {}; }
+  const t0 = performance.now();
+  const step = () => { if (stop) return; const u = Math.min(1, (performance.now() - t0) / ms); f(u); if (u < 1) nextFrame(step); else if (done) done(); };
+  nextFrame(step);
+  return () => { stop = true; };
+}
+
+/* ---------- PCA: centre, covariance, eigenvectors ---------- */
+function pca(rows){
+  const n = rows.length, d = rows[0].length, mean = new Array(d).fill(0);
+  rows.forEach(r => r.forEach((v, j) => mean[j] += v / n));
+  const S = Array.from({length: d}, () => new Array(d).fill(0));
+  rows.forEach(r => { for (let i = 0; i < d; i++) { const a = r[i] - mean[i]; for (let j = i; j < d; j++) S[i][j] += a * (r[j] - mean[j]) / n; } });
+  for (let i = 0; i < d; i++) for (let j = 0; j < i; j++) S[i][j] = S[j][i];
+  const E = XP.linalg.eigSym(S), tot = E.values.reduce((a, v) => a + v, 0);
+  return {mean, S, values: E.values, vectors: E.vectors, total: tot, share: E.values.map(v => v / tot),
+    pc: k => E.vectors.map(r => r[k]),
+    score: (r, k) => r.reduce((a, v, j) => a + (v - mean[j]) * E.vectors[j][k], 0)};
+}
+const standardise = rows => {
+  const n = rows.length, d = rows[0].length, m = new Array(d).fill(0), s = new Array(d).fill(0);
+  rows.forEach(r => r.forEach((v, j) => m[j] += v / n));
+  rows.forEach(r => r.forEach((v, j) => s[j] += (v - m[j]) ** 2 / n));
+  return rows.map(r => r.map((v, j) => (v - m[j]) / Math.sqrt(s[j])));
+};
+
+/* ---------- data ---------- */
+const HT = (function(){
+  const S = XP.data.SONS, n = S.length;
+  const mx = S.reduce((s, p) => s + p.mp, 0) / n, my = S.reduce((s, p) => s + p.h, 0) / n;
+  const pts = S.map(p => [p.mp - mx, p.h - my]), P = pca(pts);
+  return {pts, n, P, Sig: P.S};
+})();
+const PEN = (function(){
+  const rows = XP.data.PENGUINS.filter(p => p.bill != null && p.depth != null && p.flipper != null && p.mass != null);
+  const raw = rows.map(p => [p.bill, p.depth, p.flipper, p.mass]);
+  return {rows, raw, sp: rows.map(p => ({Adelie: '--cat-1', Chinstrap: '--cat-2', Gentoo: '--cat-3'})[p.species]), z: standardise(raw)};
+})();
+const NAMES4 = ['bill length', 'bill depth', 'flipper', 'body mass'];
+
+/* ---------- plane helpers (as on the covariance page) ---------- */
+function plane(cv, range, hts){
+  setH(cv, hts[0], hts[1]);
+  const {ctx, w, h} = fit(cv), s = Math.min(w, h) / (2 * range), cx = w / 2, cy = h / 2;
+  return {ctx, w, h, s, cx, cy, px: p => [cx + p[0] * s, cy - p[1] * s]};
+}
+function grid(V, step){
+  const {ctx, w, h, s, cx, cy} = V;
+  ctx.save(); ctx.lineWidth = 1;
+  for (let k = -Math.ceil(w / 2 / s / step); k * step * s <= w / 2 + 1; k++) { const x = Math.round(cx + k * step * s) + .5; ctx.strokeStyle = C(k ? '--line' : '--ink-3'); ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+  for (let k = -Math.ceil(h / 2 / s / step); k * step * s <= h / 2 + 1; k++) { const y = Math.round(cy - k * step * s) + .5; ctx.strokeStyle = C(k ? '--line' : '--ink-3'); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+  ctx.restore();
+}
+function axisNames(V, xs, ys){
+  const {ctx, w} = V; ctx.font = '11px ' + MONO; ctx.fillStyle = C('--ink-3');
+  ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.fillText(xs, w - 6, V.cy - 4);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(ys, V.cx + 6, 6);
+}
+function lineAt(V, phi, color, lw, dash, alpha){
+  const L = Math.hypot(V.w, V.h) / V.s, u = [Math.cos(phi * DEG), Math.sin(phi * DEG)], a = V.px([-L * u[0], -L * u[1]]), b = V.px([L * u[0], L * u[1]]);
+  const {ctx} = V; ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lw || 2; if (dash) ctx.setLineDash(dash); if (alpha != null) ctx.globalAlpha = alpha;
+  ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); ctx.restore();
+}
+function lineTag(V, phi, r, text, color){ const p = V.px([r * Math.cos(phi * DEG), r * Math.sin(phi * DEG)]); tagAt(V.ctx, text, p[0], p[1] - 8, color, 4, V.w - 4); }
+function pointerAngle(cv, e){
+  const r = cv.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = -(e.clientY - r.top - r.height / 2);
+  return ((Math.round(Math.atan2(y, x) / DEG) % 180) + 180) % 180;
+}
+function arrowPx(ctx, a, b, color, lw){
+  const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy); if (d < 2) return;
+  const ux = dx / d, uy = dy / d, hh = Math.min(10, d * .45);
+  ctx.save(); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw || 2.5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0] - ux * hh * .8, b[1] - uy * hh * .8); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(b[0], b[1]); ctx.lineTo(b[0] - ux * hh - uy * hh * .5, b[1] - uy * hh + ux * hh * .5); ctx.lineTo(b[0] - ux * hh + uy * hh * .5, b[1] - uy * hh - ux * hh * .5); ctx.closePath(); ctx.fill(); ctx.restore();
+}
+const HP = HT.P, PC1DEG = ((Math.atan2(HP.vectors[1][0], HP.vectors[0][0]) / DEG) % 180 + 180) % 180;
+const shadowVar = phi => { const u = [Math.cos(phi * DEG), Math.sin(phi * DEG)], S = HT.Sig; return u[0] * u[0] * S[0][0] + 2 * u[0] * u[1] * S[0][1] + u[1] * u[1] * S[1][1]; };
+
+/* ---------- penguins in 3-D (three standardised measurements) ---------- */
+const P3 = (function(){
+  const z3 = PEN.z.map(r => [r[0], r[1], r[2]]), P = pca(z3);
+  /* PCs as columns; make a proper rotation (det +1) */
+  let V = [0, 1, 2].map(i => [0, 1, 2].map(k => P.vectors[i][k]));
+  if (det3(V) < 0) V = V.map(r => [r[0], r[1], -r[2]]);
+  const Vt = [0, 1, 2].map(k => [0, 1, 2].map(i => V[i][k]));
+  return {z3, P, V, Vt};
+})();
+/* spread kept by the orthographic view (yaw, pitch) of the 3-D cloud */
+function viewKeep(yaw, pitch){
+  const ex = [Math.cos(yaw), -Math.sin(yaw), 0], ey = [Math.sin(yaw) * Math.sin(pitch), Math.cos(yaw) * Math.sin(pitch), Math.cos(pitch)], S = P3.P.S;
+  const q = u => u.reduce((a, ui, i) => a + ui * u.reduce((b, uj, j) => b + S[i][j] * uj, 0), 0);
+  return (q(ex) + q(ey)) / P3.P.total;
+}
+/* the camera that looks straight along PC3 */
+function pcaCamera(){
+  let d = P3.P.pc(2);
+  let pitch = Math.asin(Math.max(-1, Math.min(1, -d[2])));
+  if (pitch < 0) { d = d.map(v => -v); pitch = -pitch; }
+  return {yaw: Math.atan2(d[0], d[1]), pitch};
+}
+
+/* ---------- hero: pick a view ---------- */
+(function(){
+  const pts = P3.z3.map(p => ({p, c: '--accent', r: 3})), best = P3.P.share[0] + P3.P.share[1], hint = $('#heroHint');
+  let mine = null;
+  const st = Stage3($('#heroCv'), {range: 3.1, height: [420, 340], target: [0, 0, 0], cube: false, floorGrid: false, points: pts, pointAlpha: .75,
+    yaw: -0.3, pitch: 0.15, axes: {names: ['bill length', 'bill depth', 'flipper length'], len: 2.6},
+    draw(ctx, v){
+      if (mine == null) return;
+      const k = viewKeep(v.st.cam.yaw, v.st.cam.pitch);
+      tag(ctx, `this view keeps ${pct(k)} of the spread`, 8, 8, C(Math.abs(k - best) < 5e-4 ? '--axis-1' : Math.abs(k - mine.k) < 5e-4 ? '--gold' : '--ink'));
+    }});
+  $('#heroKeep').addEventListener('click', () => {
+    mine = {yaw: st.cam.yaw, pitch: st.cam.pitch, k: viewKeep(st.cam.yaw, st.cam.pitch)};
+    XP.penView = mine;
+    $('#heroPCA').disabled = false;
+    hint.innerHTML = `Your view keeps <b class="gd">${pct(mine.k)}</b> of the spread of the three measurements: the rest is hidden in the direction you are looking along. Now see PCA’s view.`;
+    st.redraw();
+  });
+  $('#heroPCA').addEventListener('click', () => {
+    const c = pcaCamera(); st.look(c.yaw, c.pitch, 1400);
+    $('#heroMine').hidden = mine == null;
+    const diff = best - (mine ? mine.k : 0);
+    hint.innerHTML = `PCA’s view keeps <b class="a1">${pct(best)}</b>, the most any flat view of this cloud can keep. It looks straight along the direction with the <em>least</em> spread, so as little as possible is hidden.` +
+      (mine ? (diff < .005 ? ` Your view kept ${pct(mine.k)}: you found it, or as near as makes no difference.` : ` Yours kept ${pct(mine.k)}, ${(100 * diff).toFixed(1)} points less.`) : '') + ' Drag to compare other views.';
+  });
+  $('#heroMine').addEventListener('click', () => { if (mine) st.look(mine.yaw, mine.pitch, 1200); });
+})();
+
+/* ---------- 1. best shadow ---------- */
+(function(){
+  const cv = $('#bsCv'), tot = HT.P.total;
+  let phi = 20, bestPhi = null, bestK = -1, sel = 0, stop = null, drag = false;
+  /* highlight a son well away from the centre */
+  HT.pts.forEach((p, i) => { if (Math.hypot(...p) > Math.hypot(...HT.pts[sel]) && p[0] > 2 && p[1] < 3 && p[1] > -1) sel = i; });
+  function measured(ph){ const u = [Math.cos(ph * DEG), Math.sin(ph * DEG)]; let k = 0, l = 0; HT.pts.forEach(p => { const s = p[0] * u[0] + p[1] * u[1]; k += s * s; l += p[0] * p[0] + p[1] * p[1] - s * s; }); return {k: k / HT.n, l: l / HT.n}; }
+  function draw(){
+    const V = plane(cv, 8.6, [400, 330]), {ctx} = V, u = [Math.cos(phi * DEG), Math.sin(phi * DEG)];
+    grid(V, 2); axisNames(V, 'parents, inches from average →', '↑ son');
+    ctx.save(); ctx.strokeStyle = C('--ink-3'); ctx.globalAlpha = .35; ctx.setLineDash([2, 3]);
+    HT.pts.forEach(p => { const s = p[0] * u[0] + p[1] * u[1], a = V.px(p), b = V.px([s * u[0], s * u[1]]); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); });
+    ctx.restore();
+    ctx.save(); ctx.fillStyle = C('--accent'); ctx.globalAlpha = .5; HT.pts.forEach(p => { const q = V.px(p); dot(ctx, q[0], q[1], 2.2); }); ctx.restore();
+    if (bestPhi != null) lineAt(V, bestPhi, C('--gold'), 2, [6, 4]);
+    const atBest = Math.abs(((phi - PC1DEG) % 180 + 180) % 180) < .6 || Math.abs(((phi - PC1DEG) % 180 + 180) % 180 - 180) < .6;
+    lineAt(V, phi, C(atBest ? '--axis-1' : '--ink'), 2.2);
+    if (atBest) lineTag(V, phi, 7, 'PC1', C('--axis-1'));
+    /* one son's right triangle */
+    const p = HT.pts[sel], s = p[0] * u[0] + p[1] * u[1], f = [s * u[0], s * u[1]], O = V.px([0, 0]), P = V.px(p), F = V.px(f);
+    ctx.save(); ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+    ctx.strokeStyle = C('--ink-2'); ctx.beginPath(); ctx.moveTo(O[0], O[1]); ctx.lineTo(P[0], P[1]); ctx.stroke();
+    ctx.strokeStyle = C('--accent'); ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(O[0], O[1]); ctx.lineTo(F[0], F[1]); ctx.stroke();
+    ctx.strokeStyle = C('--ink-3'); ctx.lineWidth = 3; ctx.setLineDash([5, 3]); ctx.beginPath(); ctx.moveTo(P[0], P[1]); ctx.lineTo(F[0], F[1]); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = C('--ink'); dot(ctx, P[0], P[1], 5.5);
+    const d2 = p[0] * p[0] + p[1] * p[1];
+    tagAt(ctx, `${fmt(d2, 1)} = ${fmt(s * s, 1)} + ${fmt(d2 - s * s, 1)}`, P[0] + 4, P[1] - 26, C('--ink'), 4, V.w - 4);
+    meters();
+  }
+  function meters(){
+    const m = measured(phi);
+    if (m.k > bestK + 1e-9) { bestK = m.k; bestPhi = phi; }
+    $('#bsK').style.width = pct(m.k / tot, 3); $('#bsL').style.left = pct(m.k / tot, 3); $('#bsL').style.width = pct(m.l / tot, 3);
+    const g = $('#bsG'); g.hidden = bestK < 0; g.style.left = pct(bestK / tot, 3);
+    $('#bsKv').textContent = m.k.toFixed(2) + ' in²'; $('#bsLv').textContent = m.l.toFixed(2) + ' in²'; $('#bsTv').textContent = (m.k + m.l).toFixed(2) + ' in²';
+    $('#bsBest').innerHTML = `your best: <b class="gd">${bestK.toFixed(2)} in²</b> at ${Math.round(bestPhi)}°`;
+    const p = HT.pts[sel], u = [Math.cos(phi * DEG), Math.sin(phi * DEG)], s = p[0] * u[0] + p[1] * u[1], d2 = p[0] * p[0] + p[1] * p[1];
+    $('#bsRead').innerHTML = `line at <b>${Math.round(phi)}°</b> · the highlighted son, (${fmt(p[0], 1)}, ${fmt(p[1], 1)}) in: distance² ${fmt(d2, 1)} = along the line² <span style="color:var(--accent)">${fmt(s * s, 1)}</span> + drop² ${fmt(d2 - s * s, 1)}`;
+  }
+  const setPhi = a => { phi = ((a % 180) + 180) % 180; draw(); };
+  cv.addEventListener('pointerdown', e => { if (stop) { stop(); stop = null; } drag = true; try { cv.setPointerCapture(e.pointerId); } catch (_) {} setPhi(pointerAngle(cv, e)); });
+  cv.addEventListener('pointermove', e => { if (drag) setPhi(pointerAngle(cv, e)); });
+  cv.addEventListener('pointerup', () => drag = false); cv.addEventListener('pointercancel', () => drag = false);
+  $('#bsFind').addEventListener('click', () => {
+    if (stop) stop();
+    let from = phi, to = PC1DEG;
+    if (to - from > 90) to -= 180; if (from - to > 90) to += 180;
+    const keepBest = {k: bestK, p: bestPhi};
+    stop = tween(1600, u => { phi = from + (to - from) * ease(u); bestK = keepBest.k; bestPhi = keepBest.p; draw(); }, () => { stop = null; phi = PC1DEG; draw(); });
+  });
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- 2. face the data ---------- */
+(function(){
+  const V = HT.P.vectors, ang = PC1DEG * DEG, l1 = HT.P.values[0], l2 = HT.P.values[1];
+  const st = Stage($('#fdCv'), {range: 9, unit: 2, height: [380, 330], square: false, arrows: false,
+    layer: {kind: 'points', pts: HT.pts, color: '--accent', r: 2.2, alpha: .5},
+    draw(ctx, v){
+      const M = v.M, e1 = apply(M, [Math.cos(ang), Math.sin(ang)]), e2 = apply(M, [-Math.sin(ang), Math.cos(ang)]), O = v.px([0, 0]);
+      ctx.save(); ctx.strokeStyle = C('--ink'); ctx.lineWidth = 1.8; ctx.beginPath();
+      for (let i = 0; i <= 120; i++) { const a = i / 120 * TAU, c = Math.sqrt(l1) * Math.cos(a), s = Math.sqrt(l2) * Math.sin(a), q = v.px([c * e1[0] + s * e2[0], c * e1[1] + s * e2[1]]); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }
+      ctx.stroke(); ctx.restore();
+      arrowPx(ctx, O, v.px([2 * Math.sqrt(l1) * e1[0], 2 * Math.sqrt(l1) * e1[1]]), C('--axis-1'), 3.5);
+      arrowPx(ctx, O, v.px([2 * Math.sqrt(l2) * e2[0], 2 * Math.sqrt(l2) * e2[1]]), C('--axis-2'), 3.5);
+      const t1 = v.px([2.3 * Math.sqrt(l1) * e1[0], 2.3 * Math.sqrt(l1) * e1[1]]), t2 = v.px([2.6 * Math.sqrt(l2) * e2[0], 2.6 * Math.sqrt(l2) * e2[1]]);
+      tagAt(ctx, `PC1 · ${pct(HT.P.share[0], 0)}`, t1[0], t1[1] - 8, C('--axis-1'), 4, v.w - 4);
+      tagAt(ctx, `PC2 · ${pct(HT.P.share[1], 0)}`, t2[0], t2[1] - 8, C('--axis-2'), 4, v.w - 4);
+    }});
+  controls($('#fdCtl'), st);
+  st.setPath([{M: rot2(-ang), angle: -ang, label: 'face the data'}], 0);
+  function scree(){
+    const cv = $('#fdScree'); setH(cv, 200, 170);
+    const {ctx, w, h} = fit(cv), X0 = 34, X1 = w - 8, Y1 = 14, Y0 = h - 24, ys = v => Y0 - v * (Y0 - Y1);
+    yGrid(ctx, X0, X1, ys, [0, .25, .5, .75, 1], v => (100 * v) + '%');
+    const bw = (X1 - X0) / 2;
+    HT.P.share.forEach((s, i) => { ctx.fillStyle = C(i ? '--axis-2' : '--axis-1'); ctx.fillRect(X0 + i * bw + bw * .2, ys(s), bw * .6, Y0 - ys(s)); tag(ctx, pct(s, 0), X0 + i * bw + bw * .3, ys(s) - 18, C('--ink')); });
+    ctx.font = '11px ' + MONO; ctx.fillStyle = C('--ink-3'); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    ['PC1', 'PC2'].forEach((t, i) => ctx.fillText(t, X0 + (i + .5) * bw, Y0 + 5));
+  }
+  function read(){
+    const t = st.T(), cov = (1 - t) * HT.Sig[0][1];
+    $('#fdRead').innerHTML = `λ<sub>1</sub> = <b class="a1">${l1.toFixed(2)}</b> in² · λ<sub>2</sub> = <b class="a2">${l2.toFixed(2)}</b> in² · total ${HT.P.total.toFixed(2)} in²` +
+      (t > 1 - 1e-6 ? ' · <b>facing the data</b>: the columns are now PC1 and PC2 scores, with covariance 0' : ` · PC1 points at ${PC1DEG.toFixed(1)}°, PC2 at ${(PC1DEG + 90).toFixed(1)}°`);
+  }
+  st.on('frame', read); read(); scree(); redraws.push(scree);
+})();
+
+/* ---------- 3. not the regression line ---------- */
+(function(){
+  const cv = $('#rgCv'), S = HT.Sig, bYX = S[0][1] / S[0][0], bXY = S[1][1] / S[0][1], bP = Math.tan(PC1DEG * DEG);
+  let mode = 'yx', fade = 1, stop = null;
+  const LINES = {yx: {b: bYX, c: '--ink-2', n: 'predict sons'}, pca: {b: bP, c: '--axis-1', n: 'PCA'}, xy: {b: bXY, c: '--ink-3', n: 'predict parents'}};
+  function draw(){
+    const V = plane(cv, 8.6, [400, 330]), {ctx} = V;
+    grid(V, 2); axisNames(V, 'parents →', '↑ son');
+    const L = LINES[mode], u = [1, L.b].map(v => v / Math.hypot(1, L.b));
+    ctx.save(); ctx.strokeStyle = C(L.c); ctx.globalAlpha = .22 * fade; ctx.lineWidth = 1;
+    HT.pts.forEach(p => {
+      let f;
+      if (mode === 'yx') f = [p[0], L.b * p[0]];
+      else if (mode === 'xy') f = [p[1] / L.b, p[1]];
+      else { const s = p[0] * u[0] + p[1] * u[1]; f = [s * u[0], s * u[1]]; }
+      const a = V.px(p), b = V.px(f); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    });
+    ctx.restore();
+    ctx.save(); ctx.fillStyle = C('--accent'); ctx.globalAlpha = .5; HT.pts.forEach(p => { const q = V.px(p); dot(ctx, q[0], q[1], 2.2); }); ctx.restore();
+    Object.entries(LINES).forEach(([k, l]) => {
+      const ph = Math.atan(l.b) / DEG;
+      lineAt(V, ph, C(l.c), k === mode ? 3 : 1.6, k === 'pca' ? null : [7, 4], k === mode ? 1 : .8);
+      lineTag(V, ph, k === 'xy' ? 6.2 : k === 'pca' ? 7.2 : -7.4, `${l.n} · slope ${l.b.toFixed(2)}`, C(l.c));
+    });
+    const what = mode === 'yx' ? 'vertical misses (son’s height wrong for given parents)' : mode === 'xy' ? 'horizontal misses (parents’ height wrong for given son)' : 'perpendicular misses (both measurements treated alike)';
+    $('#rgRead').innerHTML = `<b>${L.n}</b>: makes the ${what} as small as possible · slopes: predict sons <b>${bYX.toFixed(2)}</b>, PCA <b class="a1">${bP.toFixed(2)}</b>, predict parents <b>${bXY.toFixed(2)}</b> inches of son per inch of parent`;
+  }
+  $$('[data-rg]').forEach(b => b.addEventListener('click', () => { mode = b.dataset.rg; pressSeg('[data-rg]', 'rg', mode); if (stop) stop(); stop = tween(500, u => { fade = u; draw(); }, () => stop = null); }));
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- 4. three dimensions ---------- */
+(function(){
+  const pts = P3.z3.map(p => ({p, c: '--accent', r: 3}));
+  const st = Stage3($('#tdCv'), {range: 3.1, height: [420, 340], target: [0, 0, 0], cube: false, floor: 3, points: pts, pointAlpha: .75,
+    axes: {names: ['bill length', 'bill depth', 'flipper length'], len: 2.6}, yaw: -0.5, pitch: 0.35,
+    draw(ctx, v){
+      const k = v.st.keys(), T = v.st.T();
+      if (T > 1 - 1e-6 && k.length > 1) {
+        const O = v.proj([0, 0, 0]);
+        [['PC1', [2.8, 0, 0], '--axis-1'], ['PC2', [0, 2.8, 0], '--axis-2']].forEach(([n, p, c]) => { const q = v.proj(p); arrowPx(ctx, O, q, C(c), 3); tag(ctx, n, q[0] + 4, q[1] - 8, C(c)); });
+        if (T < 2 - 1e-6) { const q = v.proj([0, 0, 2.2]); arrowPx(ctx, O, q, C('--axis-3'), 3); tag(ctx, 'PC3', q[0] + 4, q[1] - 8, C('--axis-3')); }
+      }
+    }});
+  controls($('#tdCtl'), st);
+  const aa = axisAngle3(P3.Vt);
+  const keys = [{M: P3.Vt, label: 'face the data', axis: aa.axis, angle: aa.angle}, {M: mul([[1, 0, 0], [0, 1, 0], [0, 0, 0]], P3.Vt), label: 'flatten onto PC1–PC2', drop: true}];
+  st.setPath(keys, 0);
+  $('#tdGo').addEventListener('click', () => st.play(keys));
+  $('#tdTop').addEventListener('click', () => st.look(0, Math.PI / 2));
+  $('#tdSide').addEventListener('click', () => st.look(-0.5, 0.35));
+  const sh = P3.P.share;
+  function read(){
+    const T = st.T();
+    $('#tdRead').innerHTML = `PC1 <b class="a1">${pct(sh[0])}</b> · PC2 <b class="a2">${pct(sh[1])}</b> · PC3 <b class="a3">${pct(sh[2])}</b> of the spread of the three measurements` +
+      (T > 2 - 1e-6 ? ` · flattened: kept <b>${pct(sh[0] + sh[1])}</b>, lost ${pct(sh[2])} (the PC3 scores)` : '');
+  }
+  st.on('frame', read); read();
+  /* the 4-D scree plot */
+  const P4 = pca(PEN.z), cv = $('#scCv');
+  function scree(){
+    setH(cv, 220, 190);
+    const {ctx, w, h} = fit(cv), X0 = 40, X1 = w - 10, Y1 = 16, Y0 = h - 26, ys = v => Y0 - v * (Y0 - Y1), bw = (X1 - X0) / 4;
+    yGrid(ctx, X0, X1, ys, [0, .25, .5, .75, 1], v => (100 * v) + '%');
+    let cum = 0; const cs = [];
+    P4.share.forEach((s, i) => { cum += s; cs.push(cum); ctx.fillStyle = C(['--axis-1', '--axis-2', '--axis-3', '--ink-3'][i]); ctx.fillRect(X0 + i * bw + bw * .25, ys(s), bw * .5, Y0 - ys(s)); tag(ctx, pct(s, 0), X0 + i * bw + bw * .3, ys(s) - 18, C('--ink')); });
+    ctx.save(); ctx.strokeStyle = C('--ink'); ctx.lineWidth = 1.8; ctx.setLineDash([5, 4]); ctx.beginPath();
+    cs.forEach((c, i) => { const x = X0 + (i + .5) * bw; if (i) ctx.lineTo(x, ys(c)); else ctx.moveTo(x, ys(c)); }); ctx.stroke(); ctx.restore();
+    cs.forEach((c, i) => { ctx.fillStyle = C('--ink'); dot(ctx, X0 + (i + .5) * bw, ys(c), 3.5); });
+    ctx.font = '11px ' + MONO; ctx.fillStyle = C('--ink-3'); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    ['PC1', 'PC2', 'PC3', 'PC4'].forEach((t, i) => ctx.fillText(t, X0 + (i + .5) * bw, Y0 + 6));
+    $('#scRead').innerHTML = `bars: spread on each component · dashed: running total (${cs.map(c => pct(c, 0)).join(', ')}) · all four penguin measurements, standardised`;
+  }
+  scree(); redraws.push(scree);
+})();
+
+/* ---------- 5 & 6. biplots ---------- */
+/* PCA for each choice of units; signs fixed so flipper and bill depth load positively, which keeps the arrows comparable */
+const UNITS = (function(){
+  const sets = {g: PEN.raw, kg: PEN.raw.map(r => [r[0], r[1], r[2], r[3] / 1000]), std: PEN.z}, out = {};
+  Object.entries(sets).forEach(([k, rows]) => {
+    const P = pca(rows), V = [0, 1].map(c => P.pc(c));
+    if (V[0][2] < 0) V[0] = V[0].map(v => -v);
+    if (V[1][1] < 0) V[1] = V[1].map(v => -v);
+    const sc = rows.map(r => [0, 1].map(c => r.reduce((a, v, j) => a + (v - P.mean[j]) * V[c][j], 0)));
+    const m = Math.max(...sc.map(s => Math.abs(s[0]))), m2 = Math.max(...sc.map(s => Math.abs(s[1])));
+    /* arrows scaled by each component's spread (relative to PC1), so a direction with no spread draws no arrow */
+    const r2 = Math.sqrt(P.values[1] / P.values[0]);
+    out[k] = {P, V, A: [V[0], V[1].map(v => v * r2)], sc: sc.map(s => [s[0] / m, s[1] / m]), share: P.share, m};
+  });
+  return out;
+})();
+function Biplot(cv, o){
+  let cur = o.mode, from = null, u = 1, species = false, flip = [1, 1], flipFrom = [1, 1], fu = 1, stopA = null, stopF = null;
+  const state = (k) => ({sc: UNITS[k].sc, V: UNITS[k].A});
+  function lerp(a, b, t){ return a + (b - a) * t; }
+  function draw(){
+    setH(cv, o.height[0], o.height[1]);
+    const {ctx, w, h} = fit(cv), R = Math.min(w / 2, h / 2) - 28, cx = w / 2, cy = h / 2;
+    ctx.save(); ctx.strokeStyle = C('--line'); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(10, cy + .5); ctx.lineTo(w - 10, cy + .5); ctx.moveTo(cx + .5, 10); ctx.lineTo(cx + .5, h - 10); ctx.stroke(); ctx.restore();
+    const A = state(cur), B = from ? state(from) : A, t = ease(u), fx = lerp(flipFrom[0], flip[0], ease(fu)), fy = lerp(flipFrom[1], flip[1], ease(fu));
+    const S = (i, j) => lerp(B.sc[i][j], A.sc[i][j], t);
+    ctx.save(); ctx.globalAlpha = .7;
+    PEN.raw.forEach((_, i) => { ctx.fillStyle = C(species ? PEN.sp[i] : '--accent'); dot(ctx, cx + fx * S(i, 0) * R, cy - fy * S(i, 1) * R, 2.6); });
+    ctx.restore();
+    /* loading arrows */
+    const LA = R * .85, placed = [];
+    NAMES4.forEach((n, j) => {
+      const lx = fx * lerp(B.V[0][j], A.V[0][j], t), ly = fy * lerp(B.V[1][j], A.V[1][j], t), tip = [cx + lx * LA, cy - ly * LA];
+      arrowPx(ctx, [cx, cy], tip, C('--ink'), 2.2);
+      if (Math.hypot(lx, ly) * LA <= 14) return;
+      let ty = tip[1] + (ly >= 0 ? -20 : 4);
+      /* keep labels of nearly parallel arrows apart */
+      while (placed.some(q => Math.abs(q[0] - tip[0]) < 90 && Math.abs(q[1] - ty) < 15)) ty += ly >= 0 ? -15 : 15;
+      placed.push([tip[0], ty]);
+      tagAt(ctx, n, tip[0] + (lx >= 0 ? 4 : -4), ty, C('--ink'), 4, w - 4);
+    });
+    const sh = UNITS[cur].share;
+    ctx.font = '600 11px ' + MONO; ctx.fillStyle = C('--axis-1'); ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.fillText(`PC1 · ${pct(sh[0], sh[0] > .999 ? 2 : 0)} →`, w - 10, cy - 4);
+    ctx.fillStyle = C('--axis-2'); ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(`↑ PC2 · ${pct(sh[1], sh[1] < .01 ? 2 : 0)}`, cx + 6, 8);
+    if (o.onDraw) o.onDraw(cur);
+  }
+  function setMode(k){
+    if (k === cur) return;
+    if (stopA) stopA();
+    from = cur; cur = k; u = 0;
+    stopA = tween(1200, x => { u = x; draw(); }, () => { stopA = null; from = null; u = 1; draw(); });
+  }
+  function setFlip(i){
+    if (stopF) stopF();
+    flipFrom = [flipFrom[0] + (flip[0] - flipFrom[0]) * ease(fu), flipFrom[1] + (flip[1] - flipFrom[1]) * ease(fu)];
+    flip = flip.slice(); flip[i] *= -1; fu = 0;
+    stopF = tween(1000, x => { fu = x; draw(); }, () => { stopF = null; flipFrom = flip.slice(); fu = 1; draw(); });
+  }
+  redraws.push(draw); draw();
+  return {setMode, setFlip, setSpecies(v){ species = v; draw(); }, species: () => species};
+}
+
+(function(){
+  const desc = {
+    g: 'mass in grams: PC1 is body mass alone (loadings bill 0.00, depth 0.00, flipper 0.02, mass 1.00) and holds 99.99% of the spread',
+    kg: 'mass in kilograms: PC1 is mostly flipper length (loading 0.96) and holds 92% of the spread; body mass has almost vanished',
+    std: 'standardised: PC1 holds 69% and mixes all four measurements; PC2 holds 19% and is mostly the bill'
+  };
+  const B = Biplot($('#unCv'), {mode: 'g', height: [400, 340], onDraw: k => { $('#unRead').innerHTML = desc[k]; }});
+  $$('[data-un]').forEach(b => b.addEventListener('click', () => { pressSeg('[data-un]', 'un', b.dataset.un); B.setMode(b.dataset.un); }));
+})();
+
+(function(){
+  const U = UNITS.std, L = j => `${NAMES4[j]} (${fmt(U.V[0][j])}, ${fmt(U.V[1][j])})`;
+  const B = Biplot($('#rdCv'), {mode: 'std', height: [420, 340]});
+  $('#rdRead').innerHTML = `loadings (PC1, PC2): ${[0, 1, 2, 3].map(L).join(' · ')}`;
+  $('#rdSpecies').addEventListener('click', () => { const v = !B.species(); B.setSpecies(v); $('#rdLeg').hidden = !v; $('#rdSpecies').textContent = v ? 'Plain dots' : 'Colour by species'; });
+  $('#rdFlip1').addEventListener('click', () => B.setFlip(0));
+  $('#rdFlip2').addEventListener('click', () => B.setFlip(1));
+})();
+
+/* ---------- eigen-digits ---------- */
+(function(){
+  const D = XP.data.DIGITS, n = D.n, rows = new Array(n);
+  for (let i = 0; i < n; i++) rows[i] = Array.from(D.X.subarray(i * 64, i * 64 + 64));
+  const P = pca(rows), comps = Array.from({length: 64}, (_, k) => P.pc(k));
+  let idx = 0, stop = null;
+  const kIn = $('#dgK');
+  const box = $('#dgComps');
+  for (let k = 0; k < 10; k++) { const d = document.createElement('div'); d.innerHTML = `<canvas role="img" aria-label="Component ${k + 1} as an 8 by 8 image"></canvas><div class="cc"></div>`; box.appendChild(d); }
+  function rgb(hex){ hex = hex.trim(); if (hex.length === 4) hex = '#' + hex[1] + hex[1] + hex[2] + hex[2] + hex[3] + hex[3]; return [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)); }
+  function paint(cv, vals, div){
+    const {ctx, w, h} = fit(cv), c = w / 8;
+    let mx = 1e-9; if (div) vals.forEach(v => mx = Math.max(mx, Math.abs(v)));
+    const pos = rgb(C('--axis-1')), neg = rgb(C('--axis-2')), bg = rgb(C('--surface'));
+    vals.forEach((v, i) => {
+      let col;
+      if (div) { const t = Math.min(1, Math.abs(v) / mx), q = v >= 0 ? pos : neg; col = bg.map((b, j) => Math.round(b + (q[j] - b) * t)); }
+      else { const g = Math.round(255 * (1 - Math.max(0, Math.min(16, v)) / 16)); col = [g, g, g]; }
+      ctx.fillStyle = `rgb(${col[0]},${col[1]},${col[2]})`; ctx.fillRect((i % 8) * c, Math.floor(i / 8) * c, c + .5, c + .5);
+    });
+  }
+  function draw(kf){
+    const k = kf == null ? +kIn.value : kf, x = rows[idx], kk = Math.floor(k), frac = k - kk;
+    const coef = comps.map(v => x.reduce((a, xi, j) => a + (xi - P.mean[j]) * v[j], 0));
+    const rec = P.mean.slice();
+    for (let c = 0; c < Math.min(64, Math.ceil(k)); c++) { const wgt = c < kk ? 1 : frac; for (let j = 0; j < 64; j++) rec[j] += wgt * coef[c] * comps[c][j]; }
+    paint($('#dgOrig'), x); paint($('#dgMean'), P.mean); paint($('#dgRec'), rec);
+    $$('#dgComps > div').forEach((d, c) => { paint(d.querySelector('canvas'), comps[c], true); d.classList.toggle('on', c < Math.ceil(k)); d.querySelector('.cc').textContent = `${c + 1}: ${coef[c] >= 0 ? '+' : '−'}${Math.abs(coef[c]).toFixed(1)}`; });
+    let err = 0, base = 0; for (let j = 0; j < 64; j++) { err += (x[j] - rec[j]) ** 2; base += (x[j] - P.mean[j]) ** 2; }
+    const e = Math.sqrt(err / base);
+    $('#dgBar').style.width = pct(Math.min(1, e), 2); $('#dgVal').innerHTML = `<b>${pct(e, 0)}</b> of this digit’s distance from the average`;
+    $('#dgRecCap').textContent = `average + ${Math.round(k)} component${Math.round(k) === 1 ? '' : 's'}`;
+    let cum = 0; for (let c = 0; c < Math.round(k); c++) cum += P.share[c];
+    $('#dgRead').innerHTML = `this is a <b>${D.y[idx]}</b> (image ${idx + 1} of 1,797) · its scores on components 1–10 are under the images · ${Math.round(k)} components keep <b>${pct(cum)}</b> of the spread of all 1,797 digits`;
+  }
+  bindRange(kIn, $('#dgKOut'), () => draw(), v => String(v));
+  $('#dgBuild').addEventListener('click', () => {
+    if (stop) stop();
+    kIn.value = 0;
+    stop = tween(5000, u => { const k = 20 * u; kIn.value = Math.floor(k); $('#dgKOut').textContent = Math.floor(k); draw(k); }, () => { stop = null; kIn.value = 20; $('#dgKOut').textContent = 20; draw(); });
+  });
+  $('#dgNext').addEventListener('click', () => { idx = Math.floor(Math.random() * n); draw(); });
+  draw(); redraws.push(() => draw());
+})();
+
+/* ---------- formulas ---------- */
+tex($('#tex2'), `\\Sigma\\,\\ca{\\mathbf v_1} = \\ca{\\lambda_1}\\ca{\\mathbf v_1}, \\quad \\Sigma\\,\\cb{\\mathbf v_2} = \\cb{\\lambda_2}\\cb{\\mathbf v_2}, \\qquad \\text{share kept by PC1} = \\frac{\\ca{\\lambda_1}}{\\ca{\\lambda_1} + \\cb{\\lambda_2}} = \\frac{${HT.P.values[0].toFixed(2)}}{${HT.P.total.toFixed(2)}} = ${pct(HT.P.share[0], 0).replace('%', '\\%')}`);
+
+/* ---------- 7. quiz ---------- */
+XP.quiz([
+  {s: 'Predict: a cloud keeps 7 square inches of spread along some line, out of a total of 10. What is the average squared drop to that line?',
+   o: ['3 square inches', '7 square inches', 'It depends on the line’s angle'], a: 0,
+   e: 'Kept plus lost is always the total (Pythagoras for every point), so the loss is 10 − 7 = 3.'},
+  {s: 'Which line through a cloud does PCA choose as PC1?',
+   o: ['The one along which the points spread most, which is also the one they lie closest to', 'The one that predicts y from x best', 'The one through the two most distant points'], a: 0,
+   e: 'Maximum spread kept and minimum squared perpendicular distance are the same line.'},
+  {s: 'Which reading of the PCA line through Galton’s heights is <em>wrong</em>?',
+   o: ['Its slope, 2.13, is the best way to predict a son’s height from his parents’', 'It makes the perpendicular distances to the dots as small as possible', 'It lies between the two regression lines'], a: 0,
+   e: 'Predicting sons from parents makes the vertical misses small: that is the regression line, slope 0.71. PCA treats both columns alike.'},
+  {s: 'Three penguin measurements, standardised, give PC shares of 67%, 26% and 8%. What does the best flat view keep?',
+   o: ['92%', '67%', '100%'], a: 0,
+   e: 'The best plane holds PC1 and PC2: 67% + 26% ≈ 92%. Only PC3’s 8% is lost.'},
+  {s: 'You run PCA on penguins with body mass in grams. PC1 holds 99.99% of the spread. What have you learned?',
+   o: ['Mostly that grams make bigger numbers than millimetres', 'That body mass is the only thing that varies among penguins', 'That the other measurements are useless'], a: 0,
+   e: 'Unstandardised PCA chases the column with the largest variance in its units. Standardise first.'},
+  {s: 'Two programs give PC1 loadings of (0.45, −0.40, 0.58, 0.55) and (−0.45, 0.40, −0.58, −0.55). What is wrong?',
+   o: ['Nothing: a component’s sign is arbitrary', 'One program has a bug', 'The data must have changed'], a: 0,
+   e: 'A component is a line; flipping every sign describes the same line. Scores flip too, giving a mirror-image plot.'},
+  {s: 'The penguin species separate in the PCA plot although PCA never saw the species. Which reading is <em>wrong</em>?',
+   o: ['PCA always finds the directions that separate groups best', 'Species differ in size and bill shape, which happen to carry a lot of spread', 'Adelie and Chinstrap separate mainly on PC2, not PC1'], a: 0,
+   e: 'PCA finds spread, not groups. Here they coincide; when a group difference is small compared with the spread within groups, PCA can hide it.'},
+  {s: 'A digit is rebuilt as the average digit plus its first k components. What happens as k reaches 64?',
+   o: ['The digit is rebuilt exactly', 'The digit turns into the average', 'The error grows'], a: 0,
+   e: '64 components are a full rotation of the 64 pixel axes, so nothing is lost; every component added can only shrink the error.'}
+]);
+})();
+</script>
+</body>
+</html>

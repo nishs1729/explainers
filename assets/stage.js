@@ -34,10 +34,28 @@
   }
   const lerp = (A, B, u) => A.map((r, i) => r.map((a, j) => a + (B[i][j] - a) * u));
   const rot2 = t => [[Math.cos(t), -Math.sin(t)], [Math.sin(t), Math.cos(t)]];
+  /* rotation by t about 'x', 'y', 'z' or any unit vector [x, y, z] (Rodrigues) */
   const rot3 = (axis, t) => {
     const c = Math.cos(t), s = Math.sin(t);
+    if (Array.isArray(axis)) {
+      const [x, y, z] = axis, k = 1 - c;
+      return [[c + x * x * k, x * y * k - z * s, x * z * k + y * s], [y * x * k + z * s, c + y * y * k, y * z * k - x * s], [z * x * k - y * s, z * y * k + x * s, c + z * z * k]];
+    }
     return axis === 'x' ? [[1, 0, 0], [0, c, -s], [0, s, c]] : axis === 'y' ? [[c, 0, s], [0, 1, 0], [-s, 0, c]] : [[c, -s, 0], [s, c, 0], [0, 0, 1]];
   };
+  /* axis and angle of a 3 × 3 rotation matrix (det +1) */
+  function axisAngle3(R) {
+    const t = Math.acos(Math.max(-1, Math.min(1, (R[0][0] + R[1][1] + R[2][2] - 1) / 2)));
+    if (t < 1e-9) return {axis: [0, 0, 1], angle: 0};
+    let a = [R[2][1] - R[1][2], R[0][2] - R[2][0], R[1][0] - R[0][1]], n = Math.hypot(...a);
+    if (n < 1e-9) {
+      /* a half turn: the axis is the column of R + I with the largest length */
+      const B = R.map((r, i) => r.map((v, j) => (v + (i === j ? 1 : 0)) / 2));
+      const cols = [0, 1, 2].map(j => [B[0][j], B[1][j], B[2][j]]);
+      a = cols.reduce((p, q) => Math.hypot(...q) > Math.hypot(...p) ? q : p); n = Math.hypot(...a);
+    }
+    return {axis: a.map(v => v / n), angle: t};
+  }
   /* singular values of a 2×2 matrix, largest first */
   function sv2(M) {
     const q = M[0][0] ** 2 + M[0][1] ** 2 + M[1][0] ** 2 + M[1][1] ** 2, d = Math.abs(det2(M));
@@ -501,7 +519,8 @@
   function Stage3(canvas, o) {
     o = Object.assign({
       range: 2.1, height: [420, 340], yaw: -0.62, pitch: 0.46, target: [0.5, 0.5, 0.4],
-      floor: 3, cube: true, points: [], drops: true, dur: 1200, draw: null
+      floor: 3, floorGrid: true, cube: true, points: [], drops: true, dur: 1200, draw: null,
+      axes: null             // {names: [x, y, z], color, len}: named measurement axes instead of î, ĵ, k̂
     }, o || {});
     canvas.classList.add('stg-canvas', 'can-grab');
     const st = {canvas, o};
@@ -538,6 +557,7 @@
       };
       /* the floor, z = 0: where 3-D casts its shadow */
       const F = o.floor;
+      if (o.floorGrid) {
       ctx.save(); ctx.beginPath();
       [[-F, -F, 0], [F, -F, 0], [F, F, 0], [-F, F, 0]].map(proj).forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]));
       ctx.closePath(); ctx.fillStyle = C('--surface-2'); ctx.globalAlpha = .7; ctx.fill(); ctx.restore();
@@ -546,6 +566,7 @@
         line([-F, k, 0], [F, k, 0], C(k === 0 ? '--ink-3' : '--line'), k === 0 ? 1.4 : 1);
       }
       line([0, 0, 0], [0, 0, F * .8], C('--ink-3'), 1.2, [2, 4]);
+      }
       /* drop lines from where things started this move */
       const seg = st.seg(), key = st.keys()[seg] || {};
       const M0 = st.at(Math.max(0, seg - 1));
@@ -565,9 +586,20 @@
       }
       /* points, far ones first */
       const pts = o.points.map(p => { const q = proj(mv(p.p)); return {q, c: p.c, r: p.r}; }).sort((a, b) => b.q[2] - a.q[2]);
+      ctx.save(); ctx.globalAlpha = o.pointAlpha || 1;
       pts.forEach(p => { ctx.fillStyle = C(p.c || '--accent'); L.dot(ctx, p.q[0], p.q[1], p.r || 4); });
-      /* the three basis arrows */
+      ctx.restore();
+      /* the three basis arrows, or named measurement axes */
       const O = proj([0, 0, 0]);
+      if (o.axes) {
+        const AL = o.axes.len || 1, col = C(o.axes.color || '--ink-2');
+        [0, 1, 2].forEach(j => {
+          const a = proj([-AL * M[0][j], -AL * M[1][j], -AL * M[2][j]]), b = proj([AL * M[0][j], AL * M[1][j], AL * M[2][j]]);
+          ctx.save(); ctx.strokeStyle = col; ctx.globalAlpha = .55; ctx.lineWidth = 1.2; ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); ctx.restore();
+          if (Math.hypot(b[0] - O[0], b[1] - O[1]) > 12) L.tag(ctx, o.axes.names[j], b[0] + 4, b[1] - 8, col);
+        });
+      } else
       [['--axis-1', 0, 'î'], ['--axis-2', 1, 'ĵ'], ['--axis-3', 2, 'k̂']].map(([c, j, t]) => ({c, t, tip: proj([M[0][j], M[1][j], M[2][j]])}))
         .sort((a, b) => b.tip[2] - a.tip[2])
         .forEach(a => {
@@ -701,5 +733,5 @@
   }
 
   XP.stage = {Stage, Stage3, matrixUI, controls, link, nextFrame, ease,
-    m: {eye, copy, mul, apply, det2, det3, inv2, lerp, rot2, rot3, sv2, interp2, ease, fmt, parseNum}};
+    m: {eye, copy, mul, apply, det2, det3, inv2, lerp, rot2, rot3, axisAngle3, sv2, interp2, ease, fmt, parseNum}};
 })();
