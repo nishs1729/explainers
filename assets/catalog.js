@@ -326,7 +326,7 @@ window.EXPLAINERS = {
           "id": "dimensionality-reduction",
           "title": "Dimensionality reduction",
           "blurb": "The geometry needed to see high-dimensional data (matrices as motions, covariance as a shape, SVD as rotate-stretch-rotate), then the main ways of flattening a cloud into a picture: PCA, PCoA, t-SNE and UMAP, NMF and ICA.",
-          "topics": ["transformations", "covariance", "svd", "pca"]
+          "topics": ["transformations", "covariance", "svd", "pca", "pcoa"]
         }
       ],
       "topics": [
@@ -365,6 +365,15 @@ window.EXPLAINERS = {
           "summary": "Turn a cloud of penguins to the flat view that shows the most: the best line keeps the most spread and loses the least (Pythagoras), why PCA is not regression, the scree plot, why grams wreck it, reading a biplot, and rebuilding handwritten digits from eigen-digits.",
           "tags": ["PCA", "principal components", "scree plot", "biplot", "standardising"],
           "preview": { "select": "#heroPlay", "click": ["#heroKeep", "#heroPCA"] }
+        },
+        {
+          "id": "pcoa",
+          "title": "PCoA and Multidimensional Scaling",
+          "short": "PCoA",
+          "path": "data-science/pcoa.html",
+          "summary": "Draw a map from nothing but a table of distances: springs and stress, how double centring turns distances into coordinates, why PCoA equals PCA on straight-line distances, how the choice of distance changes the picture, why the globe can’t be laid flat, and non-metric MDS, which needs only the order.",
+          "tags": ["PCoA", "multidimensional scaling", "Bray–Curtis", "Procrustes", "Shepard plot"],
+          "preview": { "select": "#heroPlay", "click": ["#heroGo"] }
         }
       ]
     }

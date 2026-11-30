@@ -7,6 +7,8 @@
  *   XP.stage.matrixUI(el, st);          // live, typeable matrix readout
  *   XP.stage.controls(el, st);          // play, step, scrub
  *   st.play([{M: A, label: 'shear'}, {M: B, label: 'rotate'}]);
+ *   const tl = XP.stage.Timeline(tl => draw(tl.T()));   // steps drawn by hand
+ *   tl.setPath([{M: [[1]], label: 'square'}, ...]); XP.stage.controls(el, tl);
  *
  * Motion rules: nothing jumps. A move from P to Q travels the straight path
  * (1−t)P + tQ unless Q is a pure rotation of P, which turns rigidly. Each
@@ -520,7 +522,7 @@
     o = Object.assign({
       range: 2.1, height: [420, 340], yaw: -0.62, pitch: 0.46, target: [0.5, 0.5, 0.4],
       floor: 3, floorGrid: true, cube: true, points: [], drops: true, dur: 1200, draw: null,
-      axes: null             // {names: [x, y, z], color, len}: named measurement axes instead of î, ĵ, k̂
+      axes: null             // {names: [x, y, z], color, len}: named measurement axes instead of î, ĵ, k̂; false: none
     }, o || {});
     canvas.classList.add('stg-canvas', 'can-grab');
     const st = {canvas, o};
@@ -591,7 +593,8 @@
       ctx.restore();
       /* the three basis arrows, or named measurement axes */
       const O = proj([0, 0, 0]);
-      if (o.axes) {
+      if (o.axes === false) { /* no axes at all */ }
+      else if (o.axes) {
         const AL = o.axes.len || 1, col = C(o.axes.color || '--ink-2');
         [0, 1, 2].forEach(j => {
           const a = proj([-AL * M[0][j], -AL * M[1][j], -AL * M[2][j]]), b = proj([AL * M[0][j], AL * M[1][j], AL * M[2][j]]);
@@ -732,6 +735,13 @@
     stages.forEach(s => s.on('select', k => stages.forEach(t => { if (t !== s) t.select(k); })));
   }
 
-  XP.stage = {Stage, Stage3, matrixUI, controls, link, nextFrame, ease,
+  /* a bare timeline with no stage, for steps drawn by hand: frame() redraws; keys carry labels */
+  function Timeline(frame, dur) {
+    const tl = {};
+    timeline(tl, 1, (P, Q, u) => [[u]], dur || 1200, () => frame(tl));
+    return tl;
+  }
+
+  XP.stage = {Stage, Stage3, Timeline, matrixUI, controls, link, nextFrame, ease,
     m: {eye, copy, mul, apply, det2, det3, inv2, lerp, rot2, rot3, axisAngle3, sv2, interp2, ease, fmt, parseNum}};
 })();

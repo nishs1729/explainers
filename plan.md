@@ -75,7 +75,7 @@ See [Dimensionality reduction: how these pages work](#dimred-conventions) first.
 - [x] [39. Projections and covariance](https://nishs1729.github.io/explainers/data-science/covariance.html)
 - [x] [40. Eigenvectors and SVD](https://nishs1729.github.io/explainers/data-science/svd.html)
 - [x] [41. PCA](https://nishs1729.github.io/explainers/data-science/pca.html)
-- [ ] [42. PCoA and multidimensional scaling](#pcoa)
+- [x] [42. PCoA and multidimensional scaling](https://nishs1729.github.io/explainers/data-science/pcoa.html)
 - [ ] [43. ⚠ The curse of dimensionality](#curse-of-dimensionality)
 - [ ] [44. ⚠ t-SNE and UMAP](#tsne-umap)
 - [ ] [45. NMF and ICA](#nmf-ica)

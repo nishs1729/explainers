@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PCoA and multidimensional scaling — a visual introduction</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script>try{var t=localStorage.getItem('xp-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/explainer.css">
+<style>
+/* page 42 */
+.a1{color:var(--axis-1)}.a2{color:var(--axis-2)}.a3{color:var(--axis-3)}.gd{color:var(--gold)}.zr{color:var(--zero)}
+b.a1,b.a2,b.a3,b.zr{font-weight:650}
+.c1{color:var(--cat-1)}.c2{color:var(--cat-2)}.c3{color:var(--cat-3)}
+.hero-play{max-width:720px}
+canvas.drag{touch-action:none;cursor:grab}
+canvas.drag.grabbing{cursor:grabbing}
+.tex{overflow-x:auto;overflow-y:hidden}
+.meterrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-family:var(--mono);font-size:14px;color:var(--ink-2);margin-top:10px}
+.meterrow b{color:var(--ink)}
+.meter{position:relative;height:14px;border-radius:7px;background:var(--surface-2);border:1px solid var(--line);overflow:visible;flex:1 1 200px;max-width:340px}
+.meter i{position:absolute;inset:0 auto 0 0;background:var(--ink-3);border-radius:7px 0 0 7px;max-width:100%}
+.meter .g{position:absolute;top:-5px;bottom:-5px;width:3px;margin-left:-1.5px;background:var(--gold);border-radius:2px}
+.hero .meterrow{justify-content:center}
+.side{display:grid;grid-template-columns:3fr 2fr;gap:16px;align-items:start}
+.side.even{grid-template-columns:1fr 1fr}
+@media (max-width:680px){.side,.side.even{grid-template-columns:1fr}}
+.dtwrap{overflow-x:auto;max-width:100%}
+table.dt{border-collapse:collapse;font-family:var(--mono);font-size:12px;color:var(--ink-2)}
+table.dt th,table.dt td{padding:3px 6px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+table.dt th{color:var(--ink);font-weight:600}
+.sp{font-family:var(--mono);font-size:13px;color:var(--ink-2);line-height:1.6;min-height:3.2em;margin-top:8px}
+.sp b{color:var(--ink)}
+.ramp{display:inline-block;width:70px;height:10px;border-radius:5px;vertical-align:middle;margin:0 6px 2px}
+</style>
+<script src="../assets/catalog.js" defer></script>
+<script src="../assets/site.js" defer></script>
+</head>
+<body>
+<main>
+
+<header class="hero">
+  <p class="kicker">A visual introduction</p>
+  <h1>PCoA and Multidimensional Scaling</h1>
+  <p class="lede">PCA needs measurements. Sometimes all you have is how far apart things are: distances between cities, how different two meadows’ plants are, how unlike two DNA samples look. Principal coordinates analysis draws the flat picture whose distances match the table best, and tells you when no flat picture can.</p>
+  <div class="hero-play" id="heroPlay">
+    <p class="ask">Here are the distances between 15 European cities, and nothing else. Draw the map: drag the cities until the distances fit.</p>
+    <canvas id="heroCv" class="drag" role="img" aria-label="Fifteen European cities as labelled dots in a ring on a blank canvas; drag them so that their distances on the screen match the distance table"></canvas>
+    <div class="meterrow"><span>mismatch (stress)</span><div class="meter"><i id="heroBar"></i><span class="g" id="heroG" hidden></span></div><span id="heroVal"></span></div>
+    <div class="controls" style="justify-content:center">
+      <button class="btn primary" id="heroGo">I’m done: show PCoA’s map</button>
+      <button class="btn" id="heroMine" hidden>Back to my map</button>
+    </div>
+    <p class="hint" id="heroHint" aria-live="polite">Hold a city to see its 14 distances as springs: <b class="a1">pink</b> when the map has it too far from a city, <b class="a2">green</b> when too close.</p>
+    <details>
+      <summary>The distance table (km, along the Earth’s surface)</summary>
+      <div class="dtwrap"><table class="dt" id="heroTable"></table></div>
+    </details>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#springs">A map from a distance table</a></li>
+    <li><a href="#inside">From distances back to coordinates</a></li>
+    <li><a href="#same">Same as PCA on straight-line distances</a></li>
+    <li><a href="#choose">Choose a distance, choose a picture</a></li>
+    <li><a href="#curved">⚠ When no flat map exists</a></li>
+    <li><a href="#order">Only the order matters</a></li>
+    <li><a href="#uses">Where you will meet it</a></li>
+  </ol>
+</nav>
+
+<!-- 1 -->
+<section id="springs">
+  <div class="secnum">01</div>
+  <h2>A map from a distance table</h2>
+  <p>Think of every pair of cities as joined by a spring whose resting length is their distance in the table. Where the map puts two cities too far apart, their spring is stretched and glows <b class="a1">pink</b>; too close, it is squashed and glows <b class="a2">green</b>. The <strong>stress</strong> adds up how wrong all 105 springs are: the square root of the summed squared misses, divided by the summed squared distances. A perfect map has a stress of 0%.</p>
+
+  <div class="widget">
+    <p class="widget-title">★ Map from distances</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Cities">
+        <button class="btn on" data-mp="eu" aria-pressed="true">15 European cities</button>
+        <button class="btn" data-mp="wo" aria-pressed="false">15 world cities</button>
+      </div>
+    </div>
+    <canvas id="mpCv" class="drag" role="img" aria-label="Cities as dots joined by springs that glow when the map distance is wrong; drag the cities, let the springs pull, or solve with PCoA and align with the real map"></canvas>
+    <div class="meterrow"><span>stress</span><div class="meter"><i id="mpBar"></i><span class="g" id="mpG" hidden></span></div><span id="mpVal"></span></div>
+    <div class="controls">
+      <button class="btn" id="mpPull">Let the springs pull</button>
+      <button class="btn primary" id="mpSolve">Solve with PCoA</button>
+      <button class="btn" id="mpAlign">Align with the real map</button>
+      <button class="btn" id="mpScramble">Scramble</button>
+    </div>
+    <div class="legend"><span><i class="sw line" style="border-color:var(--axis-1)"></i><span>spring too long</span></span><span><i class="sw line" style="border-color:var(--axis-2)"></i><span>spring too short</span></span><span><i class="sw dot" style="background:transparent;border:2px solid var(--gold)"></i><span>your layout</span></span><span><i class="sw dot" style="background:transparent;border:2px solid var(--ink-3)"></i><span>where the city really is</span></span></div>
+    <div class="readout" id="mpRead" style="margin-top:8px" aria-live="polite"></div>
+  </div>
+  <p>Letting the springs pull is one way to solve the puzzle: every city is nudged towards where its springs want it, over and over. (This is how metric MDS by the SMACOF algorithm works.) It can get stuck. Scramble the cities and pull a few times, and now and then a city ends up folded onto the wrong side of its neighbours with every spring straining, and no small nudge improves things.</p>
+  <p>PCoA needs no starting layout and has nothing to get stuck in: it solves the whole table in one step. For Europe its stress is 0.2%. The little that is left is the curve of the Earth, which no flat map can hold.</p>
+  <p>But PCoA’s map comes out turned or mirrored. A table of distances cannot know where north is: turn or mirror a map and every distance stays the same. <em>Align</em> finds the turn, and the flip if one is needed, that bring the map closest to the real one, and plays them. This is a <strong>Procrustes</strong> fit, named after the innkeeper of Greek myth who made his guests fit his bed.</p>
+</section>
+
+<!-- 2 -->
+<section id="inside">
+  <div class="secnum">02</div>
+  <h2>From distances back to coordinates</h2>
+  <p>How do distances become coordinates? Put the origin at the centre of the map and give each city an arrow <b>x</b><sub><i>i</i></sub> from there. The cosine rule says the squared distance between two cities is</p>
+  <div class="tex" id="tex1"></div>
+  <p>The squared distance contains the dot product <b>x</b><sub><i>i</i></sub>·<b>x</b><sub><i>j</i></sub> (the <a href="covariance.html">covariance page</a>’s shadow), mixed up with two lengths we don’t know. Subtracting every row’s average and every column’s average, called <strong>double centring</strong>, cancels the lengths and puts the origin in the middle. Multiplying by −½ then leaves a table <i>B</i> of the dot products themselves, one for every pair of cities.</p>
+  <p>A table of dot products of points is <i>B</i> = <i>XX</i><sup>T</sup>, where <i>X</i> holds one row of coordinates per city. Its eigenvectors (the <a href="svd.html">eigenvector page</a>) are the map’s directions, sorted by how much spread each holds, and stretched by √λ they <em>are</em> the coordinates. The top two give the flat map. Warren Torgerson used this in psychology in 1952 as “multidimensional scaling”; John Gower named it <strong>principal coordinates analysis</strong> in 1966.</p>
+  <div class="tex" id="tex2"></div>
+
+  <div class="widget">
+    <p class="widget-title">Inside PCoA</p>
+    <div class="side even">
+      <div><p class="mcap">the 15 × 15 table</p><canvas id="inCv" role="img" aria-label="The 15 by 15 table of distances between European cities as coloured cells, transformed step by step into a table of dot products, then two columns of coordinates"></canvas></div>
+      <div><p class="mcap">the map it gives</p><canvas id="inMap" role="img" aria-label="The map drawn from the top two eigenvectors"></canvas>
+        <p class="mcap" style="margin-top:10px">eigenvalues of <i>B</i>, largest first</p><canvas id="inEig" role="img" aria-label="Bar chart of the 15 eigenvalues: two large, the rest close to zero"></canvas></div>
+    </div>
+    <div id="inCtl"></div>
+    <div class="readout" id="inRead" style="margin-top:8px" aria-live="polite"></div>
+  </div>
+  <p>For Europe two eigenvalues are large, 14.4 and 8.4 million km², and the other thirteen are close to zero. Two numbers per city are enough, which is what a flat map is. Hover over a cell (or tap it) to see what it means at each step. In the last step, the two coloured columns on the right are the cities’ coordinates, and each dot product in <i>B</i> is the product of two cities’ rows.</p>
+</section>
+
+<!-- 3 -->
+<section id="same">
+  <div class="secnum">03</div>
+  <h2>Same as PCA on straight-line distances</h2>
+  <p>When the distances are ordinary straight-line distances between points, PCoA must give the same picture as PCA. Take the four standardised penguin measurements from the <a href="pca.html">PCA page</a>, throw the measurements away, and keep only the 58,311 straight-line distances between pairs of penguins. PCoA on those distances puts every penguin exactly where PCA put it.</p>
+
+  <div class="widget">
+    <p class="widget-title">PCA or PCoA?</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Method">
+        <button class="btn on" data-pg="pca" aria-pressed="true">PCA of the measurements</button>
+        <button class="btn" data-pg="eu" aria-pressed="false">PCoA of straight-line distances</button>
+        <button class="btn" data-pg="cb" aria-pressed="false">PCoA of city-block distances</button>
+      </div>
+    </div>
+    <canvas id="pgCv" role="img" aria-label="The 342 penguins on two axes, coloured by species; switching method morphs the dots to their new places"></canvas>
+    <div class="legend"><span><i class="sw dot" style="background:var(--cat-1)"></i><span>Adelie</span></span><span><i class="sw dot" style="background:var(--cat-2)"></i><span>Chinstrap</span></span><span><i class="sw dot" style="background:var(--cat-3)"></i><span>Gentoo</span></span></div>
+    <div class="readout" id="pgRead" style="margin-top:8px" aria-live="polite"></div>
+  </div>
+  <p>The switch from PCA to PCoA moves nothing. The algebra says why. PCA takes the eigenvectors of <i>X</i><sup>T</sup><i>X</i>, the 4 × 4 table of products between the columns; PCoA takes the eigenvectors of <i>XX</i><sup>T</sup>, the 342 × 342 table of products between the penguins. Both come from the one SVD of <i>X</i>, so they share their eigenvalues and give the same scores (up to the sign of each axis, which is arbitrary in both).</p>
+  <p>So use PCA when you have the measurements and fewer columns than rows: it is the cheaper route to the same place. Use PCoA when all you have is the distances, or when straight-line distance is the wrong idea of “different”. <strong>City-block</strong> distance adds up the four differences instead of using Pythagoras, and with it the picture shifts.</p>
+</section>
+
+<!-- 4 -->
+<section id="choose">
+  <div class="secnum">04</div>
+  <h2>Choose a distance, choose a picture</h2>
+  <p>Ecologists record which plants grow where. The dune meadow data has 20 meadows in the Dutch coastal dunes and 30 plant species, each scored for how much ground it covers on a scale from 0 (absent) to 9. Each meadow is 30 numbers, a point in 30 dimensions. But how different are two meadows? There are several answers:</p>
+  <ul>
+    <li><strong>Euclidean</strong>: Pythagoras on the 30 cover scores.</li>
+    <li><strong>Bray–Curtis</strong>: the summed differences in cover divided by the summed cover of both meadows; 0 for identical meadows, 1 for meadows with no species in common.</li>
+    <li><strong>Jaccard</strong>: presence only; the share of the species found in either meadow that are not found in both.</li>
+    <li><strong>χ²</strong>: compares each meadow’s mix of species as proportions, giving rare species more weight. It is the distance behind the <a href="../statistics/chi-square-tests.html">chi-square test</a>, and PCoA with it is <strong>correspondence analysis</strong>.</li>
+  </ul>
+
+  <div class="widget">
+    <p class="widget-title">Four distances, four pictures</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Distance">
+        <button class="btn" data-du="eu" aria-pressed="false">Euclidean</button>
+        <button class="btn on" data-du="bc" aria-pressed="true">Bray–Curtis</button>
+        <button class="btn" data-du="ja" aria-pressed="false">Jaccard</button>
+        <button class="btn" data-du="chi" aria-pressed="false">χ²</button>
+      </div>
+      <button class="btn" id="duTrap">Meadows 1 &amp; 15 against 4 &amp; 5</button>
+    </div>
+    <div class="side">
+      <div><canvas id="duCv" role="img" aria-label="The 20 meadows on the first two PCoA axes, coloured from dry to wet; switching distance morphs the picture"></canvas></div>
+      <div><p class="mcap">eigenvalues, largest first</p><canvas id="duEig" role="img" aria-label="Eigenvalues for the chosen distance: positive bars, and negative ones for Bray–Curtis and Jaccard"></canvas>
+        <div class="readout" id="duRead" style="margin-top:8px" aria-live="polite"></div></div>
+    </div>
+    <div class="legend"><span><span>dry</span><i class="ramp" id="duRamp"></i><span>wet</span></span><span><i class="sw" style="background:var(--axis-1)"></i><span>positive eigenvalue</span></span><span><i class="sw" style="background:var(--zero)"></i><span>negative eigenvalue</span></span></div>
+    <div class="sp" id="duSite" aria-live="polite">Hover over a meadow (or tap it) to see its plants; click one to compare it with others.</div>
+  </div>
+  <p>The trap in Euclidean distance is the <strong>double zero</strong>. Meadows 1 and 15 have no species in common, yet their Euclidean distance, 12.8, is <em>smaller</em> than that of meadows 4 and 5, 13.7, which share nine species. Meadows 1 and 15 are both sparse, and the 17 species missing from both count as 17 perfect agreements. But finding no marsh plants in two meadows says little about whether they are alike. Bray–Curtis and Jaccard ignore species that are absent from both, and put meadows 1 and 15 as far apart as they can be.</p>
+  <p>Whatever the distance, the first axis runs roughly from dry meadows to wet ones, although PCoA was never told about moisture. The details differ, and so does the story a reader would take away: the distance is part of the analysis, not a technicality. Bray–Curtis and Jaccard also produce small negative eigenvalues. They are not straight-line distances in any flat space, which is the subject of the next section.</p>
+</section>
+
+<!-- 5 -->
+<section id="curved">
+  <div class="secnum">05</div>
+  <h2>⚠ When no flat map exists</h2>
+  <p>Europe is small enough to be nearly flat. The world is not. Take 15 cities around the globe, with distances measured along the Earth’s surface (great-circle distances, the shortest routes a plane can fly), and ask PCoA for a flat map.</p>
+
+  <div class="widget">
+    <p class="widget-title">Flatten the globe</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Cities">
+        <button class="btn" data-gl="eu" aria-pressed="false">Europe</button>
+        <button class="btn on" data-gl="wo" aria-pressed="true">World</button>
+      </div>
+      <button class="btn" id="glTop">Look from above</button>
+      <button class="btn" id="glSide">Look from the side</button>
+    </div>
+    <div class="side">
+      <div><canvas id="glCv" class="drag" role="img" aria-label="Cities on a wire-frame globe; playing flattens them onto PCoA's flat map, with springs that glow where the flat map gets the distances wrong"></canvas></div>
+      <div><p class="mcap">eigenvalues, largest first</p><canvas id="glEig" role="img" aria-label="Eigenvalues for the world cities: three large positive ones and several negative ones"></canvas>
+        <div class="readout" id="glRead" style="margin-top:8px" aria-live="polite"></div></div>
+    </div>
+    <div id="glCtl"></div>
+    <p class="cap">Drag the picture to turn it; double-click to reset the view.</p>
+  </div>
+  <p>Three eigenvalues are large, not two: the cities sit on a ball, and a ball has three dimensions. Keeping two leaves a stress of 24%, with the longest springs, between cities on opposite sides of the world, glowing most. Keeping three would bring it down to 15%, but not to zero, because six eigenvalues are <b class="zr">negative</b>.</p>
+  <p>A negative eigenvalue is a direction with negative spread, which no arrangement of points can have. So no set of 15 points in a flat space, with any number of dimensions, has exactly these distances. The reason is the curve: a route along the surface is longer than the straight line through the Earth, and straight lines are all a flat space has. Every flat world map cheats somewhere; PCoA cheats in the way that keeps the most spread.</p>
+  <p>Negative eigenvalues also turn up with Bray–Curtis, Jaccard and many other distances. When they are small, as for the meadows, they can be ignored. When they are large, report them, use one of the corrections that adds a constant to the distances (Lingoes’s and Cailliez’s), or use a method that only trusts the order of the distances.</p>
+</section>
+
+<!-- 6 -->
+<section id="order">
+  <div class="secnum">06</div>
+  <h2>Only the order matters</h2>
+  <p>Sometimes the distances aren’t trustworthy numbers at all. Asked to rate how alike two colours are from 1 to 10, people agree much more about <em>which</em> pairs are more alike than about the numbers. <strong>Non-metric MDS</strong> (Roger Shepard, 1962; Joseph Kruskal, 1964) uses only the order: it looks for a map in which pairs that are closer in the table are closer on the map, by however much.</p>
+  <p>A <strong>Shepard plot</strong> shows how well a map does this. Each dot is one pair of cities, with the given dissimilarity across and the distance on the map up. Non-metric MDS fits the best rising staircase through the dots (a monotone regression), and <strong>Kruskal’s stress</strong> measures how far the dots sit from the staircase. It moves the cities to make that stress smaller, step by step.</p>
+
+  <div class="widget">
+    <p class="widget-title">Order is enough</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="What the method is given">
+        <button class="btn on" data-nmi="km" aria-pressed="true">kilometres</button>
+        <button class="btn" data-nmi="log" aria-pressed="false">a bent scale: log km</button>
+        <button class="btn" data-nmi="rank" aria-pressed="false">only the order: ranks</button>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Method">
+        <button class="btn on" data-nmm="pcoa" aria-pressed="true">PCoA</button>
+        <button class="btn" data-nmm="nmds" aria-pressed="false">non-metric MDS</button>
+      </div>
+      <button class="btn" id="nmScramble">Non-metric MDS from a scramble</button>
+    </div>
+    <div class="side even">
+      <div><p class="mcap">the map, turned to face north</p><canvas id="nmMap" role="img" aria-label="The map drawn from what the method was given, with rings at the cities' real positions"></canvas></div>
+      <div><p class="mcap">shepard plot</p><canvas id="nmSh" role="img" aria-label="Shepard plot: each pair of cities as a dot, given dissimilarity across, map distance up, with the fitted staircase"></canvas></div>
+    </div>
+    <div class="readout" id="nmRead" style="margin-top:8px" aria-live="polite"></div>
+  </div>
+  <p>Give it kilometres, kilometres bent through a logarithm, or bare ranks (“London–Paris is the closest pair, …, Lisbon–Moscow the farthest”). All three have the same order, so non-metric MDS draws the same map from each, and the map is Europe, recovered from comparisons alone. PCoA takes numbers at face value: give it bent numbers and it bends the map.</p>
+  <p>The price is that non-metric MDS is a search, not a formula. It starts from a layout, usually PCoA’s, and improves it step by step, and from a bad start it can get stuck, like the springs. Try a scramble a few times. Software runs it from many starts and keeps the best.</p>
+</section>
+
+<!-- 7 -->
+<section id="uses">
+  <div class="secnum">07</div>
+  <h2>Where you will meet it</h2>
+  <div class="cards">
+    <div class="card"><h4>Ecology</h4><p>Ordination plots of plant or animal communities, from Bray–Curtis distances by PCoA or non-metric MDS, are a standard figure in ecology papers.</p></div>
+    <div class="card"><h4>Microbiomes</h4><p>Studies of gut bacteria compare samples by how much of the bacterial family tree they share (UniFrac distance) and draw them with PCoA.</p></div>
+    <div class="card"><h4>Psychology</h4><p>MDS began with judged similarities. Shepard’s non-metric analysis of how alike people find colours drew the colour circle from the judgments alone.</p></div>
+    <div class="card"><h4>Genetics</h4><p>Genetic distances between people or populations are routinely drawn by PCoA; on straight-line distances between genotypes it gives the same picture as PCA.</p></div>
+    <div class="card"><h4>Politics</h4><p>Distances between lawmakers from how often they vote differently give maps whose first axis is usually left against right.</p></div>
+    <div class="card"><h4>Taste and smell</h4><p>Tasters say which wines or perfumes are more alike; MDS turns the comparisons into a “perceptual map” for product design.</p></div>
+  </div>
+
+  <h3>Check yourself</h3>
+  <div class="widget">
+    <div class="quiz" id="quiz"></div>
+    <div class="readout" id="quizScore" style="margin-top:10px" aria-live="polite"></div>
+  </div>
+
+  <p>Sources: W. S. Torgerson, “Multidimensional scaling: I. Theory and method”, <i>Psychometrika</i> 17 (1952); J. C. Gower, “Some distance properties of latent root and vector methods used in multivariate analysis”, <i>Biometrika</i> 53 (1966); R. N. Shepard, “The analysis of proximities”, <i>Psychometrika</i> 27 (1962); J. B. Kruskal, “Multidimensional scaling by optimizing goodness of fit to a nonmetric hypothesis”, <i>Psychometrika</i> 29 (1964); J. R. Bray and J. T. Curtis, “An ordination of the upland forest communities of southern Wisconsin”, <i>Ecological Monographs</i> 27 (1957). Dune meadows: R. H. G. Jongman, C. J. F. ter Braak and O. F. R. van Tongeren, <i>Data Analysis in Community and Landscape Ecology</i> (1987), as distributed with the R package vegan. Penguins: K. B. Gorman, T. D. Williams and W. R. Fraser, <i>PLoS ONE</i> 9 (2014), CC0. City distances are great-circle distances on a sphere of radius 6,371 km, from coordinates rounded to 0.01°.</p>
+  <p>Next: in many dimensions, every point is about as far from every other, and distances stop meaning much. <strong>The curse of dimensionality</strong> (coming soon).</p>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="../assets/explainer.js"></script>
+<script src="../assets/penguins.js"></script>
+<script src="../assets/linalg.js"></script>
+<script src="../assets/stage.js"></script>
+<script>
+(function(){
+'use strict';
+const {$, $$, C, MONO, TAU, RM, fit, redraws, markAllOverflow, pressSeg, setH, dot, tag, tagAt} = XP.lib;
+const {Stage3, Timeline, controls, nextFrame, ease} = XP.stage;
+const {fmt} = XP.stage.m;
+const DEG = Math.PI / 180, RE = 6371;
+
+/* ---------- small helpers ---------- */
+const MACROS = {'\\ca': '\\htmlClass{a1}{#1}', '\\cb': '\\htmlClass{a2}{#1}'};
+function tex(el, s){
+  if (!el) return;
+  if (window.katex) { try { katex.render(s, el, {displayMode: true, throwOnError: false, strict: 'ignore', macros: Object.assign({}, MACROS), trust: c => c.command === '\\htmlClass'}); markAllOverflow(); return; } catch (e) {} }
+  el.textContent = s;
+}
+const pct = (x, d) => (100 * x).toFixed(d == null ? 1 : d) + '%';
+const sgn = s => s.replace('-', '−');
+const km = v => sgn(Math.round(v).toLocaleString('en-GB'));
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+function tween(ms, f, done){
+  let stop = false;
+  if (RM) { f(1); if (done) done(); return () => {}; }
+  const t0 = performance.now();
+  const step = () => { if (stop) return; const u = Math.min(1, (performance.now() - t0) / ms); f(u); if (u < 1) nextFrame(step); else if (done) done(); };
+  nextFrame(step);
+  return () => { stop = true; };
+}
+/* run f once per frame until it returns false (or n frames); reduced motion: all at once */
+function loop(n, f, done){
+  let stop = false, k = 0;
+  if (RM) { while (k < n && f(k++) !== false); if (done) done(); return () => {}; }
+  const step = () => { if (stop) return; if (k < n && f(k++) !== false) nextFrame(step); else if (done) done(); };
+  nextFrame(step);
+  return () => { stop = true; };
+}
+function rgb(c){
+  c = c.trim();
+  if (c[0] === '#') { if (c.length === 4) c = '#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3]; return [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); }
+  const m = c.match(/[\d.]+/g); return m ? m.slice(0, 3).map(Number) : [128, 128, 128];
+}
+const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+const css = a => `rgb(${a[0]},${a[1]},${a[2]})`;
+const lerpP = (A, B, u) => A.map((p, i) => [p[0] + (B[i][0] - p[0]) * u, p[1] + (B[i][1] - p[1]) * u]);
+const dist2 = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+function arrowPx(ctx, a, b, color, lw){
+  const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy); if (d < 2) return;
+  const ux = dx / d, uy = dy / d, hh = Math.min(9, d * .45);
+  ctx.save(); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw || 2.2; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0] - ux * hh * .8, b[1] - uy * hh * .8); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(b[0], b[1]); ctx.lineTo(b[0] - ux * hh - uy * hh * .5, b[1] - uy * hh + ux * hh * .5); ctx.lineTo(b[0] - ux * hh + uy * hh * .5, b[1] - uy * hh - ux * hh * .5); ctx.closePath(); ctx.fill(); ctx.restore();
+}
+function ring(ctx, x, y, r, color, lw){ ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lw || 2; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke(); ctx.restore(); }
+
+/* ---------- PCoA: square, double-centre, eigenvectors ---------- */
+function pcoa(D, k){
+  const n = D.length, D2 = D.map(r => r.map(v => v * v));
+  const rm = D2.map(r => r.reduce((a, v) => a + v, 0) / n), gm = rm.reduce((a, v) => a + v, 0) / n;
+  const B = D2.map((r, i) => r.map((v, j) => -.5 * (v - rm[i] - rm[j] + gm)));
+  const E = XP.linalg.eigSym(B), K = k || 2;
+  /* sign convention: the largest entry of each eigenvector is positive */
+  for (let c = 0; c < K; c++) {
+    let m = 0; E.vectors.forEach(r => { if (Math.abs(r[c]) > Math.abs(m)) m = r[c]; });
+    if (m < 0) E.vectors.forEach(r => r[c] = -r[c]);
+  }
+  const pos = E.values.reduce((a, v) => a + Math.max(0, v), 0);
+  const X = E.vectors.map(r => Array.from({length: K}, (_, c) => r[c] * Math.sqrt(Math.max(0, E.values[c]))));
+  return {D2, rm, gm, B, values: E.values, vectors: E.vectors, X, pos, share: E.values.map(v => v / pos)};
+}
+/* metric stress of a layout against a table */
+function stress(P, D){
+  let a = 0, b = 0;
+  for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { const e = dist2(P[i], P[j]); a += (e - D[i][j]) ** 2; b += D[i][j] ** 2; }
+  return Math.sqrt(a / b);
+}
+/* Procrustes: the turn (and flip) and optional scale that best carry X onto Y */
+function procrustes(X, Y, scale){
+  const n = X.length, mx = [0, 0], my = [0, 0];
+  X.forEach(p => { mx[0] += p[0] / n; mx[1] += p[1] / n; }); Y.forEach(p => { my[0] += p[0] / n; my[1] += p[1] / n; });
+  let A = 0, B = 0, A2 = 0, B2 = 0, xx = 0, yy = 0;
+  X.forEach((p, i) => {
+    const x0 = p[0] - mx[0], x1 = p[1] - mx[1], y0 = Y[i][0] - my[0], y1 = Y[i][1] - my[1];
+    A += x0 * y0 + x1 * y1; B += x0 * y1 - x1 * y0; A2 += x0 * y0 - x1 * y1; B2 += x0 * y1 + x1 * y0; xx += x0 * x0 + x1 * x1; yy += y0 * y0 + y1 * y1;
+  });
+  const v1 = Math.hypot(A, B), v2 = Math.hypot(A2, B2), flip = v2 > v1 + 1e-9 * (v1 + 1);
+  const angle = flip ? Math.atan2(B2, A2) : Math.atan2(B, A), v = Math.max(v1, v2);
+  const s = scale ? v / xx : 1;
+  const r2 = v * v / (xx * yy);
+  /* apply with progress: u in [0, 1] plays the flip (first half, if any) then the turn */
+  function at(p, u){
+    u = u == null ? 1 : u;
+    const uf = flip ? Math.min(1, u * 2) : 1, ut = flip ? Math.max(0, u * 2 - 1) : u;
+    let x0 = p[0] - mx[0], x1 = (p[1] - mx[1]) * (flip ? 1 - 2 * ease(uf) : 1);
+    const a = angle * ease(ut), c = Math.cos(a), sn = Math.sin(a), sc = 1 + (s - 1) * ease(u);
+    return [sc * (c * x0 - sn * x1) + mx[0] + (my[0] - mx[0]) * ease(u), sc * (sn * x0 + c * x1) + mx[1] + (my[1] - mx[1]) * ease(u)];
+  }
+  return {flip, angle, s, r2, at, map: P => P.map(p => at(p, 1))};
+}
+/* one damped Guttman (SMACOF) step towards the target distances T (a function of the pair) */
+function smacofStep(X, T, damp){
+  const n = X.length, Y = X.map(() => [0, 0]);
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    if (i === j) continue;
+    const e = dist2(X[i], X[j]), b = e > 1e-9 ? T(i, j) / e : 0;
+    Y[i][0] += b * (X[i][0] - X[j][0]) / n; Y[i][1] += b * (X[i][1] - X[j][1]) / n;
+  }
+  return X.map((p, i) => [p[0] + (Y[i][0] - p[0]) * damp, p[1] + (Y[i][1] - p[1]) * damp]);
+}
+
+/* ---------- cities ---------- */
+const CITIES = {
+  eu: {phi0: 50, lam0: 12, az: true, ext: [2350, 1650], realNote: 'on a map that keeps the true distance from its centre (azimuthal equidistant)', grat: {lat: [35, 40, 45, 50, 55, 60, 65], lon: [-10, 0, 10, 20, 30, 40], la: [33, 66], lo: [-14, 44]}, bar: 500,
+    list: [['Lisbon', 'LIS', 38.72, -9.14], ['Madrid', 'MAD', 40.42, -3.70], ['Dublin', 'DUB', 53.35, -6.26], ['London', 'LON', 51.51, -0.13], ['Paris', 'PAR', 48.86, 2.35],
+      ['Amsterdam', 'AMS', 52.37, 4.90], ['Berlin', 'BER', 52.52, 13.40], ['Rome', 'ROM', 41.90, 12.50], ['Vienna', 'VIE', 48.21, 16.37], ['Warsaw', 'WAW', 52.23, 21.01],
+      ['Oslo', 'OSL', 59.91, 10.75], ['Stockholm', 'STO', 59.33, 18.07], ['Athens', 'ATH', 37.98, 23.73], ['Istanbul', 'IST', 41.01, 28.98], ['Moscow', 'MOW', 55.76, 37.62]]},
+  wo: {phi0: 0, lam0: 15, ext: [16500, 10500], realNote: 'on an ordinary world map, which stretches the far north and south', grat: {lat: [-60, -30, 0, 30, 60], lon: [-150, -120, -90, -60, -30, 0, 30, 60, 90, 120, 150], la: [-70, 75], lo: [-170, 170]}, bar: 5000,
+    list: [['New York', 'NYC', 40.71, -74.01], ['Los Angeles', 'LAX', 34.05, -118.24], ['Mexico City', 'MEX', 19.43, -99.13], ['São Paulo', 'SAO', -23.55, -46.63], ['Buenos Aires', 'BUE', -34.60, -58.38],
+      ['London', 'LON', 51.51, -0.13], ['Lagos', 'LOS', 6.52, 3.38], ['Cairo', 'CAI', 30.04, 31.24], ['Johannesburg', 'JNB', -26.20, 28.05], ['Moscow', 'MOW', 55.76, 37.62],
+      ['Mumbai', 'BOM', 19.08, 72.88], ['Beijing', 'BJS', 39.90, 116.41], ['Tokyo', 'TYO', 35.68, 139.69], ['Singapore', 'SIN', 1.35, 103.82], ['Sydney', 'SYD', -33.87, 151.21]]}
+};
+const unit3 = (la, lo) => [Math.cos(la * DEG) * Math.cos(lo * DEG), Math.cos(la * DEG) * Math.sin(lo * DEG), Math.sin(la * DEG)];
+Object.values(CITIES).forEach(S => {
+  const L = S.list, n = L.length;
+  S.n = n; S.names = L.map(c => c[0]); S.codes = L.map(c => c[1]);
+  S.D = L.map(a => L.map(b => { const u = unit3(a[2], a[3]), v = unit3(b[2], b[3]); return RE * Math.acos(clamp(u[0] * v[0] + u[1] * v[1] + u[2] * v[2], -1, 1)); }));
+  /* the real map: Europe azimuthal equidistant (true distances from its centre), the world equirectangular; centred on the cities */
+  S.proj = S.az ? (la, lo) => {
+    const f = la * DEG, l = (lo - S.lam0) * DEG, f0 = S.phi0 * DEG, cc = clamp(Math.sin(f0) * Math.sin(f) + Math.cos(f0) * Math.cos(f) * Math.cos(l), -1, 1), c = Math.acos(cc), k = c < 1e-9 ? 1 : c / Math.sin(c);
+    return [RE * k * Math.cos(f) * Math.sin(l), RE * k * (Math.cos(f0) * Math.sin(f) - Math.sin(f0) * Math.cos(f) * Math.cos(l))];
+  } : (la, lo) => [RE * (lo - S.lam0) * DEG * Math.cos(S.phi0 * DEG), RE * (la - S.phi0) * DEG];
+  const raw = L.map(c => S.proj(c[2], c[3])), m = [0, 1].map(k => raw.reduce((a, p) => a + p[k], 0) / n);
+  S.m = m; S.real = raw.map(p => [p[0] - m[0], p[1] - m[1]]);
+  S.P = pcoa(S.D);
+  S.toReal = procrustes(S.P.X, S.real, false);
+  S.solved = S.toReal.map(S.P.X);
+});
+const EU = CITIES.eu;
+
+/* a map canvas in km */
+function mapGeom(cv, S, hts){
+  setH(cv, hts[0], hts[1]);
+  const {ctx, w, h} = fit(cv), s = Math.min((w - 20) / (2 * S.ext[0]), (h - 20) / (2 * S.ext[1]));
+  return {ctx, w, h, s, short: w < 560, px: p => [w / 2 + p[0] * s, h / 2 - p[1] * s], km: (x, y) => [(x - w / 2) / s, (h / 2 - y) / s]};
+}
+function graticule(G, S, alpha){
+  if (alpha <= 0) return;
+  const {ctx} = G, g = S.grat, P = (la, lo) => { const q = S.proj(la, lo); return G.px([q[0] - S.m[0], q[1] - S.m[1]]); };
+  ctx.save(); ctx.globalAlpha = alpha; ctx.strokeStyle = C('--line'); ctx.lineWidth = 1; ctx.setLineDash([3, 4]);
+  const poly = f => { ctx.beginPath(); for (let t = 0; t <= 60; t++) { const q = f(t / 60); if (t) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); } ctx.stroke(); };
+  g.lat.forEach(la => poly(t => P(la, g.lo[0] + (g.lo[1] - g.lo[0]) * t)));
+  g.lon.forEach(lo => poly(t => P(g.la[0] + (g.la[1] - g.la[0]) * t, lo)));
+  ctx.setLineDash([]); ctx.fillStyle = C('--ink-3'); ctx.font = '10px ' + MONO; ctx.textBaseline = 'bottom'; ctx.textAlign = 'left';
+  g.lat.forEach(la => { const a = P(la, g.lo[0]); if (a[0] > -40) ctx.fillText(`${Math.abs(la)}°${la > 0 ? 'N' : la < 0 ? 'S' : ''}`, Math.max(2, a[0] + 2), a[1] - 1); });
+  ctx.restore();
+}
+function springs(G, P, D, o){
+  o = o || {};
+  const {ctx} = G, n = P.length, pk = C('--axis-1'), gr = C('--axis-2'), q = P.map(G.px);
+  ctx.save(); ctx.lineCap = 'round';
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    if (o.only != null && i !== o.only && j !== o.only) continue;
+    const e = dist2(P[i], P[j]), r = (e - D[i][j]) / D[i][j], a = Math.min(1, Math.abs(r) / (o.full || .25));
+    if (a < .04) continue;
+    ctx.globalAlpha = (o.alpha == null ? 1 : o.alpha) * (.15 + .8 * a); ctx.strokeStyle = r > 0 ? pk : gr; ctx.lineWidth = 1 + 1.6 * a;
+    ctx.beginPath(); ctx.moveTo(q[i][0], q[i][1]); ctx.lineTo(q[j][0], q[j][1]); ctx.stroke();
+  }
+  ctx.restore();
+}
+function cities(G, P, S, o){
+  o = o || {};
+  const {ctx} = G, lab = G.short ? S.codes : S.names, q = P.map(G.px);
+  q.forEach((p, i) => { ctx.fillStyle = C(o.hl === i ? '--ink' : '--accent'); dot(ctx, p[0], p[1], o.hl === i ? 6 : 5); });
+  if (o.labels === false) return;
+  labels(ctx, q, lab, i => C(o.hl === i ? '--ink' : '--ink-2'), G.w, G.h);
+}
+/* labels beside dots, tried in four places so they don't sit on each other */
+function labels(ctx, q, lab, col, W, H){
+  ctx.font = '600 11px ' + MONO;
+  const boxes = q.map(p => [p[0] - 5, p[1] - 5, 10, 10]), hit = (b, k) => boxes.some((c, j) => j !== k && b[0] < c[0] + c[2] && c[0] < b[0] + b[2] && b[1] < c[1] + c[3] && c[1] < b[1] + b[3]);
+  q.forEach((p, i) => {
+    const tw = ctx.measureText(lab[i]).width + 6;
+    const cands = [[p[0] + 5, p[1] - 18], [p[0] + 5, p[1] + 4], [p[0] - 5 - tw, p[1] - 18], [p[0] - 5 - tw, p[1] + 4], [p[0] - tw / 2, p[1] - 22], [p[0] - tw / 2, p[1] + 8]]
+      .map(([x, y]) => [clamp(x, 2, W - tw - 2), clamp(y, 2, H - 16), tw, 15]);
+    const b = cands.find(c => !hit(c, -1)) || cands[0];
+    boxes.push(b);
+    tag(ctx, lab[i], b[0] + 2, b[1] + 1, col(i));
+  });
+}
+function scaleBar(G, kmv){
+  const {ctx, h} = G, L = kmv * G.s, x = 12, y = h - 12;
+  ctx.save(); ctx.strokeStyle = C('--ink-3'); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y - 4); ctx.lineTo(x, y); ctx.lineTo(x + L, y); ctx.lineTo(x + L, y - 4); ctx.stroke();
+  ctx.fillStyle = C('--ink-3'); ctx.font = '11px ' + MONO; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText(`${kmv.toLocaleString('en-GB')} km`, x + L + 6, y + 2); ctx.restore();
+}
+function nearest(P, G, x, y, rad){
+  let best = -1, bd = rad || 22;
+  P.forEach((p, i) => { const q = G.px(p), d = Math.hypot(q[0] - x, q[1] - y); if (d < bd) { bd = d; best = i; } });
+  return best;
+}
+const local = (cv, e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+/* eigenvalue bars: positive --axis-1, negative --zero */
+function eigBars(cv, vals, o){
+  o = o || {};
+  setH(cv, o.h || 170, o.h || 160);
+  const {ctx, w, h} = fit(cv), X0 = 6, X1 = w - 6, Y1 = 16, Y0 = h - 18, n = vals.length;
+  const hi = Math.max(0, ...vals), lo = Math.min(0, ...vals), ys = v => Y1 + (hi - v) / (hi - lo || 1) * (Y0 - Y1), bw = (X1 - X0) / n, pos = vals.reduce((a, v) => a + Math.max(0, v), 0);
+  const z = Math.round(ys(0)) + .5;
+  vals.forEach((v, i) => {
+    const y = ys(v), x = X0 + i * bw + bw * .15;
+    ctx.fillStyle = C(v >= 0 ? '--axis-1' : '--zero'); ctx.globalAlpha = i < (o.keep || 2) || v < 0 ? 1 : .5;
+    ctx.fillRect(x, Math.min(y, z), bw * .7, Math.max(1, Math.abs(y - z)));
+    ctx.globalAlpha = 1;
+    const sh = v / pos;
+    if (Math.abs(sh) >= (o.min || .04) && (i < 4 || v < 0) && (v < 0 ? i === n - 1 || Math.abs(sh) >= .1 : true)) {
+      ctx.font = '600 10px ' + MONO; ctx.fillStyle = C('--ink'); ctx.textAlign = 'center'; ctx.textBaseline = v >= 0 ? 'bottom' : 'top';
+      ctx.fillText(sgn(pct(sh, 0)), x + bw * .35, v >= 0 ? y - 2 : y + 2);
+    }
+  });
+  ctx.strokeStyle = C('--ink-3'); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X0, z); ctx.lineTo(X1, z); ctx.stroke();
+}
+
+/* ---------- hero: draw the map ---------- */
+const RINGORDER = [7, 2, 12, 0, 9, 4, 14, 1, 10, 5, 13, 3, 11, 6, 8];
+function ringLayout(S, seed){
+  const r = S.ext[1] * .78, a0 = (seed || 0) * 1.3, P = new Array(S.n);
+  RINGORDER.forEach((c, k) => { const a = a0 + k / S.n * TAU; P[c] = [r * Math.cos(a) * S.ext[0] / S.ext[1] * .8, r * Math.sin(a)]; });
+  return P;
+}
+let mpTake = null;
+(function(){
+  const cv = $('#heroCv'), hint = $('#heroHint');
+  let P = ringLayout(EU), mine = null, act = -1, drag = false, phase = 'mine', stop = null, grat = 0, G = null;
+  function draw(){
+    G = mapGeom(cv, EU, [440, 380]);
+    graticule(G, EU, grat);
+    if (mine && phase === 'pcoa') mine.forEach(p => { const q = G.px(p); ring(G.ctx, q[0], q[1], 6, C('--gold'), 2); });
+    if (act >= 0) springs(G, P, EU.D, {only: act, full: .3});
+    cities(G, P, EU, {hl: act});
+    scaleBar(G, 500);
+    const s = stress(P, EU.D);
+    $('#heroBar').style.width = pct(Math.min(1, s / .8), 2);
+    $('#heroVal').innerHTML = `<b>${pct(s)}</b>`;
+    if (mine) { const g = $('#heroG'); g.hidden = false; g.style.left = pct(Math.min(1, stress(mine, EU.D) / .8), 2); }
+  }
+  function pick(e){ const [x, y] = local(cv, e); return nearest(P, G, x, y, 26); }
+  cv.addEventListener('pointerdown', e => {
+    const i = pick(e); if (i < 0) return;
+    if (stop) { stop(); stop = null; }
+    act = i; drag = true; cv.classList.add('grabbing'); try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+    if (phase === 'pcoa') { phase = 'mine'; grat = 0; $('#heroMine').hidden = true; }
+    draw();
+  });
+  cv.addEventListener('pointermove', e => {
+    const [x, y] = local(cv, e);
+    if (drag) { const k = G.km(clamp(x, 4, G.w - 4), clamp(y, 4, G.h - 4)); P[act] = k; draw(); return; }
+    const i = pick(e); if (i !== act) { act = i; draw(); }
+  });
+  const end = () => { drag = false; cv.classList.remove('grabbing'); };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  cv.addEventListener('pointerleave', () => { if (!drag && act >= 0) { act = -1; draw(); } });
+  $('#heroGo').addEventListener('click', () => {
+    if (stop) stop();
+    if (phase === 'mine') { mine = P.map(p => p.slice()); XP.cityMine = mine; if (mpTake) mpTake(mine); }
+    phase = 'pcoa'; act = -1;
+    const from = P.map(p => p.slice()), sm = stress(mine, EU.D), sp = stress(EU.solved, EU.D);
+    stop = tween(1600, u => { P = lerpP(from, EU.solved, ease(u)); grat = Math.max(0, (u - .6) / .4); draw(); }, () => { stop = null; P = EU.solved.map(p => p.slice()); grat = 1; draw(); });
+    $('#heroMine').hidden = false;
+    hint.innerHTML = `PCoA’s map has a stress of <b class="a1">${pct(sp)}</b>; yours (<span class="gd">gold rings</span>) has <b class="gd">${pct(sm)}</b>. PCoA saw only the table, yet out came Europe, turned here so north is up. Drag a city to try again.`;
+  });
+  $('#heroMine').addEventListener('click', () => {
+    if (!mine) return; if (stop) stop();
+    const from = P.map(p => p.slice());
+    phase = 'mine'; $('#heroMine').hidden = true;
+    stop = tween(1200, u => { P = lerpP(from, mine, ease(u)); grat = 1 - u; draw(); }, () => { stop = null; P = mine.map(p => p.slice()); grat = 0; draw(); });
+  });
+  /* the distance table */
+  const T = $('#heroTable');
+  T.innerHTML = '<tr><th></th>' + EU.codes.map(c => `<th>${c}</th>`).join('') + '</tr>' +
+    EU.names.map((nm, i) => `<tr><th title="${nm}">${EU.codes[i]}</th>` + EU.D[i].map((d, j) => `<td>${i === j ? '·' : Math.round(d).toLocaleString('en-GB')}</td>`).join('') + '</tr>').join('');
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- 1. ★ map from distances ---------- */
+(function(){
+  const cv = $('#mpCv');
+  let S = EU, P = ringLayout(EU, 1), ghost = null, act = -1, drag = false, stop = null, aligned = 0, touched = false, G = null, note = '';
+  function draw(){
+    G = mapGeom(cv, S, [470, 400]);
+    graticule(G, S, aligned);
+    if (aligned > 0) { G.ctx.save(); G.ctx.globalAlpha = aligned; S.real.forEach(p => { const q = G.px(p); ring(G.ctx, q[0], q[1], 7, C('--ink-3'), 1.5); }); G.ctx.restore(); }
+    if (ghost) ghost.forEach(p => { const q = G.px(p); ring(G.ctx, q[0], q[1], 6, C('--gold'), 2); });
+    springs(G, P, S.D, {full: .25});
+    if (act >= 0) springs(G, P, S.D, {only: act, full: .1});
+    cities(G, P, S, {hl: act});
+    scaleBar(G, S.bar);
+    const s = stress(P, S.D);
+    $('#mpBar').style.width = pct(Math.min(1, s / .8), 2);
+    $('#mpVal').innerHTML = `<b>${pct(s)}</b>`;
+    const g = $('#mpG'); g.hidden = !ghost; if (ghost) g.style.left = pct(Math.min(1, stress(ghost, S.D) / .8), 2);
+    read(s);
+  }
+  function read(s){
+    let w = null;
+    for (let i = 0; i < S.n; i++) for (let j = i + 1; j < S.n; j++) { const e = dist2(P[i], P[j]), r = Math.abs(e - S.D[i][j]); if (!w || r > w.r) w = {i, j, e, r}; }
+    let t = '';
+    if (act >= 0) {
+      const errs = S.D[act].map((d, j) => j === act ? 0 : Math.abs(dist2(P[act], P[j]) - d) / d), ok = errs.filter((r, j) => j !== act && r < .1).length;
+      t = `<b>${S.names[act]}</b>: ${ok} of its 14 distances are within 10% · `;
+    }
+    t += `worst spring: ${S.names[w.i]}–${S.names[w.j]}, ${km(w.e)} km on the map against ${km(S.D[w.i][w.j])} km in the table`;
+    $('#mpRead').innerHTML = (note ? note + '<br>' : '') + t;
+  }
+  function cancel(){ if (stop) { stop(); stop = null; } }
+  function pick(e){ const [x, y] = local(cv, e); return nearest(P, G, x, y, 26); }
+  cv.addEventListener('pointerdown', e => {
+    const i = pick(e); if (i < 0) return;
+    cancel(); touched = true; act = i; drag = true; aligned = 0; note = '';
+    cv.classList.add('grabbing'); try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+    draw();
+  });
+  cv.addEventListener('pointermove', e => {
+    const [x, y] = local(cv, e);
+    if (drag) { P[act] = G.km(clamp(x, 4, G.w - 4), clamp(y, 4, G.h - 4)); draw(); return; }
+    const i = pick(e); if (i !== act) { act = i; draw(); }
+  });
+  const end = () => { drag = false; cv.classList.remove('grabbing'); };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  cv.addEventListener('pointerleave', () => { if (!drag && act >= 0) { act = -1; draw(); } });
+  function glideTo(Q, ms, done){
+    cancel();
+    const from = P.map(p => p.slice());
+    stop = tween(ms || 1400, u => { P = lerpP(from, Q, ease(u)); draw(); }, () => { stop = null; P = Q.map(p => p.slice()); draw(); if (done) done(); });
+  }
+  $('#mpPull').addEventListener('click', () => {
+    cancel(); touched = true; aligned = 0; act = -1;
+    const s0 = stress(P, S.D);
+    let last = s0;
+    note = 'the springs are pulling…';
+    stop = loop(160, k => {
+      P = smacofStep(P, (i, j) => S.D[i][j], .25);
+      const s = stress(P, S.D); const go = Math.abs(last - s) > 1e-6 || k < 10; last = s; draw(); return go;
+    }, () => { stop = null; note = `the springs settled: stress ${pct(s0)} → <b>${pct(stress(P, S.D))}</b>` + (stress(P, S.D) > stress(S.P.X, S.D) + .01 ? ' · stuck: some cities are folded onto the wrong side; PCoA does better' : ''); draw(); });
+  });
+  $('#mpSolve').addEventListener('click', () => {
+    touched = true; aligned = 0; act = -1;
+    if (!ghost) ghost = P.map(p => p.slice());
+    note = '';
+    glideTo(S.P.X, 1600, () => {
+      const t = S.toReal, turn = Math.round(((t.angle / DEG) % 360 + 540) % 360 - 180);
+      note = `PCoA’s map: stress <b class="a1">${pct(stress(P, S.D))}</b> · it is ${t.flip ? 'mirrored and ' : ''}turned ${Math.abs(turn)}° from the real map. Distances can’t know north; press <em>align</em>`;
+      draw();
+    });
+  });
+  $('#mpAlign').addEventListener('click', () => {
+    cancel(); act = -1;
+    const t = procrustes(P, S.real, false), from = P.map(p => p.slice()), turn = Math.round(((t.angle / DEG) % 360 + 540) % 360 - 180);
+    note = (t.flip ? 'flip, then ' : '') + `turn ${Math.abs(turn)}° ${turn >= 0 ? 'anticlockwise' : 'clockwise'}`;
+    stop = tween(t.flip ? 2400 : 1500, u => { P = from.map(p => t.at(p, u)); aligned = Math.max(0, (u - .7) / .3); draw(); }, () => {
+      stop = null; P = t.map(from); aligned = 1;
+      note = `aligned: ${t.flip ? 'flipped and ' : ''}turned ${Math.abs(turn)}° · the rings are the real positions, ${S.realNote}`;
+      draw();
+    });
+  });
+  $('#mpScramble').addEventListener('click', () => {
+    touched = true; aligned = 0; act = -1; note = ''; ghost = null;
+    const Q = P.map(() => [(Math.random() * 2 - 1) * S.ext[0] * .8, (Math.random() * 2 - 1) * S.ext[1] * .8]);
+    glideTo(Q, 900);
+  });
+  $$('[data-mp]').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.mp; if (CITIES[k] === S) return;
+    cancel(); pressSeg('[data-mp]', 'mp', k);
+    S = CITIES[k]; ghost = null; aligned = 0; act = -1; note = k === 'wo' ? 'the world: try to make the springs calm, then solve' : '';
+    P = ringLayout(S, 1); draw();
+  }));
+  mpTake = L => { if (!touched && S === EU) { P = L.map(p => p.slice()); draw(); } };
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- 2. inside PCoA ---------- */
+(function(){
+  const S = EU, n = S.n, Pc = S.P, D = S.D;
+  const Ms = [D, Pc.D2, Pc.D2.map((r, i) => r.map(v => v - Pc.rm[i])), Pc.D2.map((r, i) => r.map((v, j) => v - Pc.rm[i] - Pc.rm[j] + Pc.gm)), Pc.B];
+  const N = Ms.map(M => { const m = Math.max(...M.map(r => Math.max(...r.map(Math.abs)))); return M.map(r => r.map(v => v / m)); });
+  const X = Pc.X, xm = Math.max(...X.map(p => Math.max(Math.abs(p[0]), Math.abs(p[1]))));
+  const cv = $('#inCv'), mv = $('#inMap');
+  let hov = null, geo = null;
+  const STEPS = ['the distances (km)', 'square', 'centre the rows', 'centre the columns', 'times −½: B', 'eigenvectors'];
+  function cellColour(k, v){
+    if (k <= 1) return mix(rgb(C('--surface')), rgb(C('--accent')), clamp(v, 0, 1));
+    return mix(rgb(C('--surface')), rgb(C(v >= 0 ? '--axis-1' : '--axis-2')), clamp(Math.abs(v), 0, 1));
+  }
+  function draw(tl){
+    const T = tl.T(), k = Math.min(4, Math.floor(T)), u = ease(clamp(T - k, 0, 1)), k2 = Math.min(5, k + 1), cu = clamp(T - 4, 0, 1);
+    /* the table */
+    const w0 = cv.getBoundingClientRect().width, Lw = 34, Lh = 18, cell = Math.max(8, Math.floor((w0 - Lw - 6) / (n + 2.6)));
+    cv.style.height = (Lh + n * cell + 6) + 'px';
+    const {ctx, w} = fit(cv);
+    geo = {Lw, Lh, cell};
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      const a = cellColour(k, N[k][i][j]), b = cellColour(Math.min(4, k2), N[Math.min(4, k2)][i][j]);
+      ctx.fillStyle = css(mix(a, b, k >= 4 ? 0 : u)); ctx.fillRect(Lw + j * cell, Lh + i * cell, cell - 1, cell - 1);
+    }
+    /* the coordinate columns */
+    if (cu > 0) {
+      ctx.save(); ctx.globalAlpha = ease(cu);
+      for (let i = 0; i < n; i++) for (let c = 0; c < 2; c++) {
+        const v = X[i][c] / xm; ctx.fillStyle = css(mix(rgb(C('--surface')), rgb(C(v >= 0 ? '--axis-1' : '--axis-2')), Math.abs(v)));
+        ctx.fillRect(Lw + (n + .6 + c) * cell, Lh + i * cell, cell - 1, cell - 1);
+      }
+      ctx.font = '600 10px ' + MONO; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      ctx.fillStyle = C('--ink'); ctx.fillText('x', Lw + (n + 1.1) * cell, Lh - 3); ctx.fillText('y', Lw + (n + 2.1) * cell, Lh - 3);
+      ctx.restore();
+    }
+    ctx.font = '10px ' + MONO; ctx.fillStyle = C('--ink-3'); ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    S.codes.forEach((c, i) => { ctx.fillStyle = C(hov && (hov[0] === i) ? '--ink' : '--ink-3'); ctx.fillText(c, Lw - 4, Lh + (i + .5) * cell); });
+    if (hov) {
+      ctx.save(); ctx.strokeStyle = C('--ink'); ctx.lineWidth = 2;
+      ctx.strokeRect(Lw + hov[1] * cell - 1, Lh + hov[0] * cell - 1, cell + 1, cell + 1);
+      ctx.globalAlpha = .5; ctx.lineWidth = 1; ctx.strokeRect(Lw - .5, Lh + hov[0] * cell - .5, n * cell, cell); ctx.strokeRect(Lw + hov[1] * cell - .5, Lh - .5, cell, n * cell);
+      ctx.restore();
+      ctx.font = '600 10px ' + MONO; ctx.fillStyle = C('--ink'); ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      ctx.fillText(S.codes[hov[1]], Lw + (hov[1] + .5) * cell, Lh - 3);
+    }
+    /* the map */
+    const G = mapGeom(mv, S, [300, 260]);
+    G.ctx.save(); G.ctx.strokeStyle = C('--line'); G.ctx.beginPath(); G.ctx.moveTo(0, G.h / 2 + .5); G.ctx.lineTo(G.w, G.h / 2 + .5); G.ctx.moveTo(G.w / 2 + .5, 0); G.ctx.lineTo(G.w / 2 + .5, G.h); G.ctx.stroke(); G.ctx.restore();
+    if (cu > 0) {
+      const Q = X.map(p => [p[0] * ease(cu), p[1] * ease(cu)]), O = G.px([0, 0]);
+      if (hov && cu >= 1) [hov[0], hov[1]].forEach((i, c) => arrowPx(G.ctx, O, G.px(Q[i]), C(c ? '--axis-2' : '--axis-1'), 2.4));
+      G.ctx.save(); G.ctx.globalAlpha = ease(cu); cities({...G, short: true}, Q, S, {hl: hov ? hov[0] : -1, labels: cu > .6}); G.ctx.restore();
+      if (hov && cu >= 1 && hov[1] !== hov[0]) { const q = G.px(Q[hov[1]]); G.ctx.fillStyle = C('--ink'); dot(G.ctx, q[0], q[1], 6); }
+    } else { G.ctx.fillStyle = C('--ink-3'); G.ctx.font = '12px ' + MONO; G.ctx.textAlign = 'center'; G.ctx.textBaseline = 'middle'; G.ctx.fillText('the map appears in the last step', G.w / 2, G.h / 2 - 16); }
+    read(T);
+  }
+  function read(T){
+    const k = Math.round(T), st = `<b>${STEPS[clamp(k, 0, 5)]}</b>`;
+    if (!hov) { $('#inRead').innerHTML = `${st} · ` + (k < 5 ? 'hover over a cell to read it' : `λ<sub>1</sub> = <b class="a1">${(Pc.values[0] / 1e6).toFixed(1)}</b>, λ<sub>2</sub> = <b class="a1">${(Pc.values[1] / 1e6).toFixed(1)}</b> million km² · λ<sub>3</sub> = ${(Pc.values[2] / 1e6).toFixed(2)} · smallest ${sgn((Pc.values[n - 1] / 1e6).toFixed(2))} · the columns x and y are the eigenvectors stretched by √λ`); return; }
+    const [i, j] = hov, a = S.names[i], b = S.names[j], d = D[i][j];
+    let t;
+    if (k <= 0) t = `${a}–${b}: <b>${km(d)} km</b>`;
+    else if (k === 1) t = `${a}–${b}: ${km(d)}² = <b>${km(d * d)}</b> km²`;
+    else if (k === 2) t = `${km(d * d)} minus ${a}’s row average ${km(Pc.rm[i])} = <b>${km(Ms[2][i][j])}</b>`;
+    else if (k === 3) t = `…minus ${b}’s column average ${km(Pc.rm[j])}, plus the overall average ${km(Pc.gm)} = <b>${km(Ms[3][i][j])}</b>`;
+    else {
+      t = `B = −½ × ${km(Ms[3][i][j])} = <b>${km(Pc.B[i][j])}</b> km²: the dot product of the arrows from the centre to ${a} and ${b}` + (i === j ? ` (with itself: its squared distance from the centre)` : Pc.B[i][j] >= 0 ? ' (positive: same side of the centre)' : ' (negative: opposite sides)');
+      if (k >= 5) t += ` · check: ${km(X[i][0])} × ${km(X[j][0])} + ${km(X[i][1])} × ${km(X[j][1])} = <b>${km(X[i][0] * X[j][0] + X[i][1] * X[j][1])}</b>`;
+    }
+    $('#inRead').innerHTML = `${st} · ${t}`;
+  }
+  const tl = Timeline(draw, 1300);
+  tl.setPath(STEPS.slice(1).map(l => ({M: [[1]], label: l})), 0);
+  controls($('#inCtl'), tl);
+  function hit(e){
+    if (!geo) return null; const [x, y] = local(cv, e), j = Math.floor((x - geo.Lw) / geo.cell), i = Math.floor((y - geo.Lh) / geo.cell);
+    return i >= 0 && i < n && j >= 0 && j < n ? [i, j] : null;
+  }
+  cv.addEventListener('pointermove', e => { const h = hit(e); if (String(h) !== String(hov)) { hov = h; draw(tl); } });
+  cv.addEventListener('pointerdown', e => { hov = hit(e); draw(tl); });
+  cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { hov = null; draw(tl); } });
+  const eig = () => eigBars($('#inEig'), Pc.values, {h: 130});
+  eig(); redraws.push(() => { draw(tl); eig(); });
+})();
+
+/* ---------- 3. same as PCA ---------- */
+(function(){
+  const rows = XP.data.PENGUINS.filter(p => p.bill != null && p.depth != null && p.flipper != null && p.mass != null);
+  const raw = rows.map(p => [p.bill, p.depth, p.flipper, p.mass]), n = raw.length, d = 4;
+  const mean = [0, 1, 2, 3].map(j => raw.reduce((a, r) => a + r[j], 0) / n), sd = [0, 1, 2, 3].map(j => Math.sqrt(raw.reduce((a, r) => a + (r[j] - mean[j]) ** 2, 0) / n));
+  const Z = raw.map(r => r.map((v, j) => (v - mean[j]) / sd[j])), col = rows.map(p => ({Adelie: '--cat-1', Chinstrap: '--cat-2', Gentoo: '--cat-3'})[p.species]);
+  /* PCA */
+  const Sg = [0, 1, 2, 3].map(i => [0, 1, 2, 3].map(j => Z.reduce((a, r) => a + r[i] * r[j], 0) / n)), E = XP.linalg.eigSym(Sg);
+  const pca = Z.map(r => [0, 1].map(c => r.reduce((a, v, j) => a + v * E.vectors[j][c], 0)));
+  const share = E.values.map(v => v / E.values.reduce((a, b) => a + b, 0));
+  const L = {pca}, info = {};
+  function build(kind){
+    if (L[kind]) return;
+    const f = kind === 'eu' ? (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2], a[3] - b[3]) : (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) + Math.abs(a[3] - b[3]);
+    const D = Z.map(a => Z.map(b => f(a, b))), P = pcoa(D);
+    let X = P.X.map(p => p.slice());
+    if (kind === 'eu') {
+      /* match each axis's sign to PCA's (the sign is arbitrary in both) */
+      [0, 1].forEach(c => { const s = X.reduce((a, p, i) => a + p[c] * pca[i][c], 0); if (s < 0) X.forEach(p => p[c] = -p[c]); });
+    } else {
+      const t = procrustes(X, pca, true); X = t.map(X);
+    }
+    const neg = P.values.filter(v => v < -1e-9 * P.pos);
+    info[kind] = {share: P.share, neg: neg.length, negShare: neg.reduce((a, v) => a + v, 0) / P.pos};
+    L[kind] = X;
+  }
+  const cv = $('#pgCv'), ext = Math.max(...pca.map(p => Math.max(Math.abs(p[0]), Math.abs(p[1])))) * 1.08;
+  let cur = 'pca', P = pca, stop = null;
+  function draw(){
+    setH(cv, 400, 340);
+    const {ctx, w, h} = fit(cv), s = Math.min(w, h * 1.4) / (2 * ext), cx = w / 2, cy = h / 2, sc = Math.min(s, (h - 20) / (2 * ext * .75));
+    ctx.save(); ctx.strokeStyle = C('--line'); ctx.beginPath(); ctx.moveTo(8, cy + .5); ctx.lineTo(w - 8, cy + .5); ctx.moveTo(cx + .5, 8); ctx.lineTo(cx + .5, h - 8); ctx.stroke(); ctx.restore();
+    ctx.save(); ctx.globalAlpha = .75; P.forEach((p, i) => { ctx.fillStyle = C(col[i]); dot(ctx, cx + p[0] * sc, cy - p[1] * sc, 2.8); }); ctx.restore();
+    const lab = cur === 'pca' ? ['PC1', 'PC2'] : ['axis 1', 'axis 2'];
+    ctx.font = '600 11px ' + MONO; ctx.fillStyle = C('--axis-1'); ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.fillText(lab[0] + ' →', w - 10, cy - 4);
+    ctx.fillStyle = C('--axis-2'); ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText('↑ ' + lab[1], cx + 6, 8);
+  }
+  function read(){
+    let t;
+    if (cur === 'pca') t = `PCA of the 4 standardised measurements: PC1 <b class="a1">${pct(share[0])}</b>, PC2 <b class="a2">${pct(share[1])}</b> of the spread`;
+    else {
+      const I = info[cur], mv = Math.max(...L[cur].map((p, i) => dist2(p, pca[i]))), av = L[cur].reduce((a, p, i) => a + dist2(p, pca[i]), 0) / n;
+      t = cur === 'eu'
+        ? `PCoA of the ${(n * (n - 1) / 2).toLocaleString('en-GB')} straight-line distances: axis 1 <b class="a1">${pct(I.share[0])}</b>, axis 2 <b class="a2">${pct(I.share[1])}</b> · largest move from the PCA picture: <b>${mv < 1e-6 ? 'less than a millionth of a' : fmt(mv, 3)}</b> standard deviation${mv < 1e-6 ? ', rounding error' : 's'} · no negative eigenvalues`
+        : `PCoA of city-block distances (turned and scaled to match PCA as closely as possible): axis 1 <b class="a1">${pct(I.share[0])}</b>, axis 2 <b class="a2">${pct(I.share[1])}</b> · average move from the PCA picture <b>${av.toFixed(2)}</b> SD · ${I.neg} negative eigenvalues, together <b class="zr">${sgn(pct(I.negShare))}</b>`;
+    }
+    $('#pgRead').innerHTML = t;
+  }
+  $$('[data-pg]').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.pg; if (k === cur) return;
+    pressSeg('[data-pg]', 'pg', k);
+    if (stop) stop();
+    if (!L[k]) $('#pgRead').textContent = 'computing the distances and their eigenvectors…';
+    setTimeout(() => {
+      build(k);
+      const from = P.map(p => p.slice()); cur = k; read();
+      stop = tween(1300, u => { P = lerpP(from, L[k], ease(u)); draw(); }, () => { stop = null; P = L[k]; draw(); });
+    }, 30);
+  }));
+  draw(); read(); redraws.push(draw);
+})();
+
+/* ---------- 4. dune meadows ---------- */
+(function(){
+  const RAW = '100000000004000070420000000000|300203400004000050470000505000|040702000004000060560000202020|080202302004000050450050201020|200042200004000025260500322020|200030000000000065340600355060|200020200000000265450300322020|040500000040004040442020302020|030300000006004420450220203020|400042400000000063440000306120|000000000000020073400020503240|040800000000000400040240203040|050500010000000300292020202000|040000000240000000002000206004|040000000250003000002000201040|070400000080003000022000000043|202040000000020002100000200000|000002000000000023300003502160|003040000000250000000033602030|050000000040004000004005200043';
+  const SPP = ['Achillea millefolium', 'Agrostis stolonifera', 'Aira praecox', 'Alopecurus geniculatus', 'Anthoxanthum odoratum', 'Bellis perennis', 'Bromus hordeaceus', 'Chenopodium album', 'Cirsium arvense', 'Comarum palustre',
+    'Eleocharis palustris', 'Elymus repens', 'Empetrum nigrum', 'Hypochaeris radicata', 'Juncus articulatus', 'Juncus bufonius', 'Lolium perenne', 'Plantago lanceolata', 'Poa pratensis', 'Poa trivialis',
+    'Ranunculus flammula', 'Rumex acetosa', 'Sagina procumbens', 'Salix repens', 'Scorzoneroides autumnalis', 'Trifolium pratense', 'Trifolium repens', 'Vicia lathyroides', 'Brachythecium rutabulum', 'Calliergonella cuspidata'];
+  const MOIST = [1, 1, 2, 2, 1, 1, 1, 5, 4, 2, 1, 4, 5, 5, 5, 5, 2, 1, 5, 5];
+  const MAN = 'SF BF SF SF HF HF HF HF HF BF BF SF SF NM NM SF NM NM NM NM'.split(' '), MANN = {SF: 'standard farming', BF: 'biological farming', HF: 'hobby farming', NM: 'nature conservation'};
+  const Y = RAW.split('|').map(r => r.split('').map(Number)), n = Y.length, m = Y[0].length;
+  const cs = Array.from({length: m}, (_, j) => Y.reduce((a, r) => a + r[j], 0)), tot = cs.reduce((a, v) => a + v, 0);
+  const F = {
+    eu: (a, b) => Math.sqrt(a.reduce((s, v, j) => s + (v - b[j]) ** 2, 0)),
+    bc: (a, b) => a.reduce((s, v, j) => s + Math.abs(v - b[j]), 0) / a.reduce((s, v, j) => s + v + b[j], 0),
+    ja: (a, b) => { let both = 0, any = 0; a.forEach((v, j) => { if (v > 0 && b[j] > 0) both++; if (v > 0 || b[j] > 0) any++; }); return 1 - both / any; },
+    chi: (a, b) => { const sa = a.reduce((s, v) => s + v, 0), sb = b.reduce((s, v) => s + v, 0); return Math.sqrt(tot * a.reduce((s, v, j) => s + (v / sa - b[j] / sb) ** 2 / cs[j], 0)); }
+  };
+  const NAME = {eu: 'Euclidean', bc: 'Bray–Curtis', ja: 'Jaccard', chi: 'χ²'};
+  const R = {};
+  Object.keys(F).forEach(k => {
+    const D = Y.map(a => Y.map(b => F[k](a, b))), P = pcoa(D);
+    const rms = Math.sqrt(P.X.reduce((s, p) => s + p[0] * p[0] + p[1] * p[1], 0) / n);
+    R[k] = {D, P, X: P.X.map(p => [p[0] / rms, p[1] / rms])};
+  });
+  /* turn every picture to face the Bray–Curtis one, so switching moves only what changes */
+  Object.keys(R).forEach(k => { if (k !== 'bc') R[k].X = procrustes(R[k].X, R.bc.X, false).map(R[k].X); });
+  const shared = (i, j) => Y[i].filter((v, s) => v > 0 && Y[j][s] > 0).length;
+  const cv = $('#duCv');
+  let cur = 'bc', P = R.bc.X, stop = null, hov = -1, pin = -1, trap = false, geo = null;
+  const ext = Math.max(...Object.values(R).map(r => Math.max(...r.X.map(p => Math.max(Math.abs(p[0]), Math.abs(p[1])))))) * 1.1;
+  const wet = i => (MOIST[i] - 1) / 4;
+  function colour(i){ return css(mix(rgb(C('--cat-1')), rgb(C('--cat-3')), wet(i))); }
+  function draw(){
+    setH(cv, 380, 330);
+    const {ctx, w, h} = fit(cv), s = Math.min(w, h) / (2 * ext), cx = w / 2, cy = h / 2, px = p => [cx + p[0] * s, cy - p[1] * s];
+    geo = {px};
+    ctx.save(); ctx.strokeStyle = C('--line'); ctx.beginPath(); ctx.moveTo(8, cy + .5); ctx.lineTo(w - 8, cy + .5); ctx.moveTo(cx + .5, 8); ctx.lineTo(cx + .5, h - 8); ctx.stroke(); ctx.restore();
+    const pairLine = (i, j, label) => {
+      const a = px(P[i]), b = px(P[j]);
+      ctx.save(); ctx.strokeStyle = C('--ink'); ctx.lineWidth = 1.6; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); ctx.restore();
+      tagAt(ctx, label, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 7, C('--ink'), 2, w - 2);
+    };
+    if (trap) { pairLine(0, 14, `1–15: ${R[cur].D[0][14].toFixed(2)}`); pairLine(3, 4, `4–5: ${R[cur].D[3][4].toFixed(2)}`); }
+    else if (pin >= 0 && hov >= 0 && hov !== pin) pairLine(pin, hov, R[cur].D[pin][hov].toFixed(2));
+    P.forEach((p, i) => { const q = px(p); ctx.fillStyle = colour(i); dot(ctx, q[0], q[1], i === hov ? 9 : 7.5); });
+    if (pin >= 0) { const q = px(P[pin]); ring(ctx, q[0], q[1], 12, C('--ink'), 2); }
+    ctx.font = '600 10px ' + MONO; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    P.forEach((p, i) => { const q = px(p); ctx.fillStyle = C('--surface'); ctx.fillText(String(i + 1), q[0], q[1] + .5); });
+    ctx.font = '600 11px ' + MONO; ctx.fillStyle = C('--axis-1'); ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.fillText(`axis 1 · ${pct(R[cur].P.share[0], 0)} →`, w - 10, cy - 4);
+    ctx.fillStyle = C('--axis-2'); ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(`↑ axis 2 · ${pct(R[cur].P.share[1], 0)}`, cx + 6, 8);
+  }
+  function eig(){
+    eigBars($('#duEig'), R[cur].P.values, {h: 170});
+    const P2 = R[cur].P, neg = P2.values.filter(v => v < -1e-9 * P2.pos);
+    $('#duRead').innerHTML = `<b>${NAME[cur]}</b>: axes 1 and 2 show <b>${pct(P2.share[0] + P2.share[1])}</b> of the positive spread · ` +
+      (neg.length ? `<b class="zr">${neg.length} negative</b> eigenvalues, together ${sgn(pct(neg.reduce((a, v) => a + v, 0) / P2.pos))}` : 'no negative eigenvalues');
+  }
+  function site(){
+    const el = $('#duSite');
+    if (trap) {
+      el.innerHTML = ['eu', 'bc', 'ja', 'chi'].map(k => `${NAME[k]}: 1–15 <b>${R[k].D[0][14].toFixed(2)}</b> vs 4–5 <b>${R[k].D[3][4].toFixed(2)}</b>`).join(' · ') +
+        `<br>meadows 1 and 15 share <b>${shared(0, 14)}</b> species; meadows 4 and 5 share <b>${shared(3, 4)}</b>`;
+      return;
+    }
+    const i = hov >= 0 ? hov : pin;
+    if (i < 0) { el.innerHTML = 'Hover over a meadow (or tap it) to see its plants; click one to compare it with others.'; return; }
+    const list = Y[i].map((v, s) => [v, s]).filter(a => a[0] > 0).sort((a, b) => b[0] - a[0]).map(a => `${SPP[a[1]]} ${a[0]}`).join(', ');
+    let t = `<b>Meadow ${i + 1}</b> · moisture ${MOIST[i]} of 5 · ${MANN[MAN[i]]} · ${list}`;
+    if (pin >= 0 && hov >= 0 && hov !== pin) t = `<b>Meadows ${pin + 1} and ${hov + 1}</b> share ${shared(pin, hov)} species · ` + ['eu', 'bc', 'ja', 'chi'].map(k => `${NAME[k]} ${R[k].D[pin][hov].toFixed(2)}`).join(' · ') + '<br>' + t;
+    el.innerHTML = t;
+  }
+  function pick(e){
+    if (!geo) return -1; const [x, y] = local(cv, e); let b = -1, bd = 16;
+    P.forEach((p, i) => { const q = geo.px(p), d = Math.hypot(q[0] - x, q[1] - y); if (d < bd) { bd = d; b = i; } });
+    return b;
+  }
+  cv.addEventListener('pointermove', e => { const i = pick(e); if (i !== hov) { hov = i; if (i >= 0) trap = false; draw(); site(); } });
+  cv.addEventListener('pointerdown', e => { const i = pick(e); trap = false; if (i < 0) pin = -1; else if (pin < 0 || e.pointerType !== 'mouse' && pin === i) pin = pin === i ? -1 : i; else if (pin === i) pin = -1; else if (e.pointerType === 'mouse') pin = i; else hov = i; draw(); site(); });
+  cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { hov = -1; draw(); site(); } });
+  $('#duTrap').addEventListener('click', () => { trap = true; pin = -1; hov = -1; draw(); site(); });
+  $$('[data-du]').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.du; if (k === cur) return;
+    pressSeg('[data-du]', 'du', k);
+    if (stop) stop();
+    const from = P.map(p => p.slice()); cur = k; eig(); site();
+    stop = tween(1200, u => { P = lerpP(from, R[k].X, ease(u)); draw(); }, () => { stop = null; P = R[k].X; draw(); });
+  }));
+  const ramp = () => { $('#duRamp').style.background = `linear-gradient(90deg, ${C('--cat-1')}, ${colour(9)}, ${C('--cat-3')})`; };
+  draw(); eig(); ramp(); redraws.push(draw, eig, ramp);
+})();
+
+/* ---------- 5. flatten the globe ---------- */
+(function(){
+  const K = 1000;  /* world units: thousands of km */
+  const GL = {};
+  function prep(key){
+    if (GL[key]) return GL[key];
+    const S = CITIES[key], n = S.n, U = S.list.map(c => unit3(c[2], c[3]).map(v => v * RE / K));
+    const m = [0, 1, 2].map(k => U.reduce((a, p) => a + p[k], 0) / n), Uc = U.map(p => p.map((v, k) => v - m[k]));
+    const Sg = [0, 1, 2].map(i => [0, 1, 2].map(j => Uc.reduce((a, p) => a + p[i] * p[j], 0) / n)), E = XP.linalg.eigSym(Sg);
+    let V = [0, 1, 2].map(c => [0, 1, 2].map(i => E.vectors[i][c]));      /* rows: the three directions */
+    const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    /* keep the Earth's centre below the floor, and the frame right-handed */
+    if (dot3(V[2], m.map(v => -v)) > 0) V = [V[0], V[1].map(v => -v), V[2].map(v => -v)];
+    const cr = [V[0][1] * V[1][2] - V[0][2] * V[1][1], V[0][2] * V[1][0] - V[0][0] * V[1][2], V[0][0] * V[1][1] - V[0][1] * V[1][0]];
+    if (dot3(cr, V[2]) < 0) V = [V[0], V[1], V[2].map(v => -v)];
+    const rot = p => [dot3(V[0], p), dot3(V[1], p), dot3(V[2], p)];
+    const P3 = Uc.map(rot), centre = rot(m.map(v => -v));
+    const flat = procrustes(S.P.X.map(p => [p[0] / K, p[1] / K]), P3.map(p => [p[0], p[1]]), false);
+    const Q = flat.map(S.P.X.map(p => [p[0] / K, p[1] / K])).map(p => [p[0], p[1], 0]);
+    /* graticule */
+    const g = key === 'wo' ? {lat: [-60, -30, 0, 30, 60], lon: [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330], la: [-90, 90], lo: [-180, 180]} : {lat: [30, 40, 50, 60, 70], lon: [-20, -10, 0, 10, 20, 30, 40, 50], la: [30, 70], lo: [-20, 50]};
+    const lines = [], toW = (la, lo) => rot(unit3(la, lo).map((v, k) => v * RE / K - m[k]));
+    g.lat.forEach(la => { const L = []; for (let lo = g.lo[0]; lo <= g.lo[1] + 1e-9; lo += 3) L.push(toW(la, lo)); lines.push(L); });
+    g.lon.forEach(lo => { const L = []; for (let la = g.la[0]; la <= g.la[1] + 1e-9; la += 3) L.push(toW(la, lo)); lines.push(L); });
+    return GL[key] = {S, n, P3, Q, centre, lines, range: key === 'wo' ? 10.5 : 2.5,
+      st2: stress(S.P.X, S.D), st3: (() => { const P = pcoa(S.D, 3); const X = P.X; let a = 0, b = 0; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const e = Math.hypot(X[i][0] - X[j][0], X[i][1] - X[j][1], X[i][2] - X[j][2]); a += (e - S.D[i][j]) ** 2; b += S.D[i][j] ** 2; } return Math.sqrt(a / b); })()};
+  }
+  let cur = prep('wo');
+  function draw(ctx, v){
+    const T = v.st.T(), u = ease(clamp(T, 0, 1)), A = cur, n = A.n;
+    const pos = A.P3.map((p, i) => [p[0] + (A.Q[i][0] - p[0]) * u, p[1] + (A.Q[i][1] - p[1]) * u, p[2] + (A.Q[i][2] - p[2]) * u]);
+    const cz = v.proj(A.centre)[2];
+    /* the globe fades as the cities leave it */
+    const ga = 1 - u;
+    if (ga > .01) {
+      ctx.save(); ctx.lineWidth = 1;
+      A.lines.forEach(L => {
+        const q = L.map(v.proj);
+        for (let k = 1; k < q.length; k++) {
+          const back = (q[k][2] + q[k - 1][2]) / 2 > cz;
+          ctx.strokeStyle = C(back ? '--line' : '--ink-3'); ctx.globalAlpha = ga * (back ? .5 : .55);
+          ctx.beginPath(); ctx.moveTo(q[k - 1][0], q[k - 1][1]); ctx.lineTo(q[k][0], q[k][1]); ctx.stroke();
+        }
+      });
+      ctx.restore();
+    }
+    /* springs, once the cities are on the floor */
+    const sa = clamp((T - .55) / .45, 0, 1);
+    if (sa > 0) {
+      ctx.save(); ctx.lineCap = 'round';
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+        const e = Math.hypot(pos[i][0] - pos[j][0], pos[i][1] - pos[j][1], pos[i][2] - pos[j][2]) * K, r = (e - A.S.D[i][j]) / A.S.D[i][j], a = Math.min(1, Math.abs(r) / .3);
+        if (a < .05) continue;
+        const p = v.proj(pos[i]), q = v.proj(pos[j]);
+        ctx.globalAlpha = sa * (.15 + .75 * a); ctx.strokeStyle = C(r > 0 ? '--axis-1' : '--axis-2'); ctx.lineWidth = 1 + 2 * a;
+        ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    const q = pos.map(v.proj), ord = q.map((p, i) => i).sort((a, b) => q[b][2] - q[a][2]);
+    ord.forEach(i => { ctx.fillStyle = C('--accent'); ctx.globalAlpha = q[i][2] > cz && u < .5 ? .45 : 1; dot(ctx, q[i][0], q[i][1], 5); });
+    ctx.globalAlpha = 1;
+    labels(ctx, q, A.S.codes, () => C('--ink-2'), v.w, v.h);
+    read(T);
+  }
+  const st = Stage3($('#glCv'), {range: cur.range, height: [420, 340], target: [0, 0, 0], cube: false, floorGrid: false, axes: false, points: [], drops: false, yaw: -0.4, pitch: 0.55, dur: 2600, draw});
+  controls($('#glCtl'), st);
+  const I3 = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  st.setPath([{M: I3, label: 'flatten'}], 0);
+  function read(T){
+    const A = cur, P = A.S.P, neg = P.values.filter(v => v < -1e-9 * P.pos);
+    $('#glRead').innerHTML = `λ shares: <b class="a1">${pct(P.share[0], 0)}</b>, <b class="a1">${pct(P.share[1], 0)}</b>, ${pct(P.share[2], P.share[2] < .01 ? 1 : 0)} … · ` +
+      (neg.length ? `<b class="zr">${neg.length} negative</b>, together ${sgn(pct(neg.reduce((a, v) => a + v, 0) / P.pos, 0))}` : 'none negative') +
+      ` · stress of the flat map <b>${pct(A.st2)}</b>` + (A.S === CITIES.wo ? `, with a third axis ${pct(A.st3, 0)}` : '');
+  }
+  const eig = () => eigBars($('#glEig'), cur.S.P.values, {h: 170});
+  $$('[data-gl]').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.gl; if (CITIES[k] === cur.S) return;
+    pressSeg('[data-gl]', 'gl', k);
+    cur = prep(k); st.o.range = cur.range; st.setPath([{M: I3, label: 'flatten'}], 0); eig();
+  }));
+  $('#glTop').addEventListener('click', () => st.look(0, Math.PI / 2));
+  $('#glSide').addEventListener('click', () => st.look(-0.4, 0.55));
+  eig(); redraws.push(eig);
+})();
+
+/* ---------- 6. only the order ---------- */
+(function(){
+  const S = EU, n = S.n, pairs = [];
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) pairs.push([i, j]);
+  const dkm = pairs.map(([i, j]) => S.D[i][j]), byKm = pairs.map((_, k) => k).sort((a, b) => dkm[a] - dkm[b]), rank = new Array(pairs.length);
+  byKm.forEach((k, r) => rank[k] = r + 1);
+  const INPUT = {km: {d: dkm, lab: 'given distance, km'}, log: {d: dkm.map(Math.log), lab: 'given: ln(km)'}, rank: {d: rank, lab: 'given: rank (1 = closest pair)'}};
+  const order = byKm;   /* the same order for all three inputs */
+  Object.values(INPUT).forEach(I => {
+    const M = Array.from({length: n}, () => new Array(n).fill(0));
+    pairs.forEach(([i, j], k) => { M[i][j] = M[j][i] = I.d[k]; });
+    I.M = M; I.pc = pcoa(M).X;
+  });
+  /* monotone (isotonic) regression of map distances on the order of the given ones */
+  function pava(y){
+    const st = [];
+    y.forEach(v => { st.push([v, 1]); while (st.length > 1 && st[st.length - 2][0] > st[st.length - 1][0]) { const a = st.pop(), b = st.pop(); st.push([(a[0] * a[1] + b[0] * b[1]) / (a[1] + b[1]), a[1] + b[1]]); } });
+    const out = []; st.forEach(([v, c]) => { for (let k = 0; k < c; k++) out.push(v); }); return out;
+  }
+  function fitOrder(X){
+    const e = pairs.map(([i, j]) => dist2(X[i], X[j])), dh = new Array(pairs.length), iso = pava(order.map(k => e[k]));
+    order.forEach((k, r) => dh[k] = iso[r]);
+    let a = 0, b = 0; e.forEach((v, k) => { a += (v - dh[k]) ** 2; b += v * v; });
+    return {e, dh, stress: Math.sqrt(a / b)};
+  }
+  function nmdsStep(X){
+    const f = fitOrder(X), ss = f.e.reduce((a, v) => a + v * v, 0), sd = f.dh.reduce((a, v) => a + v * v, 0), c = Math.sqrt(ss / (sd || 1));
+    const T = Array.from({length: n}, () => new Array(n).fill(0));
+    pairs.forEach(([i, j], k) => { T[i][j] = T[j][i] = f.dh[k] * c; });
+    return smacofStep(X, (i, j) => T[i][j], .5);
+  }
+  let inp = 'km', meth = 'pcoa', lay = INPUT.km.pc, disp = null, hovC = -1, hovP = -1, stop = null, Gm = null, Gs = null;
+  const toReal = X => procrustes(X, S.real, true);
+  disp = toReal(lay).map(lay);
+  function draw(){
+    const al = procrustes(lay, S.real, true), F = fitOrder(lay);
+    /* map */
+    const G = Gm = mapGeom($('#nmMap'), S, [330, 280]);
+    graticule(G, S, .8);
+    S.real.forEach(p => { const q = G.px(p); ring(G.ctx, q[0], q[1], 6, C('--ink-3'), 1.3); });
+    const hl = hovP >= 0 ? pairs[hovP] : null;
+    if (hl) { const a = G.px(disp[hl[0]]), b = G.px(disp[hl[1]]); G.ctx.save(); G.ctx.strokeStyle = C('--ink'); G.ctx.lineWidth = 2; G.ctx.beginPath(); G.ctx.moveTo(a[0], a[1]); G.ctx.lineTo(b[0], b[1]); G.ctx.stroke(); G.ctx.restore(); }
+    cities({...G, short: true}, disp, S, {hl: hovC >= 0 ? hovC : hl ? hl[0] : -1});
+    if (hl) { const q = G.px(disp[hl[1]]); G.ctx.fillStyle = C('--ink'); dot(G.ctx, q[0], q[1], 6); }
+    /* Shepard plot */
+    const cv = $('#nmSh'); setH(cv, 330, 280);
+    const {ctx, w, h} = fit(cv), X0 = 40, X1 = w - 10, Y0 = h - 30, Y1 = 10, I = INPUT[inp];
+    const dmin = Math.min(...I.d), dmax = Math.max(...I.d), x0 = inp === 'km' ? 0 : dmin - (dmax - dmin) * .04;
+    const ev = F.e.map(v => v * al.s), ymax = Math.max(...ev, ...F.dh.map(v => v * al.s)) * 1.05;
+    const xs = d => X0 + (d - x0) / (dmax - x0) * (X1 - X0), ys = v => Y0 - v / ymax * (Y0 - Y1);
+    Gs = {xs, ys, ev, I};
+    ctx.strokeStyle = C('--ink-3'); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X0, Y1); ctx.lineTo(X0, Y0 + .5); ctx.lineTo(X1, Y0 + .5); ctx.stroke();
+    ctx.fillStyle = C('--ink-3'); ctx.font = '11px ' + MONO; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(I.lab + ' →', (X0 + X1) / 2, Y0 + 8);
+    ctx.save(); ctx.translate(12, (Y0 + Y1) / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'middle'; ctx.fillText('distance on the map →', 0, 0); ctx.restore();
+    /* staircase */
+    ctx.save(); ctx.strokeStyle = C('--accent'); ctx.lineWidth = 2.2; ctx.beginPath();
+    order.forEach((k, r) => { const x = xs(I.d[k]), y = ys(F.dh[k] * al.s); if (r) { ctx.lineTo(x, ctx._y); ctx.lineTo(x, y); } else ctx.moveTo(x, y); ctx._y = y; });
+    ctx.stroke(); ctx.restore();
+    pairs.forEach(([i, j], k) => {
+      const on = hovP === k || (hovC >= 0 && (i === hovC || j === hovC));
+      ctx.fillStyle = C(on ? '--ink' : '--ink-3'); ctx.globalAlpha = on ? 1 : hovC >= 0 || hovP >= 0 ? .35 : .8; dot(ctx, xs(I.d[k]), ys(ev[k]), on ? 3.6 : 2.6);
+    });
+    ctx.globalAlpha = 1;
+    if (hl) tagAt(ctx, `${S.codes[hl[0]]}–${S.codes[hl[1]]}`, xs(I.d[hovP]), ys(ev[hovP]) - 20, C('--ink'), X0, X1);
+    const fitReal = 1 - al.r2;
+    let t = `<b>${meth === 'pcoa' ? 'PCoA' : 'non-metric MDS'}</b> given <b>${{km: 'kilometres', log: 'log km', rank: 'ranks only'}[inp]}</b> · Kruskal’s stress <b>${pct(F.stress, 2)}</b> · misfit to the real map <b>${pct(fitReal, 2)}</b>`;
+    if (hl) t += `<br>${S.names[hl[0]]}–${S.names[hl[1]]}: given ${inp === 'km' ? km(I.d[hovP]) + ' km' : inp === 'log' ? I.d[hovP].toFixed(2) : 'rank ' + I.d[hovP]} · real ${km(dkm[hovP])} km · on this map ${km(ev[hovP])} km`;
+    $('#nmRead').innerHTML = t;
+  }
+  function cancel(){ if (stop) { stop(); stop = null; } }
+  function glide(to, done){
+    cancel(); const from = disp.map(p => p.slice()), target = toReal(to).map(to);
+    stop = tween(1100, u => { disp = lerpP(from, target, ease(u)); draw(); }, () => { stop = null; lay = to; disp = target; draw(); if (done) done(); });
+  }
+  function runNmds(start){
+    cancel(); lay = start; disp = toReal(lay).map(lay);
+    let it = 0;
+    stop = loop(260, k => {
+      for (let r = 0; r < 2; r++) { lay = nmdsStep(lay); it++; }
+      /* keep the picture steady: follow the best fit to the real map smoothly */
+      const target = toReal(lay).map(lay); disp = lerpP(disp, target, .35); draw();
+      return fitOrder(lay).stress > 1e-5;
+    }, () => { stop = null; disp = toReal(lay).map(lay); draw(); });
+  }
+  function update(){
+    if (meth === 'pcoa') glide(INPUT[inp].pc);
+    else glide(INPUT[inp].pc, () => runNmds(INPUT[inp].pc));
+  }
+  $$('[data-nmi]').forEach(b => b.addEventListener('click', () => { inp = b.dataset.nmi; pressSeg('[data-nmi]', 'nmi', inp); update(); }));
+  $$('[data-nmm]').forEach(b => b.addEventListener('click', () => { meth = b.dataset.nmm; pressSeg('[data-nmm]', 'nmm', meth); update(); }));
+  $('#nmScramble').addEventListener('click', () => {
+    meth = 'nmds'; pressSeg('[data-nmm]', 'nmm', meth);
+    const R0 = Array.from({length: n}, () => [Math.random() * 2 - 1, Math.random() * 2 - 1]);
+    cancel(); const from = disp.map(p => p.slice()), target = toReal(R0).map(R0);
+    stop = tween(600, u => { disp = lerpP(from, target, ease(u)); draw(); }, () => { stop = null; runNmds(R0); });
+  });
+  const mapCv = $('#nmMap'), sh = $('#nmSh');
+  mapCv.addEventListener('pointermove', e => { if (!Gm) return; const [x, y] = local(mapCv, e), i = nearest(disp, Gm, x, y, 18); if (i !== hovC) { hovC = i; hovP = -1; draw(); } });
+  mapCv.addEventListener('pointerleave', () => { hovC = -1; draw(); });
+  const pickP = e => { if (!Gs) return -1; const [x, y] = local(sh, e); let b = -1, bd = 14; pairs.forEach((_, k) => { const d = Math.hypot(Gs.xs(Gs.I.d[k]) - x, Gs.ys(Gs.ev[k]) - y); if (d < bd) { bd = d; b = k; } }); return b; };
+  sh.addEventListener('pointermove', e => { const k = pickP(e); if (k !== hovP) { hovP = k; hovC = -1; draw(); } });
+  sh.addEventListener('pointerdown', e => { hovP = pickP(e); hovC = -1; draw(); });
+  sh.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { hovP = -1; draw(); } });
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- formulas ---------- */
+tex($('#tex1'), `d_{ij}^{\\,2} = \\lvert\\mathbf x_i\\rvert^2 + \\lvert\\mathbf x_j\\rvert^2 - 2\\,\\mathbf x_i\\cdot\\mathbf x_j`);
+tex($('#tex2'), `B = -\\tfrac12\\, J D^{(2)} J = X X^{\\mathsf T}, \\qquad B\\,\\mathbf v_k = \\lambda_k \\mathbf v_k, \\qquad \\text{map} = \\big[\\,\\sqrt{\\ca{\\lambda_1}}\\,\\ca{\\mathbf v_1}\\;\\; \\sqrt{\\cb{\\lambda_2}}\\,\\cb{\\mathbf v_2}\\,\\big]`);
+
+/* ---------- 7. quiz ---------- */
+XP.quiz([
+  {s: 'Predict: you turn a map of Europe upside down and mirror it. Which entries of its distance table change?',
+   o: ['None of them', 'The east–west ones', 'All of them'], a: 0,
+   e: 'Turning and mirroring keep every distance, which is why PCoA’s map can come out turned or mirrored and needs aligning.'},
+  {s: 'What does double centring the squared distances produce?',
+   o: ['The dot products of the points’ arrows from their centre', 'The distances from each point to the centre', 'The covariance matrix of the columns'], a: 0,
+   e: 'Subtracting row and column averages cancels the |x|² terms of the cosine rule; times −½ leaves xᵢ·xⱼ.'},
+  {s: 'PCoA on the straight-line distances between penguins (four standardised measurements) gives…',
+   o: ['The same picture as PCA, up to the sign of each axis', 'A different picture, because it never saw the measurements', 'A picture with more negative eigenvalues'], a: 0,
+   e: 'XᵀX and XXᵀ come from the same SVD, so the scores agree.'},
+  {s: 'Two meadows have no species in common, but both have very few plants. Which distance can call them similar?',
+   o: ['Euclidean', 'Bray–Curtis', 'Jaccard'], a: 0,
+   e: 'Euclidean distance counts every species missing from both as an agreement: the double-zero problem.'},
+  {s: 'PCoA of a distance table gives some large negative eigenvalues. What does that tell you?',
+   o: ['No arrangement of points in a flat space has exactly these distances', 'The program has a bug', 'The first two axes are wrong'], a: 0,
+   e: 'Real points always give a table of dot products with no negative spread. Distances over a curved surface, or many ecological distances, aren’t like that.'},
+  {s: 'For 15 cities around the world, PCoA gives three large eigenvalues. Why three?',
+   o: ['The cities lie on a ball, which needs three dimensions', 'There are three continents', 'Great-circle distances are always three times longer'], a: 0,
+   e: 'Europe is a small, nearly flat patch, so two suffice; the whole globe needs three, and still has negative leftovers because its surface is curved.'},
+  {s: 'Non-metric MDS is given the city distances once in km and once as ranks. What happens?',
+   o: ['It draws the same map from both', 'The ranks give a worse map', 'It refuses ranks'], a: 0,
+   e: 'It uses only the order of the distances, and kilometres and ranks have the same order.'},
+  {s: 'Which method can get stuck in a poor answer that small changes can’t improve?',
+   o: ['Non-metric MDS and letting springs pull', 'PCoA', 'All three equally'], a: 0,
+   e: 'Iterative searches depend on where they start. PCoA is a single eigen-decomposition with no starting layout.'}
+]);
+})();
+</script>
+</body>
+</html>
