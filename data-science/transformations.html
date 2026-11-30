@@ -186,7 +186,7 @@ canvas#detChart{margin-top:8px}
     <div id="s4Ctl"></div>
     <p class="msg" id="s4Msg" aria-live="polite"></p>
   </div>
-  <p>Shear then turn, and turn then shear, end in different places, so in general <i>BA</i> ≠ <i>AB</i>. The dashed arrows that appear at the end are the one-shot product, played in a single move; they land exactly on the two-step result. Some pairs do agree in either order: two turns of the plane add up to the same total turn whichever comes first.</p>
+  <p>Shear then turn, and turn then shear, end in different places, so in general <i>BA</i> ≠ <i>AB</i>. The dashed lines and rings that appear at the end are the one-shot product, the single matrix for both moves; they land exactly on the two-step arrows. Some pairs do agree in either order: two turns of the plane add up to the same total turn whichever comes first.</p>
   <p>This is no accident of notation. When Arthur Cayley set out the rules for matrices in 1858, he defined their product to be exactly this: the matrix of one move followed by another. The word “matrix” itself was coined eight years earlier by his friend James Joseph Sylvester.</p>
 </section>
 
@@ -592,14 +592,14 @@ const C45 = Math.SQRT1_2;
   function finish(ctx, v){
     const st = v.st; if (st.n() < 2 || st.T() < st.n() - 1e-6) return;
     const M = st.keys()[st.n()].M, O = v.px([0, 0]);
-    ctx.save(); ctx.setLineDash([4, 4]); ctx.lineWidth = 2;
-    [[0, '--axis-1'], [1, '--axis-2']].forEach(([j, c]) => {
+    ctx.save(); ctx.strokeStyle = C('--ink'); ctx.lineWidth = 1.6;
+    [0, 1].forEach(j => {
       const t = v.px([M[0][j], M[1][j]]);
-      ctx.strokeStyle = C('--surface'); ctx.lineWidth = 5; ctx.setLineDash([]); ctx.beginPath(); ctx.moveTo(O[0], O[1]); ctx.lineTo(t[0], t[1]); ctx.stroke();
-      ctx.strokeStyle = C(c); ctx.lineWidth = 2.2; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(O[0], O[1]); ctx.lineTo(t[0], t[1]); ctx.stroke();
+      ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(O[0], O[1]); ctx.lineTo(t[0], t[1]); ctx.stroke();
+      ctx.setLineDash([]); ctx.beginPath(); ctx.arc(t[0], t[1], 6, 0, TAU); ctx.stroke();
     });
     ctx.restore();
-    tag(ctx, '✓ dashed: the product in one move', 10, v.h - 24, C('--one'));
+    tag(ctx, '✓ dashed and ringed: the product in one move', 10, v.h - 24, C('--one'));
   }
   const hs = x => x.h || x.s;
   function caps(){

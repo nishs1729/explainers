@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Eigenvectors and SVD — a visual introduction</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script>try{var t=localStorage.getItem('xp-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/explainer.css">
+<style>
+/* page 40 */
+.a1{color:var(--axis-1)}.a2{color:var(--axis-2)}.gd{color:var(--gold)}
+b.a1,b.a2,span.a1,span.a2{font-weight:650}
+.hat{font-family:var(--serif);font-style:italic;font-weight:700}
+.hero-play{max-width:700px}
+canvas.img{aspect-ratio:1/1;height:auto;border-radius:8px}
+canvas.pick2{touch-action:none;cursor:pointer}
+.imgs{gap:16px}
+.mxrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px;margin:12px 0 0}
+.tex{overflow-x:auto;overflow-y:hidden}
+.tex-c{text-align:center}
+.fac{padding:1px 4px;border-radius:5px;transition:background .2s,color .2s}
+.fac.on{background:var(--accent-soft);color:var(--accent)}
+.facs{font-family:var(--serif);font-size:1.3rem;text-align:center;margin:8px 0 0}
+.facs i{font-style:italic}
+.ctrl output{min-width:3.4em}
+.meterrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-family:var(--mono);font-size:14px;color:var(--ink-2);margin-top:8px}
+.meterrow b{color:var(--ink)}
+.meterrow > span:first-child{min-width:9.5em}
+.meter{position:relative;height:14px;border-radius:7px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden;flex:1 1 200px;max-width:320px}
+.meter i{position:absolute;inset:0 auto 0 0;background:var(--accent);border-radius:7px 0 0 7px}
+.meter i.gray{background:var(--ink-3)}
+.mcap .lc{text-transform:none}
+.layers{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:10px}
+@media (max-width:560px){.layers{grid-template-columns:1fr}}
+</style>
+<script src="../assets/catalog.js" defer></script>
+<script src="../assets/site.js" defer></script>
+</head>
+<body>
+<main>
+
+<header class="hero">
+  <p class="kicker">A visual introduction</p>
+  <h1>Eigenvectors and SVD</h1>
+  <p class="lede">Every matrix, however tangled, is three simple moves: turn, stretch along two perpendicular directions, turn again. The stretch amounts say how much each direction matters, and dropping the small ones is how a picture, or a dataset, gets compressed.</p>
+  <div class="hero-play" id="heroPlay">
+    <p class="ask">The portrait on the right is built from 16% of the numbers in the original. Where did the rest go?</p>
+    <div class="pair imgs">
+      <div><p class="mcap">the original · 65,536 numbers</p><canvas id="hOrig" class="img" role="img" aria-label="A photograph of Francis Galton in profile, 256 by 256 pixels, in grayscale"></canvas></div>
+      <div><p class="mcap" id="hCap"></p><canvas id="hRank" class="img" role="img" aria-label="The same portrait rebuilt from a small number of layers"></canvas></div>
+    </div>
+    <canvas id="hSlide" class="pick2" style="height:70px" role="img" aria-label="A scale of layers from 1 to 100, with your guess marked in gold and the number of layers shown"></canvas>
+    <div class="controls">
+      <button class="btn primary" id="heroGo" disabled>Build it layer by layer</button>
+      <button class="linkbtn" id="heroSkip">skip the guess</button>
+    </div>
+    <p class="hint" id="heroHint" aria-live="polite">The picture is made of layers, and the right one uses 20 of them. With how few would you still recognise the face? Drag the gold marker to your guess.</p>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#eigen">Directions that don’t turn</a></li>
+    <li><a href="#ellipse">Circle in, ellipse out</a></li>
+    <li><a href="#svd3">Rotate, stretch, rotate</a></li>
+    <li><a href="#layers">A matrix is a sum of layers</a></li>
+    <li><a href="#compression">Compression</a></li>
+    <li><a href="#flatten">Flattening is setting a σ to zero</a></li>
+    <li><a href="#uses">Where you will meet it</a></li>
+  </ol>
+</nav>
+
+<!-- 1 -->
+<section id="eigen">
+  <div class="secnum">01</div>
+  <h2>Directions that don’t turn</h2>
+  <p>A matrix moves most arrows off their line: feed it an arrow pointing one way, and the arrow that comes out points somewhere else. But some matrices have special directions where the arrow comes out along the same line, only longer, shorter or reversed. Sweep an arrow around the circle and watch for them.</p>
+
+  <div class="widget">
+    <p class="widget-title">The eigen-sweep</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Matrix">
+        <button class="btn on" data-e1="stretch" aria-pressed="true">stretch</button>
+        <button class="btn" data-e1="shear" aria-pressed="false">shear</button>
+        <button class="btn" data-e1="rotate" aria-pressed="false">rotation</button>
+        <button class="btn" data-e1="sym" aria-pressed="false">a covariance</button>
+      </div>
+      <button class="btn primary" id="e1Sweep">Sweep the arrow</button>
+    </div>
+    <canvas id="e1" role="img" aria-label="A unit arrow v sweeping around the circle and its image Av; when they line up, the direction is marked as an eigenvector"></canvas>
+    <div class="mxrow"><div id="e1Mx"></div></div>
+    <div class="legend"><span><i class="sw line" style="border-color:var(--ink-3)"></i><span>the arrow <b>v</b> going in (drag it)</span></span><span><i class="sw line" style="border-color:var(--ink)"></i><span><i>A</i><b>v</b> coming out</span></span><span><i class="sw dash" style="border-color:var(--axis-1)"></i><span>directions that don’t turn</span></span></div>
+    <div class="readout" id="e1Read" style="margin-top:8px" aria-live="polite"></div>
+  </div>
+  <p>A direction that the matrix only stretches is an <strong>eigenvector</strong> (German <i>eigen</i>, “own”: the matrix’s own directions), and the stretch factor is its <strong>eigenvalue</strong> λ, so <i>A</i><b>v</b> = λ<b>v</b>. A stretch along the axes has the two axes as eigenvectors. A shear has only one, the direction it slides along. A rotation has none at all, since it turns every arrow. The covariance matrix of Galton’s heights from the <a href="covariance.html">last page</a> (scaled down to fit) has two, and they are at right angles: they are the axes of the cloud’s ellipse.</p>
+  <div class="callout">
+    <p><strong>Why the torch’s widest and narrowest directions are perpendicular.</strong> A covariance matrix is <em>symmetric</em> (the same across its diagonal), and every symmetric matrix has perpendicular eigenvectors <b class="a1">e</b><sub>1</sub> and <b class="a2">e</b><sub>2</sub>. Write any unit direction as <b>u</b> = <i>c</i><sub>1</sub><b class="a1">e</b><sub>1</sub> + <i>c</i><sub>2</sub><b class="a2">e</b><sub>2</sub> with <i>c</i><sub>1</sub><sup>2</sup> + <i>c</i><sub>2</sub><sup>2</sup> = 1. The shadow variance becomes</p>
+    <div class="tex" id="texWhy"></div>
+    <p>an average of the two eigenvalues weighted by <i>c</i><sub>1</sub><sup>2</sup> and <i>c</i><sub>2</sub><sup>2</sup>. It is largest when all the weight is on λ<sub>1</sub> (<b>u</b> = <b class="a1">e</b><sub>1</sub>) and smallest when it is all on λ<sub>2</sub> (<b>u</b> = <b class="a2">e</b><sub>2</sub>). For the heights, λ<sub>1</sub> = 7.93 and λ<sub>2</sub> = 2.09 square inches, exactly the widest and narrowest variances the torch found.</p>
+  </div>
+</section>
+
+<!-- 2 -->
+<section id="ellipse">
+  <div class="secnum">02</div>
+  <h2>Circle in, ellipse out</h2>
+  <p>Eigenvectors are fussy: some matrices have none. There is a question every matrix can answer. Send in the whole unit circle, every arrow of length 1 at once. It always comes out as an ellipse (squashed to a line segment if the matrix flattens). The ellipse’s two half-axes have lengths <b class="a1">σ<sub>1</sub></b> ≥ <b class="a2">σ<sub>2</sub></b>, the <strong>singular values</strong>, pointing along output directions <b class="a1">u</b><sub>1</sub> and <b class="a2">u</b><sub>2</sub>. The input arrows that land on them, <b class="a1">v</b><sub>1</sub> and <b class="a2">v</b><sub>2</sub>, are perpendicular too.</p>
+
+  <div class="widget">
+    <p class="widget-title">Where the circle goes</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Matrix">
+        <button class="btn on" data-e2="shear" aria-pressed="true">shear</button>
+        <button class="btn" data-e2="mix" aria-pressed="false">a mixed move</button>
+        <button class="btn" data-e2="rotate" aria-pressed="false">rotation</button>
+        <button class="btn" data-e2="flat" aria-pressed="false">flatten</button>
+      </div>
+    </div>
+    <canvas id="e2" role="img" aria-label="The unit circle and its image, an ellipse, with the ellipse's half-axes and the perpendicular input arrows that land on them"></canvas>
+    <div class="mxrow"><div id="e2Mx"></div></div>
+    <div class="legend"><span><i class="sw dash" style="border-color:var(--axis-1)"></i><span><b>v</b><sub>1</sub>, <b>v</b><sub>2</sub> going in (on the unit circle)</span></span><span><i class="sw line" style="border-color:var(--axis-1)"></i><span>σ<sub>1</sub><b>u</b><sub>1</sub>, σ<sub>2</sub><b>u</b><sub>2</sub> coming out</span></span></div>
+    <div class="readout" id="e2Read" style="margin-top:8px" aria-live="polite"></div>
+  </div>
+  <p>Type any numbers into the matrix: the input pair always meets at a right angle, and so does the output pair. Even the shear, with only one eigenvector, has two singular directions. A rotation’s circle comes out as a circle, so both σ are 1 and any perpendicular pair works. The flattening matrix has σ<sub>2</sub> = 0: its ellipse has no width. And σ<sub>1</sub>σ<sub>2</sub> is always the size of the determinant, the area of the ellipse divided by the circle’s.</p>
+</section>
+
+<!-- 3 -->
+<section id="svd3">
+  <div class="secnum">03</div>
+  <h2>Rotate, stretch, rotate</h2>
+  <p>That picture is the whole matrix. To send <b class="a1">v</b><sub>1</sub> to σ<sub>1</sub><b class="a1">u</b><sub>1</sub> and <b class="a2">v</b><sub>2</sub> to σ<sub>2</sub><b class="a2">u</b><sub>2</sub>, first turn the plane so that <b class="a1">v</b><sub>1</sub> and <b class="a2">v</b><sub>2</sub> lie along the axes, then stretch the axes by σ<sub>1</sub> and σ<sub>2</sub>, then turn the axes onto <b class="a1">u</b><sub>1</sub> and <b class="a2">u</b><sub>2</sub>. Because a matrix is settled by where two independent arrows land, those three moves are the matrix. This is the <strong>singular value decomposition</strong>, or SVD:</p>
+  <div class="tex" id="tex3"></div>
+
+  <div class="widget">
+    <p class="widget-title">★ The SVD stage</p>
+    <canvas id="s3" role="img" aria-label="The face on a grid moved by a matrix in three staged steps: a turn, a stretch along the axes, and another turn"></canvas>
+    <p class="facs" id="s3Facs"></p>
+    <div class="mxrow">
+      <div id="s3Mx"></div>
+      <button class="btn primary" id="s3Go">Decompose: play the three moves</button>
+    </div>
+    <div class="controls">
+      <label class="ctrl"><span class="a1">σ<sub>1</sub></span> <input type="range" id="s3S1" min="0" max="2.6" step="0.05"><output id="s3S1Out"></output></label>
+      <label class="ctrl"><span class="a2">σ<sub>2</sub></span> <input type="range" id="s3S2" min="0" max="2.6" step="0.05"><output id="s3S2Out"></output></label>
+    </div>
+    <div id="s3Ctl"></div>
+    <div class="tex tex-c" id="s3Tex"></div>
+    <p class="msg" id="s3Msg" aria-live="polite"></p>
+  </div>
+  <p>Drag <span class="a1 hat">î</span> and <span class="a2 hat">ĵ</span> to make any matrix you like, then decompose it. The three steps play in turn, with the active factor lit in the formula; at the end the one-shot move is drawn on top as dashed lines ending in rings, and it lands exactly where the three steps did. The σ sliders change only the middle step and rewrite the matrix to match. When the determinant is negative the plane must be flipped somewhere. Strictly the σ are never negative and the mirror belongs inside one of the turns; here it is shown as a stretch by −σ<sub>2</sub>, which is the same move.</p>
+  <p>The decomposition was found independently by Eugenio Beltrami in 1873 and Camille Jordan in 1874, for square matrices like these. It works for any matrix, square or not, of any size.</p>
+</section>
+
+<!-- 4 -->
+<section id="layers">
+  <div class="secnum">04</div>
+  <h2>A matrix is a sum of layers</h2>
+  <p>Read the decomposition another way. Each singular value comes with its own pair of directions, and together they make a <strong>layer</strong>: σ<sub>1</sub><b class="a1">u</b><sub>1</sub><b class="a1">v</b><sub>1</sub><sup>T</sup>, a table whose entry in row <i>i</i>, column <i>j</i> is σ<sub>1</sub> times the <i>i</i>-th number of <b class="a1">u</b><sub>1</sub> times the <i>j</i>-th number of <b class="a1">v</b><sub>1</sub>. Every row of a layer is the same pattern, scaled up or down. The matrix is the sum of its layers, biggest first:</p>
+  <div class="tex" id="tex4"></div>
+  <p>A 2 × 2 matrix has two layers. A grayscale photograph is a matrix too, one number per pixel (0 for black, 1 for white), and the portrait in the hero is a 256 × 256 matrix with 256 layers. Here they are, one at a time.</p>
+
+  <div class="widget">
+    <p class="widget-title">Layer by layer</p>
+    <div class="controls">
+      <label class="ctrl">layer <input type="range" id="lyK" min="1" max="100" step="1" value="1"><output id="lyKOut"></output></label>
+      <button class="btn primary" id="lyPlay">Add layers one at a time</button>
+    </div>
+    <div class="layers">
+      <div><p class="mcap" id="lyCapA"></p><canvas id="lyLayer" class="img" role="img" aria-label="One layer of the portrait: a column pattern along the left edge times a row pattern along the top, drawn in two colours for positive and negative"></canvas></div>
+      <div><p class="mcap" id="lyCapB"></p><canvas id="lySum" class="img" role="img" aria-label="The sum of the layers so far, in grayscale"></canvas></div>
+    </div>
+    <div class="legend"><span><i class="sw" style="background:var(--axis-1)"></i><span>positive</span></span><span><i class="sw" style="background:var(--axis-2)"></i><span>negative</span></span><span>strips: <b>u</b> down the left edge, <b>v</b> along the top</span></div>
+    <div class="readout" id="lyRead" style="margin-top:8px" aria-live="polite"></div>
+  </div>
+  <p>The first layer is a single column pattern times a single row pattern, a blurry plaid of light and dark, and it already carries most of the picture’s overall brightness. Each later layer is another plaid, smaller in size (σ shrinks fast) and finer in detail, correcting what the layers before it got wrong. The face appears as the corrections pile up.</p>
+</section>
+
+<!-- 5 -->
+<section id="compression">
+  <div class="secnum">05</div>
+  <h2>Compression</h2>
+  <p>Keeping the first <i>k</i> layers and throwing the rest away gives a picture of <strong>rank</strong> <i>k</i>. It is cheap to store. Each layer needs one σ, a column of 256 numbers and a row of 256, so <i>k</i> layers need <i>k</i>(256 + 256 + 1) numbers instead of 256 × 256 = 65,536.</p>
+
+  <div class="widget">
+    <p class="widget-title">Rank-k portrait</p>
+    <div class="controls">
+      <label class="ctrl">layers kept <i>k</i> <input type="range" id="cpK" min="1" max="100" step="1" value="10"><output id="cpKOut"></output></label>
+    </div>
+    <div class="layers">
+      <div><p class="mcap" id="cpCap"></p><canvas id="cpImg" class="img" role="img" aria-label="The portrait rebuilt from the first k layers"></canvas></div>
+      <div><p class="mcap">the size of every layer, <span class="lc">σ</span> (log scale)</p><canvas id="cpSpec" style="height:260px" role="img" aria-label="The 256 singular values of the portrait on a log scale, falling from about 80 to near zero; those kept are coloured, those dropped are gray"></canvas></div>
+    </div>
+    <div class="meterrow"><span>numbers stored</span><div class="meter"><i id="cpBarN"></i></div><span id="cpValN"></span></div>
+    <div class="meterrow"><span>“energy” kept</span><div class="meter"><i id="cpBarE"></i></div><span id="cpValE"></span></div>
+    <div class="meterrow"><span>error left</span><div class="meter"><i class="gray" id="cpBarX"></i></div><span id="cpValX"></span></div>
+  </div>
+  <p>The spectrum on the right is the reason this works. The first singular value is 80, the tenth is under 6, the hundredth under 0.4: most layers are tiny. Squared and added up, the singular values give the picture’s total “energy”, the sum of every pixel squared, and the energy left out is exactly the squared error of the rank-<i>k</i> picture. In 1936 Carl Eckart and Gale Young proved that no other picture built from <i>k</i> layers comes closer: truncating the SVD is the <em>best</em> rank-<i>k</i> approximation, in this squared-error sense.</p>
+  <p>Energy can mislead the eye. One layer keeps 82% of the energy and is an unrecognisable blur: most of the energy is the dark background and the overall brightness, which the first layer captures. The face lives in the small layers that follow. (Real image formats such as JPEG use a fixed set of cosine-wave layers instead of each picture’s own, but the principle is the same: keep the big layers, drop the small ones.)</p>
+</section>
+
+<!-- 6 -->
+<section id="flatten">
+  <div class="secnum">06</div>
+  <h2>Flattening is setting a σ to zero</h2>
+  <p>Back in two dimensions, dropping a layer means setting its σ to zero. Slide σ<sub>2</sub> down and watch.</p>
+
+  <div class="widget">
+    <p class="widget-title">One stretch to zero</p>
+    <div class="controls">
+      <label class="ctrl"><span class="a2">σ<sub>2</sub></span> <input type="range" id="f6S2" min="0" max="1.2" step="0.01" value="1.2"><output id="f6S2Out"></output></label>
+      <button class="btn primary" id="f6Go">Slide σ₂ to zero</button>
+    </div>
+    <canvas id="f6" role="img" aria-label="Galton's heights, in standard deviations, moved by a matrix whose second singular value is set by the slider; at zero the cloud collapses onto a line"></canvas>
+    <div class="readout" id="f6Read" style="margin-top:8px" aria-live="polite"></div>
+  </div>
+  <p>The cloud here is Galton’s heights again, in standard deviations, pushed through a matrix whose turns are fixed. As σ<sub>2</sub> shrinks the ellipse gets thinner, and at zero it is a line along <b class="a1">u</b><sub>1</sub>: rank 1, one dimension lost in a single move. That is dimension reduction, and the SVD says which line to keep: the one with the biggest σ, because the error of dropping a layer is exactly its σ. Apply the same idea to a whole dataset, a table with one row per person, centred on its averages, and the layers of its SVD are the <strong>principal components</strong>. That is the next page.</p>
+</section>
+
+<!-- 7 -->
+<section id="uses">
+  <div class="secnum">07</div>
+  <h2>Where you will meet it</h2>
+  <div class="cards">
+    <div class="card"><h4>Principal components</h4><p>PCA is the SVD of a centred data table: the <b>v</b>’s are the directions, the σ’s say how much spread each one holds.</p></div>
+    <div class="card"><h4>Recommendations</h4><p>A table of who rated which film is mostly empty; filling it with a few layers (a “low-rank” model) was central to the winning entries of the Netflix Prize.</p></div>
+    <div class="card"><h4>Search and meaning</h4><p>Latent semantic analysis keeps the top layers of a word-by-document table, so documents about the same topic match even without sharing words.</p></div>
+    <div class="card"><h4>Ranking web pages</h4><p>Google’s original PageRank is the leading eigenvector of a matrix of links: the direction a random surfer’s visits settle into.</p></div>
+    <div class="card"><h4>Vibration</h4><p>A bridge or a guitar string has its own directions of motion, its modes; their eigenvalues set the frequencies it rings at.</p></div>
+    <div class="card"><h4>Solving equations</h4><p>Least-squares fits are computed through the SVD when the columns nearly repeat each other; tiny σ’s warn that some combination of them is barely measured.</p></div>
+  </div>
+
+  <h3>Check yourself</h3>
+  <div class="widget">
+    <div class="quiz" id="quiz"></div>
+    <div class="readout" id="quizScore" style="margin-top:10px" aria-live="polite"></div>
+  </div>
+
+  <p>Sources: the early history follows G. W. Stewart, “On the early history of the singular value decomposition”, <i>SIAM Review</i> 35 (1993); C. Eckart and G. Young, “The approximation of one matrix by another of lower rank”, <i>Psychometrika</i> 1 (1936). The photograph of Francis Galton is by Eveleen Myers, 1890s, National Portrait Gallery, London (public domain, via Wikimedia Commons), cropped and reduced to 256 × 256 grayscale.</p>
+  <p>Next: the widest shadow of a whole dataset, found in one go. <strong>PCA</strong> (coming soon).</p>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="../assets/explainer.js"></script>
+<script src="../assets/datasets.js"></script>
+<script src="../assets/portrait.js"></script>
+<script src="../assets/linalg.js"></script>
+<script src="../assets/stage.js"></script>
+<script>
+(function(){
+'use strict';
+const {$, $$, C, MONO, TAU, RM, fit, redraws, markAllOverflow, pressSeg, setH, yGrid, dot, tag, tagAt, emptyNote, bindRange} = XP.lib;
+const {Stage, matrixUI, controls, nextFrame, ease} = XP.stage;
+const {mul, apply, det2, rot2, fmt} = XP.stage.m;
+const DEG = Math.PI / 180;
+
+/* ---------- KaTeX with colours tied to the arrows ---------- */
+const MACROS = {'\\ca': '\\htmlClass{a1}{#1}', '\\cb': '\\htmlClass{a2}{#1}'};
+function tex(el, s, display){
+  if (!el) return;
+  if (window.katex) {
+    try { katex.render(s, el, {displayMode: display !== false, throwOnError: false, strict: 'ignore', macros: Object.assign({}, MACROS), trust: c => c.command === '\\htmlClass'}); markAllOverflow(); return; } catch (e) {}
+  }
+  el.textContent = s;
+}
+const tn = (v, d) => fmt(v, d).replace('−', '-');
+const bm = M => '\\begin{bmatrix}' + M.map(r => r.map((v, j) => `${j ? '\\cb' : '\\ca'}{${tn(v)}}`).join(' & ')).join(' \\\\ ') + '\\end{bmatrix}';
+const bmPlain = M => '\\begin{bmatrix}' + M.map(r => r.map(v => tn(v)).join(' & ')).join(' \\\\ ') + '\\end{bmatrix}';
+const comma = n => n.toLocaleString('en-US');
+
+/* ---------- 2 × 2 eigen and singular decompositions ---------- */
+function eig2(A){
+  const a = A[0][0], b = A[0][1], c = A[1][0], d = A[1][1], tr = a + d, dt = a * d - b * c, disc = tr * tr / 4 - dt;
+  if (disc < -1e-9) return [];
+  const r = Math.sqrt(Math.max(0, disc)), ls = r < 1e-9 ? [tr / 2] : [tr / 2 + r, tr / 2 - r], out = [];
+  ls.forEach(l => {
+    let v;
+    if (Math.abs(b) > 1e-9) v = [b, l - a];
+    else if (Math.abs(c) > 1e-9) v = [l - d, c];
+    else { if (Math.abs(a - l) < 1e-9) out.push({l, v: [1, 0]}); if (Math.abs(d - l) < 1e-9) out.push({l, v: [0, 1]}); return; }
+    const n = Math.hypot(v[0], v[1]); out.push({l, v: [v[0] / n, v[1] / n]});
+  });
+  /* largest |λ| first, duplicates removed */
+  out.sort((p, q) => Math.abs(q.l) - Math.abs(p.l));
+  return out.filter((e, i) => !out.slice(0, i).some(f => Math.abs(f.v[0] * e.v[1] - f.v[1] * e.v[0]) < 1e-6));
+}
+/* A = R(θu) · diag(s1, s2) · R(−θv), turns kept within half a turn; s2 < 0 when det A < 0 */
+function svd2(A){
+  const E = XP.linalg.eigSym(mul([[A[0][0], A[1][0]], [A[0][1], A[1][1]]], A));
+  let v1 = [E.vectors[0][0], E.vectors[1][0]];
+  const s1 = Math.sqrt(Math.max(0, E.values[0]));
+  if (v1[0] < 0 || (Math.abs(v1[0]) < 1e-12 && v1[1] < 0)) v1 = [-v1[0], -v1[1]];
+  const v2 = [-v1[1], v1[0]];
+  let u1;
+  if (s1 > 1e-9) { const t = apply(A, v1); u1 = [t[0] / s1, t[1] / s1]; } else u1 = [1, 0];
+  const u2 = [-u1[1], u1[0]], Av2 = apply(A, v2), s2 = u2[0] * Av2[0] + u2[1] * Av2[1];
+  /* flipping both v's (and so both u's) gives the same product; keep whichever turns less in total */
+  let tv = Math.atan2(v1[1], v1[0]), tu = Math.atan2(u1[1], u1[0]);
+  const wrap = t => Math.atan2(Math.sin(t), Math.cos(t)), tv2 = wrap(tv + Math.PI), tu2 = wrap(tu + Math.PI);
+  if (Math.abs(tv2) + Math.abs(tu2) < Math.abs(tv) - 1e-9 + Math.abs(tu)) {
+    return {s1, s2, v1: [-v1[0], -v1[1]], v2: [-v2[0], -v2[1]], u1: [-u1[0], -u1[1]], u2: [-u2[0], -u2[1]], tv: tv2, tu: tu2};
+  }
+  return {s1, s2, v1, v2, u1, u2, tv, tu};
+}
+const near = (P, Q) => P.every((r, i) => r.every((v, j) => Math.abs(v - Q[i][j]) < 1e-6));
+
+/* ---------- the face from page 38 ---------- */
+const arc = (cx, cy, r, a0, a1, n) => Array.from({length: n + 1}, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; });
+const FACE = [
+  arc(0, 0, 1.25, 0, TAU, 72), arc(-0.45, 0.38, 0.13, 0, TAU, 18), [[0.28, 0.36], [0.43, 0.5], [0.58, 0.36]],
+  arc(0.12, 0.08, 0.62, Math.PI * 1.13, Math.PI * 1.9, 24), [[0.02, 0.24], [-0.12, -0.08], [0.07, -0.08]],
+  [[-0.42, 1.18], [-0.64, 1.62]], [[-0.18, 1.24], [-0.27, 1.7]], [[0.06, 1.25], [0.13, 1.66]]
+];
+function arrowPx(ctx, a, b, color, lw, dash){
+  const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy); if (d < 2) return;
+  const ux = dx / d, uy = dy / d, hh = Math.min(12, d * .45);
+  ctx.save(); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw || 3; ctx.lineCap = 'round'; if (dash) ctx.setLineDash(dash);
+  ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0] - ux * hh * .8, b[1] - uy * hh * .8); ctx.stroke(); ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(b[0], b[1]); ctx.lineTo(b[0] - ux * hh - uy * hh * .5, b[1] - uy * hh + ux * hh * .5); ctx.lineTo(b[0] - ux * hh + uy * hh * .5, b[1] - uy * hh - ux * hh * .5); ctx.closePath(); ctx.fill(); ctx.restore();
+}
+function tween(ms, f, done){
+  let stop = false;
+  if (RM) { f(1); if (done) done(); return () => {}; }
+  const t0 = performance.now();
+  const step = () => { if (stop) return; const u = Math.min(1, (performance.now() - t0) / ms); f(u); if (u < 1) nextFrame(step); else if (done) done(); };
+  nextFrame(step);
+  return () => { stop = true; };
+}
+
+/* ---------- the portrait and its SVD (computed here, about a tenth of a second) ---------- */
+const IMG = (function(){
+  const P = XP.data.PORTRAIT, N = P.w, A = new Float64Array(N * N);
+  for (let i = 0; i < A.length; i++) A[i] = P.px[i] / 255;
+  const R = XP.linalg.svd(A, N, N, 100);
+  return {N, A, R, total: R.energy, store: k => k * (2 * N + 1)};
+})();
+const N = IMG.N;
+/* rebuilds the rank-k picture by adding or removing whole layers */
+function Recon(){
+  const acc = new Float64Array(N * N); let k = 0;
+  function layer(i, sg){
+    const U = IMG.R.U, V = IMG.R.V, s = IMG.R.s[i] * sg;
+    for (let r = 0; r < N; r++) { const u = U[i * N + r] * s, o = r * N; if (u === 0) continue; for (let c = 0; c < N; c++) acc[o + c] += u * V[i * N + c]; }
+  }
+  return {acc, to(t){ while (k < t) layer(k++, 1); while (k > t) layer(--k, -1); return acc; }, k: () => k};
+}
+/* draw a 256 × 256 field into a square canvas: grayscale, or diverging around zero */
+const off = document.createElement('canvas'); off.width = off.height = N;
+const offCtx = off.getContext('2d'), offImg = offCtx.createImageData(N, N);
+function rgb(hex){ hex = hex.trim(); if (hex[0] === '#') { if (hex.length === 4) hex = '#' + hex[1] + hex[1] + hex[2] + hex[2] + hex[3] + hex[3]; return [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)); } const m = hex.match(/\d+/g); return m ? m.slice(0, 3).map(Number) : [128, 128, 128]; }
+function paint(cv, val, mode){
+  const {ctx, w, h} = fit(cv), d = offImg.data;
+  if (mode === 'div') {
+    const pos = rgb(C('--axis-1')), neg = rgb(C('--axis-2')), bg = rgb(C('--surface'));
+    let mx = 1e-12; for (let i = 0; i < N * N; i++) mx = Math.max(mx, Math.abs(val(i)));
+    for (let i = 0; i < N * N; i++) { const v = val(i) / mx, t = Math.min(1, Math.abs(v)), c = v >= 0 ? pos : neg; d[4 * i] = bg[0] + (c[0] - bg[0]) * t; d[4 * i + 1] = bg[1] + (c[1] - bg[1]) * t; d[4 * i + 2] = bg[2] + (c[2] - bg[2]) * t; d[4 * i + 3] = 255; }
+  } else {
+    for (let i = 0; i < N * N; i++) { const g = Math.max(0, Math.min(255, Math.round(val(i) * 255))); d[4 * i] = d[4 * i + 1] = d[4 * i + 2] = g; d[4 * i + 3] = 255; }
+  }
+  offCtx.putImageData(offImg, 0, 0);
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(off, 0, 0, w, h);
+  return {ctx, w, h};
+}
+const energyAt = k => { let e = 0; for (let i = 0; i < k; i++) e += IMG.R.s[i] ** 2; return e / IMG.total; };
+const pct = (x, d) => (100 * x).toFixed(d == null ? 1 : d) + '%';
+
+/* ---------- hero: where did the rest go? ---------- */
+(function(){
+  const RC = Recon(), sl = $('#hSlide'), hint = $('#heroHint'), go = $('#heroGo'), skip = $('#heroSkip');
+  let k = 20, guess = null, built = false, building = false, drag = false;
+  const X = () => { const r = sl.getBoundingClientRect(); return {X0: 24, X1: r.width - 24}; };
+  const kx = (kk, G) => G.X0 + (kk - 1) / 99 * (G.X1 - G.X0);
+  function drawImgs(){
+    paint($('#hOrig'), i => IMG.A[i]);
+    const acc = RC.to(k); paint($('#hRank'), i => acc[i]);
+    $('#hCap').textContent = `${k} layer${k > 1 ? 's' : ''} · ${comma(IMG.store(k))} numbers (${pct(IMG.store(k) / (N * N), 0)})`;
+  }
+  function drawSlide(){
+    const {ctx, w, h} = fit(sl), G = X(), y = 34;
+    ctx.strokeStyle = C('--line'); ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(G.X0, y); ctx.lineTo(G.X1, y); ctx.stroke();
+    ctx.strokeStyle = C('--accent'); ctx.beginPath(); ctx.moveTo(G.X0, y); ctx.lineTo(kx(k, G), y); ctx.stroke();
+    ctx.font = '11px ' + MONO; ctx.fillStyle = C('--ink-3'); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    [1, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100].forEach(t => { if (w < 420 && t % 20 && t !== 1 && t !== 10) return; ctx.fillText(t, kx(t, G), y + 10); });
+    ctx.fillStyle = C('--accent'); dot(ctx, kx(k, G), y, 8);
+    tagAt(ctx, `${k} layers`, kx(k, G), 4, C('--accent'), 4, w - 4);
+    if (guess != null) {
+      const gx = kx(guess, G); ctx.fillStyle = C('--gold');
+      ctx.beginPath(); ctx.moveTo(gx, y + 4); ctx.lineTo(gx - 8, y + 18); ctx.lineTo(gx + 8, y + 18); ctx.closePath(); ctx.fill();
+      tagAt(ctx, `your guess ${guess}`, gx, h - 16, C('--gold'), 4, w - 4);
+    }
+  }
+  function draw(){ drawImgs(); drawSlide(); }
+  const toK = e => { const r = sl.getBoundingClientRect(), G = X(); return Math.max(1, Math.min(100, Math.round(1 + (e.clientX - r.left - G.X0) / (G.X1 - G.X0) * 99))); };
+  function onPtr(e){
+    if (building) return;
+    if (!built) { guess = toK(e); go.disabled = false; skip.hidden = true; drawSlide(); XP.svdGuess = guess; if (XP.svdSpec) XP.svdSpec(); }
+    else { k = toK(e); draw(); message(); }
+  }
+  sl.addEventListener('pointerdown', e => { drag = true; try { sl.setPointerCapture(e.pointerId); } catch (_) {} onPtr(e); });
+  sl.addEventListener('pointermove', e => { if (drag) onPtr(e); });
+  sl.addEventListener('pointerup', () => drag = false); sl.addEventListener('pointercancel', () => drag = false);
+  function message(){
+    let s = `Each layer is a column pattern times a row pattern, so it costs 513 numbers. <b>${k}</b> layers cost ${comma(IMG.store(k))}, ${pct(IMG.store(k) / (N * N), 0)} of the original, and keep ${pct(energyAt(k))} of its “energy”.`;
+    if (guess != null) s += ` You guessed <b>${guess}</b>: there it uses ${pct(IMG.store(guess) / (N * N), 0)} of the numbers.`;
+    s += ` Even one layer keeps 82% of the energy, yet it is a blur; the rest went into layers so small they barely change the picture. Drag along the scale to try others.`;
+    hint.innerHTML = s;
+  }
+  go.addEventListener('click', () => {
+    building = true; go.disabled = true; hint.textContent = 'Adding the layers biggest first…';
+    tween(5200, u => { k = Math.max(1, Math.round(1 + 39 * u * u)); draw(); }, () => { building = false; built = true; k = guess || 20; draw(); message(); go.textContent = 'Build it again'; go.disabled = false; });
+  });
+  skip.addEventListener('click', () => { go.disabled = false; skip.hidden = true; });
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- 1. the eigen-sweep ---------- */
+(function(){
+  const PRE = {stretch: [[1.6, 0], [0, 0.6]], shear: [[1, 1], [0, 1]], rotate: [[0.5, -0.87], [0.87, 0.5]], sym: [[1.26, 0.9], [0.9, 2.75]]};
+  let al = 30, found = [], stop = null;
+  const st = Stage($('#e1'), {range: 3.2, height: [400, 330], editable: true, snap: .1, square: false, grid: false, arrows: true,
+    onPick(w, phase){ if (phase === 'up') return; if (stop) { stop(); stop = null; } setAl(Math.atan2(w[1], w[0]) / DEG); },
+    draw(ctx, v){
+      const M = v.M, O = v.px([0, 0]);
+      ctx.save(); ctx.strokeStyle = C('--ink-3'); ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(O[0], O[1], v.s, 0, TAU); ctx.stroke(); ctx.restore();
+      /* directions found so far */
+      found.forEach((f, i) => {
+        const L = 6, c = C(i ? '--axis-2' : '--axis-1'), a = v.px([-L * f.v[0], -L * f.v[1]]), b = v.px([L * f.v[0], L * f.v[1]]);
+        ctx.save(); ctx.strokeStyle = c; ctx.setLineDash([8, 5]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); ctx.restore();
+        const t = v.px([-2.3 * f.v[0], -2.3 * f.v[1]]); tagAt(ctx, `λ = ${fmt(f.l)}`, t[0], t[1] + 6, c, 4, v.w - 4);
+      });
+      const u = [Math.cos(al * DEG), Math.sin(al * DEG)], Au = apply(M, u), cr = u[0] * Au[1] - u[1] * Au[0], lined = Math.abs(cr) < .02 * Math.hypot(Au[0], Au[1]) + 1e-9;
+      if (lined) {
+        ctx.save(); ctx.strokeStyle = C('--gold'); ctx.globalAlpha = .35; ctx.lineWidth = 12; ctx.lineCap = 'round';
+        const p = v.px(Au); ctx.beginPath(); ctx.moveTo(O[0], O[1]); ctx.lineTo(p[0], p[1]); ctx.stroke(); ctx.restore();
+      }
+      arrowPx(ctx, O, v.px(Au), C('--ink'), 4);
+      arrowPx(ctx, O, v.px(u), C('--ink-3'), 3);
+      const lab = v.px([Au[0] * 1.08 + .1, Au[1] * 1.08 + .1]); tagAt(ctx, 'Av', lab[0], lab[1] - 8, C('--ink'), 4, v.w - 4);
+      const lv = v.px([u[0] * 1.15, u[1] * 1.15]); tagAt(ctx, 'v', lv[0], lv[1] - 8, C('--ink-3'), 4, v.w - 4);
+    }});
+  matrixUI($('#e1Mx'), st, {name: 'A'});
+  function read(){
+    const M = st.M(), u = [Math.cos(al * DEG), Math.sin(al * DEG)], Au = apply(M, u), turn = Math.atan2(u[0] * Au[1] - u[1] * Au[0], u[0] * Au[0] + u[1] * Au[1]) / DEG;
+    const E = eig2(M);
+    $('#e1Read').innerHTML = `<b>v</b> at ${Math.round(((al % 360) + 360) % 360)}° · |<i>A</i><b>v</b>| = ${fmt(Math.hypot(...Au))} · <i>A</i><b>v</b> is turned ${fmt(Math.abs(turn), 0)}° from <b>v</b>` +
+      (Math.abs(Math.sin(turn * DEG)) < .02 ? ' <b class="ok">· on the same line: an eigenvector</b>' : '') + '<br>' +
+      (found.length ? `found ${found.length}: ` + found.map((f, i) => `<b class="${i ? 'a2' : 'a1'}">λ = ${fmt(f.l)}</b> along (${fmt(f.v[0])}, ${fmt(f.v[1])})`).join(' · ') : 'none found yet') +
+      (E.length === 0 ? ' · this matrix has no directions that stay on their line' : '');
+  }
+  /* mark an eigen-direction when the swept arrow passes it */
+  function check(){
+    eig2(st.M()).forEach(e => {
+      const u = [Math.cos(al * DEG), Math.sin(al * DEG)];
+      if (Math.abs(u[0] * e.v[1] - u[1] * e.v[0]) < Math.sin(2.5 * DEG) && !found.some(f => Math.abs(f.v[0] * e.v[1] - f.v[1] * e.v[0]) < 1e-6)) found.push(e);
+    });
+    found.sort((p, q) => Math.abs(q.l) - Math.abs(p.l));
+  }
+  function setAl(a){ al = a; check(); st.redraw(); read(); }
+  st.on('frame', () => { found = found.filter(f => { const Av = apply(st.M(), f.v); return Math.abs(f.v[0] * Av[1] - f.v[1] * Av[0]) < 1e-6; }); read(); });
+  st.on('edit', () => { found = []; check(); read(); });
+  $('#e1Sweep').addEventListener('click', () => {
+    if (stop) stop();
+    const from = al, last = {a: al};
+    stop = tween(4000, u => {
+      const a = from + 360 * u;
+      for (let t = last.a; t <= a; t += 1) { al = t; check(); }
+      last.a = a; setAl(a);
+    }, () => { stop = null; });
+  });
+  function pick(k, anim){
+    pressSeg('[data-e1]', 'e1', k); found = [];
+    if (anim) st.go(PRE[k], {done: () => { check(); read(); }}); else st.setPath([{M: PRE[k]}], 1);
+    read();
+  }
+  $$('[data-e1]').forEach(b => b.addEventListener('click', () => pick(b.dataset.e1, true)));
+  pick('stretch', false); read();
+})();
+
+/* ---------- 2. circle in, ellipse out ---------- */
+(function(){
+  const PRE = {shear: [[1, 1], [0, 1]], mix: [[1.4, -0.6], [0.8, 0.9]], rotate: [[0.71, -0.71], [0.71, 0.71]], flat: [[1, 2], [0.5, 1]]};
+  const st = Stage($('#e2'), {range: 2.8, height: [380, 320], square: false, circle: true, arrows: false, grid: true,
+    draw(ctx, v){
+      const D = svd2(v.M), O = v.px([0, 0]);
+      ctx.save(); ctx.strokeStyle = C('--ink-3'); ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(O[0], O[1], v.s, 0, TAU); ctx.stroke(); ctx.restore();
+      arrowPx(ctx, O, v.px(D.v1), C('--axis-1'), 2.5, [5, 4]); arrowPx(ctx, O, v.px(D.v2), C('--axis-2'), 2.5, [5, 4]);
+      const a1 = [D.s1 * D.u1[0], D.s1 * D.u1[1]], a2 = [Math.abs(D.s2) * D.u2[0], Math.abs(D.s2) * D.u2[1]];
+      arrowPx(ctx, O, v.px(a1), C('--axis-1'), 4); if (Math.abs(D.s2) > .02) arrowPx(ctx, O, v.px(a2), C('--axis-2'), 4);
+      const t1 = v.px(a1), t2 = v.px(a2), q1 = v.px(D.v1), q2 = v.px(D.v2);
+      tagAt(ctx, `σ₁ = ${fmt(D.s1)}`, t1[0], t1[1] - 20, C('--axis-1'), 4, v.w - 4);
+      if (Math.abs(D.s2) > .02) tagAt(ctx, `σ₂ = ${fmt(Math.abs(D.s2))}`, t2[0], t2[1] - 20, C('--axis-2'), 4, v.w - 4);
+      tagAt(ctx, 'v₁', q1[0], q1[1] + 4, C('--axis-1'), 4, v.w - 4); tagAt(ctx, 'v₂', q2[0], q2[1] + 4, C('--axis-2'), 4, v.w - 4);
+    }});
+  matrixUI($('#e2Mx'), st, {name: 'A', det: true});
+  function read(){
+    const M = st.M(), D = svd2(M), s2 = Math.abs(D.s2);
+    $('#e2Read').innerHTML = `<b class="a1">σ₁ = ${fmt(D.s1)}</b> · <b class="a2">σ₂ = ${fmt(s2)}</b> · σ₁σ₂ = ${fmt(D.s1 * s2)} = |det <i>A</i>| · <b>v</b>₁ at ${fmt(D.tv / DEG, 0)}°, <b>v</b>₂ at ${fmt(D.tv / DEG + 90, 0)}°: perpendicular` + (s2 < 1e-6 ? ' · σ₂ = 0: the circle is crushed onto a line' : '');
+  }
+  st.on('frame', read);
+  function pick(k, anim){ pressSeg('[data-e2]', 'e2', k); if (anim) st.go(PRE[k]); else st.setPath([{M: PRE[k]}], 1); }
+  $$('[data-e2]').forEach(b => b.addEventListener('click', () => pick(b.dataset.e2, true)));
+  pick('shear', false); read();
+})();
+
+/* ---------- 3. the SVD stage ---------- */
+(function(){
+  const s1In = $('#s3S1'), s2In = $('#s3S2');
+  let A = [[1.2, 0.9], [-0.3, 1.1]], quiet = false;
+  const st = Stage($('#s3'), {range: 3, height: [400, 330], editable: true, snap: .1, square: false,
+    layer: {kind: 'doodle', strokes: FACE, color: '--ink', width: 2.6},
+    draw(ctx, v){
+      const s = v.st; if (s.n() < 3 || s.T() < s.n() - 1e-6) return;
+      const M = A, O = v.px([0, 0]);
+      [[0, '--axis-1'], [1, '--axis-2']].forEach(([j, c]) => {
+        const t = v.px([M[0][j], M[1][j]]);
+        ctx.save(); ctx.strokeStyle = C('--ink'); ctx.lineWidth = 1.6; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(O[0], O[1]); ctx.lineTo(t[0], t[1]); ctx.stroke();
+        ctx.setLineDash([]); ctx.beginPath(); ctx.arc(t[0], t[1], 6, 0, TAU); ctx.stroke(); ctx.restore();
+      });
+      tag(ctx, '✓ dashed and ringed: A in one move', 10, v.h - 24, C('--one'));
+    }});
+  matrixUI($('#s3Mx'), st, {name: 'A'});
+  controls($('#s3Ctl'), st);
+  function facs(){
+    const on = st.n() === 3 && st.T() > 1e-6 ? st.seg() : 0;
+    $('#s3Facs').innerHTML = `<i>A</i> = <span class="fac${on === 3 ? ' on' : ''}"><i>U</i></span><span class="fac${on === 2 ? ' on' : ''}">Σ</span><span class="fac${on === 1 ? ' on' : ''}"><i>V</i><sup>T</sup></span>`;
+  }
+  function describe(){
+    const D = svd2(A), U = rot2(D.tu), Vt = rot2(-D.tv), S = [[D.s1, 0], [0, D.s2]];
+    tex($('#s3Tex'), `\\underbrace{${bm(A)}}_{A} = \\underbrace{${bmPlain(U)}}_{U:\\ \\text{turn } ${tn(D.tu / DEG, 0)}^\\circ}\\underbrace{\\begin{bmatrix}\\ca{${tn(D.s1)}} & 0 \\\\ 0 & \\cb{${tn(D.s2)}}\\end{bmatrix}}_{\\Sigma:\\ \\text{stretch}}\\underbrace{${bmPlain(Vt)}}_{V^{\\mathsf T}:\\ \\text{turn } ${tn(-D.tv / DEG, 0)}^\\circ}`);
+    quiet = true; s1In.value = D.s1.toFixed(2); s2In.value = Math.abs(D.s2).toFixed(2); quiet = false;
+    $('#s3S1Out').textContent = fmt(D.s1); $('#s3S2Out').textContent = fmt(Math.abs(D.s2));
+    $('#s3Msg').innerHTML = D.s2 < -1e-9
+      ? `The determinant is ${fmt(det2(A))}, negative, so the stretch flips the second axis (σ₂ shown as ${fmt(D.s2)}).`
+      : `Turn by ${fmt(-D.tv / DEG, 0)}°, stretch by ${fmt(D.s1)} and ${fmt(D.s2)}, turn by ${fmt(D.tu / DEG, 0)}°.`;
+    return {D, S, Vt};
+  }
+  function keys(){
+    const {D, S, Vt} = describe();
+    return [{M: Vt, label: 'turn (Vᵀ)', angle: -D.tv}, {M: mul(S, Vt), label: 'stretch (Σ)'}, {M: mul(rot2(D.tu), mul(S, Vt)), label: 'turn (U)', angle: D.tu}];
+  }
+  $('#s3Go').addEventListener('click', () => st.play(keys()));
+  st.on('frame', facs);
+  st.on('edit', M => { A = M.map(r => r.slice()); describe(); });
+  /* σ sliders: keep the turns, change the stretch, rewrite A */
+  function fromSliders(){
+    if (quiet) return;
+    const D = svd2(A), sg = D.s2 < 0 ? -1 : 1, s1 = +s1In.value, s2 = +s2In.value * sg;
+    A = mul(rot2(D.tu), mul([[s1, 0], [0, s2]], rot2(-D.tv))).map(r => r.map(v => +v.toFixed(4)));
+    st.set(A); describe();
+  }
+  s1In.addEventListener('input', fromSliders); s2In.addEventListener('input', fromSliders);
+  st.setPath(keys(), 3); facs();
+})();
+
+/* ---------- 4. layer by layer ---------- */
+(function(){
+  const RC = Recon(), kIn = $('#lyK');
+  let fade = 1, stop = null;
+  function draw(){
+    const k = +kIn.value, i = k - 1, U = IMG.R.U, V = IMG.R.V;
+    /* the layer: u down the left, v along the top */
+    const {ctx, w, h} = paint($('#lyLayer'), p => U[i * N + Math.floor(p / N)] * V[i * N + p % N], 'div');
+    const sw = Math.max(8, w * .045), pos = C('--axis-1'), neg = C('--axis-2');
+    let mu = 1e-12, mv = 1e-12; for (let r = 0; r < N; r++) { mu = Math.max(mu, Math.abs(U[i * N + r])); mv = Math.max(mv, Math.abs(V[i * N + r])); }
+    ctx.save(); ctx.fillStyle = C('--surface'); ctx.globalAlpha = .9; ctx.fillRect(0, 0, sw + 2, h); ctx.fillRect(0, 0, w, sw + 2); ctx.restore();
+    for (let r = 0; r < N; r++) {
+      const a = U[i * N + r] / mu, b = V[i * N + r] / mv;
+      ctx.fillStyle = a >= 0 ? pos : neg; ctx.globalAlpha = Math.min(1, Math.abs(a)); ctx.fillRect(0, r / N * h, sw, h / N + .6);
+      ctx.fillStyle = b >= 0 ? pos : neg; ctx.globalAlpha = Math.min(1, Math.abs(b)); ctx.fillRect(r / N * w, 0, w / N + .6, sw);
+    }
+    ctx.globalAlpha = 1;
+    /* the running sum, with the newest layer fading in */
+    const acc = RC.to(k - 1), s = IMG.R.s[i] * fade;
+    paint($('#lySum'), p => acc[p] + s * U[i * N + Math.floor(p / N)] * V[i * N + p % N]);
+    $('#lyCapA').innerHTML = `layer ${k} on its own · <span class="lc">σ</span> = ${IMG.R.s[i].toFixed(2)}`;
+    $('#lyCapB').textContent = `layers 1 to ${k} added up`;
+    $('#lyRead').innerHTML = `layer ${k}: σ<sub>${k}</sub> = <b>${IMG.R.s[i].toFixed(2)}</b>, ${pct(IMG.R.s[i] ** 2 / IMG.total, 2)} of the energy on its own · layers 1 to ${k}: <b>${pct(energyAt(k))}</b> of the energy, ${comma(IMG.store(k))} numbers`;
+  }
+  bindRange(kIn, $('#lyKOut'), () => { fade = 1; draw(); }, v => String(v));
+  $('#lyPlay').addEventListener('click', () => {
+    if (stop) { stop(); stop = null; $('#lyPlay').textContent = 'Add layers one at a time'; return; }
+    $('#lyPlay').textContent = 'Pause';
+    const step = () => {
+      const k = +kIn.value;
+      if (k >= 40) { stop = null; $('#lyPlay').textContent = 'Add layers one at a time'; return; }
+      kIn.value = k + 1; $('#lyKOut').textContent = k + 1;
+      stop = tween(k < 8 ? 650 : 300, u => { fade = u; draw(); }, step);
+    };
+    if (+kIn.value >= 40) { kIn.value = 1; $('#lyKOut').textContent = 1; fade = 1; draw(); }
+    step();
+  });
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- 5. rank-k portrait ---------- */
+(function(){
+  const RC = Recon(), kIn = $('#cpK'), spec = $('#cpSpec');
+  function draw(){
+    const k = +kIn.value, acc = RC.to(k);
+    paint($('#cpImg'), i => acc[i]);
+    const e = energyAt(k), st = IMG.store(k) / (N * N);
+    $('#cpCap').textContent = `rank ${k}`;
+    $('#cpBarN').style.width = (100 * Math.min(1, st)) + '%'; $('#cpValN').innerHTML = `<b>${comma(IMG.store(k))}</b> of 65,536 (${pct(st)})`;
+    $('#cpBarE').style.width = (100 * e) + '%'; $('#cpValE').innerHTML = `<b>${pct(e, 2)}</b>`;
+    $('#cpBarX').style.width = (100 * Math.sqrt(1 - e)) + '%'; $('#cpValX').innerHTML = `<b>${pct(Math.sqrt(Math.max(0, 1 - e)))}</b> (the square root of the energy left out)`;
+    drawSpec(k);
+  }
+  function drawSpec(k){
+    setH(spec, 260, 220);
+    const {ctx, w, h} = fit(spec), X0 = 40, X1 = w - 8, Y1 = 10, Y0 = h - 24, all = IMG.R.all;
+    const lo = Math.log10(.01), hi = Math.log10(100), ys = v => Y0 - (Math.log10(Math.max(.01, v)) - lo) / (hi - lo) * (Y0 - Y1);
+    yGrid(ctx, X0, X1, ys, [.01, .1, 1, 10, 100], v => v >= 1 ? String(v) : String(v));
+    const bw = (X1 - X0) / all.length;
+    all.forEach((s, i) => { const y = ys(s); ctx.fillStyle = C(i < k ? '--accent' : '--ink-3'); ctx.globalAlpha = i < k ? .9 : .45; ctx.fillRect(X0 + i * bw, y, Math.max(1, bw - .3), Y0 - y); });
+    ctx.globalAlpha = 1;
+    ctx.font = '11px ' + MONO; ctx.fillStyle = C('--ink-3'); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    [1, 64, 128, 192, 256].forEach(t => ctx.fillText(t, X0 + (t - .5) * bw, Y0 + 5));
+    const kx = X0 + k * bw;
+    ctx.save(); ctx.strokeStyle = C('--ink'); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(kx, Y1); ctx.lineTo(kx, Y0); ctx.stroke(); ctx.restore();
+    tagAt(ctx, `keep ${k}`, kx, Y1, C('--ink'), X0, X1);
+    if (XP.svdGuess != null) {
+      const gx = X0 + XP.svdGuess * bw; ctx.fillStyle = C('--gold');
+      ctx.beginPath(); ctx.moveTo(gx, Y0 - 2); ctx.lineTo(gx - 6, Y0 + 9); ctx.lineTo(gx + 6, Y0 + 9); ctx.closePath(); ctx.fill();
+    }
+  }
+  bindRange(kIn, $('#cpKOut'), draw, v => String(v));
+  redraws.push(draw);
+  XP.svdSpec = () => drawSpec(+kIn.value);
+})();
+
+/* ---------- 6. one stretch to zero ---------- */
+(function(){
+  const S = XP.data.SONS, n = S.length;
+  const mx = S.reduce((s, p) => s + p.mp, 0) / n, my = S.reduce((s, p) => s + p.h, 0) / n;
+  const sx = Math.sqrt(S.reduce((s, p) => s + (p.mp - mx) ** 2, 0) / n), sy = Math.sqrt(S.reduce((s, p) => s + (p.h - my) ** 2, 0) / n);
+  const pts = S.map(p => [(p.mp - mx) / sx, (p.h - my) / sy]);
+  const TU = 25 * DEG, TV = -20 * DEG, S1 = 1.5;
+  const M = s2 => mul(rot2(TU), mul([[S1, 0], [0, s2]], rot2(-TV)));
+  const s2In = $('#f6S2');
+  let stop = null;
+  const st = Stage($('#f6'), {range: 3.6, height: [380, 320], square: false, circle: true, arrows: true,
+    layer: {kind: 'points', pts, color: '--accent', r: 2.2, alpha: .5},
+    draw(ctx, v){
+      const u1 = [Math.cos(TU), Math.sin(TU)], L = 8, a = v.px([-L * u1[0], -L * u1[1]]), b = v.px([L * u1[0], L * u1[1]]);
+      ctx.save(); ctx.strokeStyle = C('--axis-1'); ctx.globalAlpha = .6; ctx.setLineDash([8, 5]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); ctx.restore();
+      const t = v.px([3 * u1[0], 3 * u1[1]]); tagAt(ctx, 'the line of u₁', t[0], t[1] - 22, C('--axis-1'), 4, v.w - 4);
+    }});
+  function setS2(v){
+    s2In.value = v; $('#f6S2Out').textContent = (+v).toFixed(2);
+    st.set(M(+v));
+    const r = +v < 1e-6 ? 1 : 2;
+    $('#f6Read').innerHTML = `σ₁ = ${S1} · <b class="a2">σ₂ = ${(+v).toFixed(2)}</b> · |det| = σ₁σ₂ = ${(S1 * v).toFixed(2)} · rank <b>${r}</b>` + (r === 1 ? ' · the cloud is a line: one dimension gone' : '');
+  }
+  s2In.addEventListener('input', () => { if (stop) { stop(); stop = null; } setS2(+s2In.value); });
+  $('#f6Go').addEventListener('click', () => {
+    if (stop) stop();
+    const from = +s2In.value > .01 ? +s2In.value : 1.2, to = +s2In.value > .01 ? 0 : 1.2;
+    $('#f6Go').textContent = to ? 'Slide σ₂ to zero' : 'Bring σ₂ back';
+    stop = tween(1600, u => setS2(+(from + (to - from) * ease(u)).toFixed(3)), () => { stop = null; $('#f6Go').textContent = to ? 'Slide σ₂ to zero' : 'Bring σ₂ back'; });
+  });
+  setS2(1.2);
+})();
+
+/* ---------- formulas ---------- */
+tex($('#texWhy'), `\\mathbf u^{\\mathsf T}\\Sigma\\,\\mathbf u = c_1^2\\,\\ca{\\lambda_1} + c_2^2\\,\\cb{\\lambda_2}`);
+tex($('#tex3'), `A = U\\,\\Sigma\\,V^{\\mathsf T} \\qquad \\underbrace{V^{\\mathsf T}}_{\\text{turn}\\ \\ca{\\mathbf v_1},\\,\\cb{\\mathbf v_2}\\ \\text{onto the axes}}\\quad \\underbrace{\\Sigma = \\begin{bmatrix}\\ca{\\sigma_1} & 0\\\\ 0 & \\cb{\\sigma_2}\\end{bmatrix}}_{\\text{stretch the axes}}\\quad \\underbrace{U}_{\\text{turn the axes onto}\\ \\ca{\\mathbf u_1},\\,\\cb{\\mathbf u_2}}`);
+tex($('#tex4'), `A = \\ca{\\sigma_1\\,\\mathbf u_1\\mathbf v_1^{\\mathsf T}} + \\cb{\\sigma_2\\,\\mathbf u_2\\mathbf v_2^{\\mathsf T}} + \\sigma_3\\,\\mathbf u_3\\mathbf v_3^{\\mathsf T} + \\cdots \\qquad \\sigma_1 \\ge \\sigma_2 \\ge \\sigma_3 \\ge \\cdots \\ge 0`);
+
+/* ---------- 7. quiz ---------- */
+XP.quiz([
+  {s: 'Predict: the matrix has rows (3, 0) and (0, 0.5). What are its eigenvectors and eigenvalues?',
+   o: ['the horizontal axis with λ = 3 and the vertical axis with λ = 0.5', 'the two diagonals, both with λ = 1.5', 'it has none'], a: 0,
+   e: 'A stretch along the axes leaves both axes on their lines: î is tripled, ĵ is halved.'},
+  {s: 'A matrix turns the plane by 90°. Which reading is <em>wrong</em>?',
+   o: ['Its eigenvalues are both 1, because it keeps every length', 'It has no eigenvectors in the plane', 'Its singular values are both 1'], a: 0,
+   e: 'It keeps lengths, so σ₁ = σ₂ = 1, but it turns every arrow off its line, so no real direction stays put: no real eigenvectors, no real eigenvalues.'},
+  {s: 'A covariance matrix has eigenvalues 9 and 1. What is the largest variance of a shadow, and in which direction?',
+   o: ['9, along the first eigenvector', '10, along the diagonal', '3, along the first eigenvector'], a: 0,
+   e: 'uᵀΣu is a weighted average of the eigenvalues, largest (9) when u is the first eigenvector. 3 would be the standard deviation.'},
+  {s: 'A matrix sends the unit circle to an ellipse with half-axes 4 and 0.5. What is |det A|?',
+   o: ['2', '4.5', '8'], a: 0,
+   e: 'The area of the ellipse is π·4·0.5, the circle’s is π, so areas are multiplied by σ₁σ₂ = 2.'},
+  {s: 'In A = UΣVᵀ, what does each factor do to the plane?',
+   o: ['Vᵀ turns, Σ stretches along the axes, U turns', 'U stretches, Σ turns, Vᵀ flips', 'All three are stretches'], a: 0,
+   e: 'Read right to left, the order a point meets them: turn, stretch, turn.'},
+  {s: 'A 256 × 256 picture is kept to rank 10. How many numbers are stored?',
+   o: ['5,130', '2,560', '65,536'], a: 0,
+   e: 'Each layer needs σ, a column of 256 and a row of 256: 513 numbers, times 10.'},
+  {s: 'Rank 1 keeps 82% of the portrait’s energy. Which reading is <em>wrong</em>?',
+   o: ['So rank 1 already shows 82% of the face', 'So the squared error of rank 1 is 18% of the sum of squared pixels', 'So no other one-layer picture has a smaller squared error'], a: 0,
+   e: 'Energy counts every pixel squared, and most of it is the background and overall brightness. The rank-1 picture is an unrecognisable blur; the error statement and the Eckart–Young statement are both true.'},
+  {s: 'Set σ₂ to 0 in a 2 × 2 matrix. What happens to the plane?',
+   o: ['It is crushed onto the line of u₁', 'It turns by 90°', 'Nothing: σ₂ only matters for big matrices'], a: 0,
+   e: 'The stretch along the second axis becomes zero, so everything lands on the first output direction: rank 1, determinant 0.'}
+]);
+})();
+</script>
+</body>
+</html>

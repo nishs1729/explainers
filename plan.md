@@ -73,7 +73,7 @@ See [Dimensionality reduction: how these pages work](#dimred-conventions) first.
 ### [Dimensionality reduction](#dimensionality-reduction)
 - [x] [38. Matrices as transformations](https://nishs1729.github.io/explainers/data-science/transformations.html)
 - [x] [39. Projections and covariance](https://nishs1729.github.io/explainers/data-science/covariance.html)
-- [ ] [40. Eigenvectors and SVD](#svd)
+- [x] [40. Eigenvectors and SVD](https://nishs1729.github.io/explainers/data-science/svd.html)
 - [ ] [41. PCA](#pca)
 - [ ] [42. PCoA and multidimensional scaling](#pcoa)
 - [ ] [43. ⚠ The curse of dimensionality](#curse-of-dimensionality)

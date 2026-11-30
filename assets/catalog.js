@@ -326,7 +326,7 @@ window.EXPLAINERS = {
           "id": "dimensionality-reduction",
           "title": "Dimensionality reduction",
           "blurb": "The geometry needed to see high-dimensional data (matrices as motions, covariance as a shape, SVD as rotate-stretch-rotate), then the main ways of flattening a cloud into a picture: PCA, PCoA, t-SNE and UMAP, NMF and ICA.",
-          "topics": ["transformations", "covariance"]
+          "topics": ["transformations", "covariance", "svd"]
         }
       ],
       "topics": [
@@ -346,6 +346,15 @@ window.EXPLAINERS = {
           "path": "data-science/covariance.html",
           "summary": "Turn a torch across Galton’s heights and watch the shadow grow and shrink: the dot product as a shadow, the covariance matrix as a recipe for every shadow, ellipses as stretched circles of noise, whitening and the Mahalanobis distance, and why units change the shape.",
           "tags": ["covariance", "dot product", "projection", "Mahalanobis distance", "whitening"],
+          "preview": { "select": "#heroPlay", "click": ["#heroSkip", "#heroGo"] }
+        },
+        {
+          "id": "svd",
+          "title": "Eigenvectors and SVD",
+          "short": "SVD",
+          "path": "data-science/svd.html",
+          "summary": "Every matrix is a turn, a stretch and another turn. Sweep for the directions a matrix doesn’t turn, watch a circle become an ellipse, play A = UΣVᵀ step by step, and rebuild a portrait of Galton layer by layer from 16% of its numbers.",
+          "tags": ["eigenvector", "eigenvalue", "SVD", "low-rank approximation", "compression"],
           "preview": { "select": "#heroPlay", "click": ["#heroSkip", "#heroGo"] }
         }
       ]

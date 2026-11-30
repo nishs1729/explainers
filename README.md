@@ -17,6 +17,8 @@ assets/
   explainer.js          shared DOM, HiDPI canvas, chart, math, and quiz helpers (XP.lib)
   datasets.js           shared datasets for statistics explainers (XP.data)
   stage.js              the transformation stage for data-science pages (XP.stage)
+  linalg.js             eigen-decomposition and SVD, run live (XP.linalg)
+  portrait.js           Galton's portrait as pixels, made by tools/portrait.py
   quotes.js             the footer's random quotes (each with a traceable source)
   home.js               renders the home page from the catalog
   thumbs/               card images, <id>-light.png and <id>-dark.png
@@ -27,6 +29,7 @@ tools/
   check.py              checks catalog, files and every link/#anchor
   thumbs.py             regenerates the card images with headless Chrome
   verify.py             runs headless-Chrome runtime & visual diff checks
+  portrait.py           rebuilds assets/portrait.js from the source photograph
 ```
 
 Each explainer is a self-contained HTML page with only its page-specific styles
