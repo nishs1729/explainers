@@ -223,6 +223,7 @@
   function Stage(canvas, o) {
     o = Object.assign({
       range: 3.4,            // world units from the centre to the nearer edge
+      unit: 1,               // grid spacing, and the length of the drawn î, ĵ, square and circle
       center: [0, 0],
       height: [400, 330],    // css px, wide / narrow (<560 px) screens
       grid: true, ghost: true, arrows: true, ghostArrows: true,
@@ -262,7 +263,7 @@
       ctx.save(); ctx.globalAlpha = alpha == null ? 1 : alpha;
       for (let k = -N; k <= N; k++) {
         for (const dir of [0, 1]) {
-          const a = dir ? apply(M, [-N, k]) : apply(M, [k, -N]), b = dir ? apply(M, [N, k]) : apply(M, [k, N]);
+          const u = o.unit, a = dir ? apply(M, [-N * u, k * u]) : apply(M, [k * u, -N * u]), b = dir ? apply(M, [N * u, k * u]) : apply(M, [k * u, N * u]);
           const A = px(a), B = px(b);
           ctx.strokeStyle = k === 0 ? axisColor : color; ctx.lineWidth = k === 0 ? lw * 1.6 : lw;
           ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke();
@@ -272,7 +273,7 @@
     }
     function nLines(M) {
       const R = Math.hypot(geo.w, geo.h) / 2 / geo.s + Math.hypot(o.center[0], o.center[1]);
-      return Math.min(60, Math.ceil(R / Math.max(sv2(M)[1], .06)) + 1);
+      return Math.min(60, Math.ceil(R / o.unit / Math.max(sv2(M)[1], .06)) + 1);
     }
     function poly(ctx, pts, M) {
       ctx.beginPath();
@@ -286,7 +287,7 @@
       const M = st.M(), view = {ctx, w, h, M, px, world, s: geo.s, st};
       /* ghost: the untouched plane */
       if (o.ghost) {
-        const N = Math.ceil(Math.hypot(w, h) / 2 / geo.s + Math.hypot(o.center[0], o.center[1])) + 1;
+        const N = Math.ceil((Math.hypot(w, h) / 2 / geo.s + Math.hypot(o.center[0], o.center[1])) / o.unit) + 1;
         gridLines(ctx, eye(2), N, C('--line'), C('--ink-3'), 1, 1);
       }
       /* the moved grid */
@@ -301,20 +302,20 @@
         if (ov.arrows) {
           ctx.save(); ctx.setLineDash([6, 5]);
           const O = px([0, 0]);
-          [[0, '--axis-1'], [1, '--axis-2']].forEach(([j, c]) => { const t = px([ov.M[0][j], ov.M[1][j]]); arrow(ctx, O[0], O[1], t[0], t[1], C(c), 2, 11); });
+          [[0, '--axis-1'], [1, '--axis-2']].forEach(([j, c]) => { const t = px([ov.M[0][j] * o.unit, ov.M[1][j] * o.unit]); arrow(ctx, O[0], O[1], t[0], t[1], C(c), 2, 11); });
           ctx.restore();
         }
       }
       /* the unit square, shaded by its signed area */
       if (o.square) {
-        const d = det2(M), sq = [[0, 0], [1, 0], [1, 1], [0, 1]];
+        const d = det2(M), U = o.unit, sq = [[0, 0], [U, 0], [U, U], [0, U]];
         ctx.save();
         poly(ctx, sq, M); ctx.closePath();
         ctx.globalAlpha = d < 0 ? .26 : .18; ctx.fillStyle = C(d < 0 ? '--zero' : '--ink-3'); ctx.fill();
         ctx.globalAlpha = .9; ctx.strokeStyle = C('--ink-2'); ctx.lineWidth = 1.2; ctx.stroke();
         ctx.restore();
         if (o.areaLabel) {
-          const c = px(apply(M, [.5, .5]));
+          const c = px(apply(M, [U / 2, U / 2]));
           ctx.save(); ctx.font = '600 12px ' + MONO; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.lineWidth = 3; ctx.strokeStyle = C('--surface'); const t = 'area ' + fmt(d);
           ctx.strokeText(t, c[0], c[1]); ctx.fillStyle = C(d < 0 ? '--zero' : '--ink'); ctx.fillText(t, c[0], c[1]); ctx.restore();
@@ -322,7 +323,7 @@
       }
       if (o.circle) {
         ctx.save(); ctx.beginPath();
-        for (let i = 0; i <= 96; i++) { const a = i / 96 * TAU, q = px(apply(M, [Math.cos(a), Math.sin(a)])); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }
+        for (let i = 0; i <= 96; i++) { const a = i / 96 * TAU, q = px(apply(M, [o.unit * Math.cos(a), o.unit * Math.sin(a)])); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }
         ctx.strokeStyle = C('--ink'); ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
       }
       /* data layer */
@@ -360,11 +361,11 @@
         const O = px([0, 0]);
         if (o.ghostArrows && st.T() > 1e-9) {
           ctx.save(); ctx.globalAlpha = .28;
-          arrow(ctx, O[0], O[1], px([1, 0])[0], px([1, 0])[1], C('--axis-1'), 2.5, 10);
-          arrow(ctx, O[0], O[1], px([0, 1])[0], px([0, 1])[1], C('--axis-2'), 2.5, 10);
+          arrow(ctx, O[0], O[1], px([o.unit, 0])[0], px([o.unit, 0])[1], C('--axis-1'), 2.5, 10);
+          arrow(ctx, O[0], O[1], px([0, o.unit])[0], px([0, o.unit])[1], C('--axis-2'), 2.5, 10);
           ctx.restore();
         }
-        const ti = px([M[0][0], M[1][0]]), tj = px([M[0][1], M[1][1]]);
+        const U = o.unit, ti = px([M[0][0] * U, M[1][0] * U]), tj = px([M[0][1] * U, M[1][1] * U]);
         arrow(ctx, O[0], O[1], ti[0], ti[1], C('--axis-1'), 4, 14);
         arrow(ctx, O[0], O[1], tj[0], tj[1], C('--axis-2'), 4, 14);
         const lab = (t, c, txt) => {
@@ -402,7 +403,7 @@
     const snapTo = (v, s) => Math.round(v / s) * s;
     function tipHit(p) {
       const M = st.M();
-      const tips = [px([M[0][0], M[1][0]]), px([M[0][1], M[1][1]])];
+      const U = o.unit, tips = [px([M[0][0] * U, M[1][0] * U]), px([M[0][1] * U, M[1][1] * U])];
       let best = -1, bd = 22;
       tips.forEach((t, j) => { const d = Math.hypot(t[0] - p[0], t[1] - p[1]); if (d < bd) { bd = d; best = j; } });
       return best;
@@ -420,7 +421,7 @@
     }
     function dragArrow(j, p) {
       const w = world(p[0], p[1]), A = st.M();
-      A[0][j] = +snapTo(w[0], o.snap).toFixed(4); A[1][j] = +snapTo(w[1], o.snap).toFixed(4);
+      A[0][j] = +snapTo(w[0] / o.unit, o.snap).toFixed(4); A[1][j] = +snapTo(w[1] / o.unit, o.snap).toFixed(4);
       st.set(A);
       st.emit('edit', A);
     }
@@ -699,6 +700,6 @@
     stages.forEach(s => s.on('select', k => stages.forEach(t => { if (t !== s) t.select(k); })));
   }
 
-  XP.stage = {Stage, Stage3, matrixUI, controls, link,
+  XP.stage = {Stage, Stage3, matrixUI, controls, link, nextFrame, ease,
     m: {eye, copy, mul, apply, det2, det3, inv2, lerp, rot2, rot3, sv2, interp2, ease, fmt, parseNum}};
 })();

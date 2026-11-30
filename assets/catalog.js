@@ -326,7 +326,7 @@ window.EXPLAINERS = {
           "id": "dimensionality-reduction",
           "title": "Dimensionality reduction",
           "blurb": "The geometry needed to see high-dimensional data (matrices as motions, covariance as a shape, SVD as rotate-stretch-rotate), then the main ways of flattening a cloud into a picture: PCA, PCoA, t-SNE and UMAP, NMF and ICA.",
-          "topics": ["transformations"]
+          "topics": ["transformations", "covariance"]
         }
       ],
       "topics": [
@@ -337,6 +337,15 @@ window.EXPLAINERS = {
           "path": "data-science/transformations.html",
           "summary": "Four numbers move every point of the plane at once: two arrows that decide everything, a gallery of moves, area and the determinant, why order matters, why a flattened plane can’t be unflattened, and a 3-D cube casting its shadow.",
           "tags": ["linear algebra", "matrix", "determinant", "inverse", "projection"],
+          "preview": { "select": "#heroPlay", "click": ["#heroSkip", "#heroGo"] }
+        },
+        {
+          "id": "covariance",
+          "title": "Projections and Covariance",
+          "short": "Covariance",
+          "path": "data-science/covariance.html",
+          "summary": "Turn a torch across Galton’s heights and watch the shadow grow and shrink: the dot product as a shadow, the covariance matrix as a recipe for every shadow, ellipses as stretched circles of noise, whitening and the Mahalanobis distance, and why units change the shape.",
+          "tags": ["covariance", "dot product", "projection", "Mahalanobis distance", "whitening"],
           "preview": { "select": "#heroPlay", "click": ["#heroSkip", "#heroGo"] }
         }
       ]

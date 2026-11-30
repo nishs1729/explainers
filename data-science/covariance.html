@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Projections and Covariance — a visual introduction</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script>try{var t=localStorage.getItem('xp-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/explainer.css">
+<style>
+/* page 39 */
+.a1{color:var(--axis-1)}.a2{color:var(--axis-2)}.a3{color:var(--axis-3)}.gd{color:var(--gold)}
+b.a1,b.a2,span.a1,span.a2{font-weight:650}
+.hat{font-family:var(--serif);font-style:italic;font-weight:700}
+.hero-play{max-width:700px}
+canvas.turn{touch-action:none;cursor:grab}
+canvas.turn:active{cursor:grabbing}
+.mxrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px;margin:12px 0 0}
+.tex{overflow-x:auto;overflow-y:hidden}
+.tex-c{text-align:center}
+.ctrl output{min-width:3.6em}
+.quote{margin:18px auto;max-width:640px;font-family:var(--serif);font-size:17px;line-height:1.5;color:var(--ink);border-left:3px solid var(--accent);background:var(--surface);padding:12px 16px;border-radius:0 10px 10px 0}
+.quote cite{display:block;margin-top:6px;font-family:var(--sans);font-style:normal;font-size:13px;color:var(--ink-3)}
+</style>
+<script src="../assets/catalog.js" defer></script>
+<script src="../assets/site.js" defer></script>
+</head>
+<body>
+<main>
+
+<header class="hero">
+  <p class="kicker">A visual introduction</p>
+  <h1>Projections and Covariance</h1>
+  <p class="lede">A cloud of data has a shape, and the shape is nearly always an ellipse. This page measures that shape by casting shadows, packs it into three numbers, and shows that every such ellipse is a circle of plain noise pushed through a matrix.</p>
+  <div class="hero-play" id="heroPlay">
+    <p class="ask">Each dot is one of Galton’s sons. A torch shines across the cloud onto a wall, and every dot casts a shadow on it. Turn the torch: at what angle is the shadow widest? And narrowest?</p>
+    <canvas id="heroCv" class="turn" role="img" aria-label="Galton's heights as a cloud of dots, tilted upwards; a line through the middle stands for the wall that the shadows fall on"></canvas>
+    <div class="controls">
+      <button class="btn primary" id="heroGo" disabled>Spin the torch</button>
+      <button class="linkbtn" id="heroSkip">skip the guess</button>
+    </div>
+    <p class="hint" id="heroHint" aria-live="polite">Drag on the picture to aim the wall where you think the shadow will be <b>widest</b>.</p>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#dot">The dot product is a shadow</a></li>
+    <li><a href="#shadow">The shadow of a cloud</a></li>
+    <li><a href="#recipe">Covariance, the recipe</a></li>
+    <li><a href="#ellipse">Every ellipse is a stretched circle</a></li>
+    <li><a href="#whitening">Whitening, and the distance it gives</a></li>
+    <li><a href="#units">⚠ Units change the shape</a></li>
+    <li><a href="#uses">Where you will meet it</a></li>
+  </ol>
+</nav>
+
+<!-- 1 -->
+<section id="dot">
+  <div class="secnum">01</div>
+  <h2>The dot product is a shadow</h2>
+  <p>Start with one point and one line through the centre. Shine the light straight at the line, and the point’s shadow falls at the foot of a perpendicular dropped from it. How far along the line is that foot?</p>
+  <p>Let a short arrow <b class="a1">u</b> of length 1 point along the line. If the point <b>a</b> is at distance |<b>a</b>| from the centre and at angle θ to the line, the shadow is |<b>a</b>| cos θ along it: the whole length when the point lies on the line, nothing when it is at right angles, negative when it points backwards.</p>
+
+  <div class="widget">
+    <p class="widget-title">One point, one shadow</p>
+    <div class="controls">
+      <label class="ctrl">turn the line <input type="range" id="dotPhi" min="0" max="179" step="1" value="20"><output id="dotPhiOut"></output></label>
+    </div>
+    <canvas id="dotCv" class="turn" role="img" aria-label="A point on a grid, a line through the centre with a unit arrow along it, a dashed drop line from the point to the line, and the shadow length marked along the line"></canvas>
+    <div class="legend"><span><i class="sw line" style="border-color:var(--axis-1)"></i><span>the direction <b>u</b>, length 1</span></span><span><i class="sw dot" style="background:var(--ink)"></i><span>the point <b>a</b> (drag it)</span></span><span><i class="sw line" style="border-color:var(--accent)"></i><span>its shadow</span></span></div>
+    <div class="readout" id="dotRead" style="margin-top:8px" aria-live="polite"></div>
+  </div>
+  <p>There is a quicker way to get the same number, with no angles at all: multiply matching coordinates and add.</p>
+  <div class="tex" id="tex1"></div>
+  <p>That sum is the <strong>dot product</strong>. The <a href="transformations.html">last page</a> explains why it works. Reading off a shadow is itself a move: it squashes the whole plane onto one line, so it has a matrix, one row of two numbers [<span class="a1"><i>u</i><sub>1</sub> <i>u</i><sub>2</sub></span>]. Its columns say where <span class="a1 hat">î</span> and <span class="a2 hat">ĵ</span> land, at <i>u</i><sub>1</sub> and <i>u</i><sub>2</sub> along the line. The point <b>a</b> is <i>a</i><sub>1</sub> steps of <span class="a1 hat">î</span> and <i>a</i><sub>2</sub> of <span class="a2 hat">ĵ</span>, so it lands at <i>a</i><sub>1</sub><i>u</i><sub>1</sub> + <i>a</i><sub>2</sub><i>u</i><sub>2</sub>. A dot product is a 1 × 2 matrix at work.</p>
+</section>
+
+<!-- 2 -->
+<section id="shadow">
+  <div class="secnum">02</div>
+  <h2>The shadow of a cloud</h2>
+  <p>Now drop every point at once. Galton’s heights are drawn here in inches from the average: across, the parents’ average height (the <strong>mid-parent</strong>); up, the son’s own. Each of the 481 shadows is one dot product, and together they pile up along the line into a one-dimensional dataset with a spread of its own.</p>
+
+  <div class="widget">
+    <p class="widget-title">★ The torch</p>
+    <div class="controls">
+      <label class="ctrl">angle <input type="range" id="tcPhi" min="0" max="179" step="1" value="0"><output id="tcPhiOut"></output></label>
+      <button class="btn primary" id="tcDrop">Drop the points</button>
+      <button class="btn" id="tcSweep">Sweep half a turn</button>
+      <button class="btn" id="tcMark">Mark the widest and narrowest</button>
+    </div>
+    <canvas id="tcCv" class="turn" role="img" aria-label="Galton's heights with a line through the centre at the chosen angle; dots slide along dashed drop lines onto it"></canvas>
+    <div class="pair">
+      <div><p class="mcap">Where the shadows fall</p><canvas id="tcHist" style="height:190px" role="img" aria-label="Histogram of the 481 shadow positions along the line, with one standard deviation either side marked"></canvas></div>
+      <div><p class="mcap">Variance in each direction</p><canvas id="tcPolar" style="height:190px" role="img" aria-label="A polar curve: for each direction visited so far, the variance of the shadows in that direction, drawn as the distance from the centre"></canvas></div>
+    </div>
+    <div class="legend"><span><i class="sw dot" style="background:var(--accent)"></i><span>sons and their shadows</span></span><span><i class="sw dash" style="border-color:var(--ink-3)"></i><span>drop lines</span></span><span><i class="sw line" style="border-color:var(--axis-1)"></i><span>widest</span></span><span><i class="sw dash" style="border-color:var(--axis-2)"></i><span>narrowest</span></span><span id="tcGoldLeg" hidden><i class="sw dash" style="border-color:var(--gold)"></i><span>your guesses</span></span></div>
+    <div class="readout" id="tcRead" style="margin-top:8px" aria-live="polite"></div>
+  </div>
+  <p>Drag the picture, or sweep, and the curve on the right draws itself. Its distance from the centre in each direction is the <strong>variance</strong> of the shadows in that direction, the average squared distance of a shadow from the middle. (Averaging over all 481 rather than 480 makes a difference of 0.2%, and keeps the arithmetic clean.) Near 65°, along the cloud, the shadows spread widest, with variance 7.9 square inches. Near 155°, across it, they huddle closest, with 2.1.</p>
+  <p>Those two directions are exactly at right angles. That is not a coincidence of these heights. For every cloud, of any shape, the widest and narrowest shadow directions are perpendicular. The next page shows why. The widest direction has a famous name, the <strong>first principal component</strong>, and finding it is the whole of the PCA page.</p>
+</section>
+
+<!-- 3 -->
+<section id="recipe">
+  <div class="secnum">03</div>
+  <h2>Covariance, the recipe</h2>
+  <p>Turning the torch means dropping 481 points, then dropping them again at every new angle. There is a shortcut. With the heights measured from their averages, a son at (<i>x</i>, <i>y</i>) casts his shadow at <i>s</i> = <span class="a1"><i>u</i><sub>1</sub></span><i>x</i> + <span class="a1"><i>u</i><sub>2</sub></span><i>y</i>. Square it, average over all the sons, and the variance of the shadow splits into three averages that do not depend on the angle at all:</p>
+  <div class="tex" id="tex3"></div>
+  <p>Two of them are old friends: the <strong>variance</strong> of the mid-parent heights, σ<sub><i>x</i></sub><sup>2</sup>, and of the sons’ heights, σ<sub><i>y</i></sub><sup>2</sup>. The third, the average of <i>x</i> times <i>y</i>, is the <strong>covariance</strong> σ<sub><i>xy</i></sub>. It is positive when the two tend to be above or below average together, negative when one tends to be up when the other is down, and near zero when there is no straight-line tendency either way. Stack the three into a square table and you have the <strong>covariance matrix</strong> Σ (“sigma”), and the shadow variance in direction <b class="a1">u</b> is <b class="a1">u</b><sup>T</sup>Σ<b class="a1">u</b>. That formula traced exactly the curve you just swept.</p>
+
+  <div class="widget">
+    <p class="widget-title">Covariance, son by son</p>
+    <div class="controls">
+      <button class="btn" id="cvShuffle">Shuffle the sons among the families</button>
+    </div>
+    <canvas id="cvCv" role="img" aria-label="Galton's heights; dots in the upper-right and lower-left quarters, whose products are positive, in one colour, and the others in a second colour"></canvas>
+    <div class="legend"><span><i class="sw dot" style="background:var(--axis-1)"></i><span><i>x</i>·<i>y</i> positive (both above or both below average)</span></span><span><i class="sw dot" style="background:var(--axis-2)"></i><span><i>x</i>·<i>y</i> negative</span></span></div>
+    <div class="tex tex-c" id="cvTex"></div>
+    <div class="readout" id="cvRead" aria-live="polite"></div>
+  </div>
+  <p>The sons’ heights vary more than the mid-parents’ (6.9 against 3.1 square inches), because a mid-parent is an average of two people and averages vary less. The covariance, 2.2, is positive: tall parents tend to have tall sons. Shuffle the sons among the families and each son slides up or down to a random family’s line. The two variances stay the same, but the covariance collapses towards zero and the cloud stops leaning.</p>
+</section>
+
+<!-- 4 -->
+<section id="ellipse">
+  <div class="secnum">04</div>
+  <h2>Every ellipse is a stretched circle</h2>
+  <p>Where do tilted, oval clouds come from? Start with the plainest noise there is: points whose two coordinates are independent draws from the <a href="../probability/normal.html">standard normal</a>. The cloud is round, with variance 1 in every direction, so its covariance matrix is the identity <i>I</i>. Now push it through a matrix <i>A</i>, exactly as the face was moved on the last page.</p>
+
+  <div class="widget">
+    <p class="widget-title">Circle to ellipse</p>
+    <div class="controls">
+      <label class="ctrl"><span class="a1">σ<sub>x</sub></span> <input type="range" id="elSx" min="0.2" max="2.2" step="0.05" value="1.4"><output id="elSxOut"></output></label>
+      <label class="ctrl"><span class="a2">σ<sub>y</sub></span> <input type="range" id="elSy" min="0.2" max="2.2" step="0.05" value="0.9"><output id="elSyOut"></output></label>
+      <label class="ctrl">correlation ρ <input type="range" id="elR" min="-0.95" max="0.95" step="0.01" value="0.6"><output id="elROut"></output></label>
+    </div>
+    <canvas id="elCv" role="img" aria-label="500 dots of round noise pushed through a matrix into a tilted oval, with the image of the unit circle drawn as an ellipse and the arrows i-hat and j-hat"></canvas>
+    <div class="mxrow">
+      <div id="elMx"></div>
+      <button class="btn" id="elWhite">Whiten: play it backwards</button>
+    </div>
+    <div id="elCtl"></div>
+    <div class="tex tex-c" id="elTex"></div>
+    <div class="readout" id="elRead" aria-live="polite"></div>
+  </div>
+  <p>The round cloud becomes an oval, and the circle that held about 39% of the points (one standard deviation in every direction) becomes an ellipse holding the same 39%. Its covariance matrix follows in one line from the shadow recipe:</p>
+  <div class="tex" id="tex4"></div>
+  <p>So every covariance matrix is the shape of some stretched circle, and every tilted cloud of normal data is round noise pushed through some matrix. The sliders use one particular <i>A</i> for each shape, but it is not the only one. Drag <span class="a1 hat">î</span> and <span class="a2 hat">ĵ</span> and you can find many different matrices that give the same ellipse: round noise looks the same after any rotation, so turning it before the push changes nothing. This picture of a tilted cloud as a stretched circle is the same one behind correlation, which squashes the circle along a diagonal.</p>
+</section>
+
+<!-- 5 -->
+<section id="whitening">
+  <div class="secnum">05</div>
+  <h2>Whitening, and the distance it gives</h2>
+  <p>Play the move backwards and the ellipse turns round again. For real data the recipe is the same: find any matrix <i>A</i> with <i>AA</i><sup>T</sup> = Σ, then apply its inverse. The cloud comes out round, with variance 1 in every direction and no covariance left. This is called <strong>whitening</strong> (round noise is also called <em>white</em> noise).</p>
+  <p>Distance from the centre, measured after whitening, is the <strong>Mahalanobis distance</strong>. It counts how many standard deviations a point is from the average <em>in its own direction</em>, so a step along the cloud’s long axis counts for less than the same step across it:</p>
+  <div class="tex" id="tex5"></div>
+  <p>Circles around the centre after whitening are ellipses before it. Those ellipses are lines of equal unusualness. Galton saw them in this very kind of table in 1886: he noticed that lines joining equal counts of families were concentric ellipses, and had a mathematician check the shape.</p>
+
+  <div class="widget">
+    <p class="widget-title">Who’s the odd one out?</p>
+    <p class="cast-q" id="ooAsk"></p>
+    <canvas id="ooCv" role="img" aria-label="Galton's heights in inches with two families marked P and Q and dashed ellipses of equal Mahalanobis distance; whitening turns the ellipses into circles"></canvas>
+    <div class="controls">
+      <button class="btn" id="ooP">P is more unusual</button>
+      <button class="btn" id="ooQ">Q is more unusual</button>
+      <button class="btn primary" id="ooNext" hidden>Next pair</button>
+    </div>
+    <div id="ooCtl"></div>
+    <div class="readout" id="ooScore" aria-live="polite"></div>
+    <p class="msg" id="ooMsg" aria-live="polite"></p>
+  </div>
+  <p>Before whitening the picture is in inches, and one grid square is 2 inches. After whitening the same grid squares count standard deviations: the dashed rings, at 1, 2 and 3, are circles of equal Mahalanobis distance. A son 3 inches shorter than average, born to parents 4 inches taller than average, lies closer to the centre in inches than a son 6 inches taller than average from the same parents, yet he is the rarer family, because he goes against the lean of the cloud. Prasanta Chandra Mahalanobis introduced the distance in 1936 to compare measurements of people across groups in India, and it is now the standard way to find points that are unusual in many columns at once.</p>
+</section>
+
+<!-- 6 -->
+<section id="units">
+  <div class="secnum">06</div>
+  <h2>⚠ Units change the shape</h2>
+  <p>Nothing about the ellipse is fixed by the people in it alone. It also depends on the ruler. Measure the parents in centimetres and every mid-parent number grows by 2.54: the cloud stretches sideways, and the widest direction swings round with it.</p>
+
+  <div class="widget">
+    <p class="widget-title">Change the ruler</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Units">
+        <button class="btn on" data-un="in" aria-pressed="true">both in inches</button>
+        <button class="btn" data-un="px" aria-pressed="false">parents in centimetres</button>
+        <button class="btn" data-un="sx" aria-pressed="false">sons in centimetres</button>
+        <button class="btn" data-un="both" aria-pressed="false">both in centimetres</button>
+      </div>
+    </div>
+    <canvas id="unCv" role="img" aria-label="Galton's heights stretched by a change of units, with the widest and narrowest shadow directions drawn through the centre"></canvas>
+    <div id="unCtl"></div>
+    <div class="readout" id="unRead" aria-live="polite"></div>
+  </div>
+  <p>With both columns in inches the widest direction is at 65°. Put the parents in centimetres and it drops to 20°; put the sons in centimetres and it rises to 82°. Put both in centimetres and it is back at 65°, because stretching both columns equally only enlarges the picture. The “most important direction” of a cloud is partly a choice of units. When columns are measured in different units, such as heights and weights, or dollars and percentages, there is no natural common ruler, and the usual fix is to measure each column in its own standard deviations. That is <strong>standardising</strong>, and it is the first decision on the PCA page.</p>
+</section>
+
+<!-- 7 -->
+<section id="uses">
+  <div class="secnum">07</div>
+  <h2>Where you will meet it</h2>
+  <div class="cards">
+    <div class="card"><h4>Investment risk</h4><p>A portfolio is a direction: <i>w</i> dollars in each asset. Its variance is <i>w</i><sup>T</sup>Σ<i>w</i>, the shadow formula with the assets’ covariance matrix. Harry Markowitz built modern portfolio theory on it in 1952.</p></div>
+    <div class="card"><h4>Spotting anomalies</h4><p>Fraud checks, factory sensors and medical screens flag readings with a large Mahalanobis distance: unusual for the combination of columns, even when each column alone looks ordinary.</p></div>
+    <div class="card"><h4>GPS and tracking</h4><p>A position estimate comes with a covariance matrix, drawn on maps as an error ellipse. Navigation filters carry it forward and shrink it as new readings arrive.</p></div>
+    <div class="card"><h4>Machine learning</h4><p>Whitening the inputs before training removes redundant directions and puts every direction on the same scale; it is a standard step for images and sensor data.</p></div>
+    <div class="card"><h4>The multivariate normal</h4><p>The bell curve in many dimensions is round noise pushed through a matrix. Its density depends on a point only through the Mahalanobis distance.</p></div>
+    <div class="card"><h4>This series</h4><p>PCA is the torch turned to its widest setting; the next page shows how to find that angle with no sweeping at all.</p></div>
+  </div>
+
+  <h3>Check yourself</h3>
+  <div class="widget">
+    <div class="quiz" id="quiz"></div>
+    <div class="readout" id="quizScore" style="margin-top:10px" aria-live="polite"></div>
+  </div>
+
+  <p>Sources: F. Galton, “Regression towards mediocrity in hereditary stature”, <i>Journal of the Anthropological Institute</i> 15 (1886); P. C. Mahalanobis, “On the generalised distance in statistics”, <i>Proceedings of the National Institute of Sciences of India</i> 2 (1936); H. Markowitz, “Portfolio selection”, <i>Journal of Finance</i> 7 (1952). The heights are Galton’s family records as transcribed by J. A. Hanley, <i>The American Statistician</i> 58 (2004).</p>
+  <p>Next: the widest and narrowest directions, found without sweeping, and the rotate-stretch-rotate inside every matrix. <strong>Eigenvectors and SVD</strong> (coming soon).</p>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="../assets/explainer.js"></script>
+<script src="../assets/datasets.js"></script>
+<script src="../assets/stage.js"></script>
+<script>
+(function(){
+'use strict';
+const {$, $$, C, MONO, TAU, RM, fit, redraws, markAllOverflow, pressSeg, setH, yGrid, xAxis, dot, tag, tagAt, emptyNote, bindRange} = XP.lib;
+const {Stage, matrixUI, controls, nextFrame, ease} = XP.stage;
+const {mul, apply, inv2, fmt} = XP.stage.m;
+const DEG = Math.PI / 180;
+
+/* ---------- KaTeX with colours tied to the arrows ---------- */
+const MACROS = {'\\ca': '\\htmlClass{a1}{#1}', '\\cb': '\\htmlClass{a2}{#1}', '\\ihat': '\\hat{\\imath}', '\\jhat': '\\hat{\\jmath}'};
+function tex(el, s, display){
+  if (!el) return;
+  if (window.katex) {
+    try { katex.render(s, el, {displayMode: display !== false, throwOnError: false, strict: 'ignore', macros: Object.assign({}, MACROS), trust: c => c.command === '\\htmlClass'}); markAllOverflow(); return; } catch (e) {}
+  }
+  el.textContent = s;
+}
+const tn = (v, d) => fmt(v, d).replace('−', '-');
+const bm = (M, d) => '\\begin{bmatrix}' + M.map(r => r.map((v, j) => `${j ? '\\cb' : '\\ca'}{${tn(v, d)}}`).join(' & ')).join(' \\\\ ') + '\\end{bmatrix}';
+
+/* ---------- Galton's sons, in inches from the averages ---------- */
+const HT = (function(){
+  const S = XP.data.SONS, n = S.length;
+  const mx = S.reduce((s, p) => s + p.mp, 0) / n, my = S.reduce((s, p) => s + p.h, 0) / n;
+  const pts = S.map(p => [p.mp - mx, p.h - my]);
+  let a = 0, b = 0, c = 0;
+  pts.forEach(([x, y]) => { a += x * x; b += x * y; c += y * y; });
+  a /= n; b /= n; c /= n;
+  return {pts, n, Sig: [[a, b], [b, c]]};
+})();
+/* variance of the shadows in direction φ (degrees): uᵀΣu */
+function shadowVar(S, phi){ const u = Math.cos(phi * DEG), v = Math.sin(phi * DEG); return u * u * S[0][0] + 2 * u * v * S[0][1] + v * v * S[1][1]; }
+/* widest and narrowest directions (degrees in [0, 180)) and their variances */
+function axes(S){
+  const a = S[0][0], b = S[0][1], c = S[1][1], m = (a + c) / 2, r = Math.sqrt(((a - c) / 2) ** 2 + b * b);
+  let th = .5 * Math.atan2(2 * b, a - c) / DEG; th = (th + 180) % 180;
+  return {wide: th, narrow: (th + 90) % 180, l1: m + r, l2: m - r};
+}
+const AX = axes(HT.Sig);
+const angDiff = (a, b) => { const d = Math.abs(a - b) % 180; return Math.min(d, 180 - d); };
+const deg = v => Math.round(v) + '°';
+let GUESS = {wide: null, narrow: null};   /* the reader's hero guesses, reused by the torch */
+
+/* ---------- a plain plane drawn on a canvas ---------- */
+function plane(cv, range, hts){
+  setH(cv, hts[0], hts[1]);
+  const {ctx, w, h} = fit(cv), s = Math.min(w, h) / (2 * range), cx = w / 2, cy = h / 2;
+  return {ctx, w, h, s, cx, cy, px: p => [cx + p[0] * s, cy - p[1] * s], world: (x, y) => [(x - cx) / s, -(y - cy) / s]};
+}
+function grid(V, step){
+  const {ctx, w, h, s, cx, cy} = V;
+  ctx.save(); ctx.lineWidth = 1;
+  for (let k = -Math.ceil(w / 2 / s / step); k * step * s <= w / 2 + 1; k++) {
+    const x = Math.round(cx + k * step * s) + .5;
+    ctx.strokeStyle = C(k ? '--line' : '--ink-3'); ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+  }
+  for (let k = -Math.ceil(h / 2 / s / step); k * step * s <= h / 2 + 1; k++) {
+    const y = Math.round(cy - k * step * s) + .5;
+    ctx.strokeStyle = C(k ? '--line' : '--ink-3'); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+  }
+  ctx.restore();
+}
+function axisNames(V, xs, ys){
+  const {ctx, w, h} = V;
+  ctx.font = '11px ' + MONO; ctx.fillStyle = C('--ink-3'); ctx.textBaseline = 'bottom';
+  ctx.textAlign = 'right'; ctx.fillText(xs, w - 6, V.cy - 4);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(ys, V.cx + 6, 6);
+}
+/* a full line through the centre at angle φ */
+function lineAt(V, phi, color, lw, dash, alpha){
+  const L = Math.hypot(V.w, V.h) / V.s, u = [Math.cos(phi * DEG), Math.sin(phi * DEG)];
+  const a = V.px([-L * u[0], -L * u[1]]), b = V.px([L * u[0], L * u[1]]);
+  const {ctx} = V; ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lw || 2; if (dash) ctx.setLineDash(dash); if (alpha != null) ctx.globalAlpha = alpha;
+  ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); ctx.restore();
+}
+/* label placed along the line at distance r (world units) */
+function lineTag(V, phi, r, text, color){
+  const p = V.px([r * Math.cos(phi * DEG), r * Math.sin(phi * DEG)]);
+  tagAt(V.ctx, text, p[0], p[1] - 8, color, 4, V.w - 4);
+}
+function arrowPx(ctx, a, b, color, lw){
+  const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy); if (d < 2) return;
+  const ux = dx / d, uy = dy / d, hh = Math.min(11, d * .45);
+  ctx.save(); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw || 3; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0] - ux * hh * .8, b[1] - uy * hh * .8); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(b[0], b[1]); ctx.lineTo(b[0] - ux * hh - uy * hh * .5, b[1] - uy * hh + ux * hh * .5); ctx.lineTo(b[0] - ux * hh + uy * hh * .5, b[1] - uy * hh - ux * hh * .5); ctx.closePath(); ctx.fill(); ctx.restore();
+}
+/* pointer angle about the canvas centre, folded into [0, 180) */
+function pointerAngle(cv, e){
+  const r = cv.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = -(e.clientY - r.top - r.height / 2);
+  return ((Math.round(Math.atan2(y, x) / DEG) % 180) + 180) % 180;
+}
+function dragAngle(cv, on, up){
+  let drag = false;
+  cv.addEventListener('pointerdown', e => { drag = true; try { cv.setPointerCapture(e.pointerId); } catch (_) {} on(pointerAngle(cv, e)); });
+  cv.addEventListener('pointermove', e => { if (drag) on(pointerAngle(cv, e)); });
+  const end = () => { if (drag) { drag = false; if (up) up(); } };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+}
+/* a short animation with easing; instant under reduced motion */
+function tween(ms, f, done){
+  let stop = false;
+  if (RM) { f(1); if (done) done(); return () => {}; }
+  const t0 = performance.now();
+  const step = () => { if (stop) return; const u = Math.min(1, (performance.now() - t0) / ms); f(u); if (u < 1) nextFrame(step); else if (done) done(); };
+  nextFrame(step);
+  return () => { stop = true; };
+}
+const shadowSD = phi => Math.sqrt(shadowVar(HT.Sig, phi));
+
+/* ---------- hero: aim the torch ---------- */
+(function(){
+  const cv = $('#heroCv'), hint = $('#heroHint'), go = $('#heroGo'), skip = $('#heroSkip');
+  let step = 'wide', phi = null, spinning = false, done = false;
+  function draw(){
+    const V = plane(cv, 8.6, [380, 320]), {ctx} = V;
+    grid(V, 2); axisNames(V, 'parents →', '↑ son');
+    const show = phi != null && (spinning || done);
+    const u = show ? [Math.cos(phi * DEG), Math.sin(phi * DEG)] : null;
+    if (show) {
+      ctx.save(); ctx.strokeStyle = C('--ink-3'); ctx.globalAlpha = .16; ctx.lineWidth = 1;
+      HT.pts.forEach(p => { const d = p[0] * u[0] + p[1] * u[1], a = V.px(p), b = V.px([d * u[0], d * u[1]]); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); });
+      ctx.restore();
+    }
+    ctx.save(); ctx.globalAlpha = .5; ctx.fillStyle = C('--accent');
+    HT.pts.forEach(p => { const q = V.px(p); dot(ctx, q[0], q[1], 2.2); }); ctx.restore();
+    if (done) {
+      lineAt(V, AX.narrow, C('--axis-2'), 2, [6, 5]);
+      lineTag(V, AX.narrow, 6.6, `narrowest ${deg(AX.narrow)}`, C('--axis-2'));
+    }
+    if (show) {
+      lineAt(V, phi, C(done && angDiff(phi, AX.wide) < .6 ? '--axis-1' : '--ink'), 2);
+      /* the shadow: ±2 SD along the line */
+      const sd = shadowSD(phi), a = V.px([-2 * sd * u[0], -2 * sd * u[1]]), b = V.px([2 * sd * u[0], 2 * sd * u[1]]);
+      ctx.save(); ctx.strokeStyle = C('--accent'); ctx.globalAlpha = .35; ctx.lineWidth = 12; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); ctx.restore();
+      ctx.save(); ctx.fillStyle = C('--accent'); ctx.globalAlpha = .55;
+      HT.pts.forEach(p => { const d = p[0] * u[0] + p[1] * u[1], q = V.px([d * u[0], d * u[1]]); dot(ctx, q[0], q[1], 1.6); }); ctx.restore();
+      tag(ctx, `${deg(phi)} · shadow SD ${sd.toFixed(1)} in`, 8, 8, C('--ink'));
+    }
+    [['wide', 'your widest'], ['narrow', 'your narrowest']].forEach(([k, t]) => {
+      const g = GUESS[k]; if (g == null) return;
+      lineAt(V, g, C('--gold'), 2, [3, 4], .9); lineTag(V, g, k === 'wide' ? 7.2 : -7.2, `${t} ${deg(g)}`, C('--gold'));
+    });
+    if (!show && GUESS.wide == null && step === 'wide') emptyNote(ctx, V.w, V.h * .35, 'drag to aim the widest shadow');
+  }
+  function message(){
+    let s = `The shadow is widest at <b>${deg(AX.wide)}</b>, along the cloud (SD ${Math.sqrt(AX.l1).toFixed(1)} inches), and narrowest at <b>${deg(AX.narrow)}</b>, across it (SD ${Math.sqrt(AX.l2).toFixed(1)} inches). The two are exactly <b>90°</b> apart.`;
+    if (GUESS.wide != null) s += ` Your guesses were ${angDiff(GUESS.wide, AX.wide).toFixed(0)}° and ${angDiff(GUESS.narrow, AX.narrow).toFixed(0)}° off.`;
+    s += ` Drag the picture to turn the torch yourself.`;
+    hint.innerHTML = s;
+  }
+  dragAngle(cv, a => {
+    if (spinning) return;
+    if (done) { phi = a; draw(); return; }
+    if (step === 'wide') GUESS.wide = a; else if (step === 'narrow') GUESS.narrow = a;
+    draw();
+  }, () => {
+    if (done || spinning) return;
+    if (step === 'wide' && GUESS.wide != null) { step = 'narrow'; hint.innerHTML = 'Now drag again to aim where the shadow will be <b>narrowest</b>.'; }
+    else if (step === 'narrow' && GUESS.narrow != null) { step = 'ready'; go.disabled = false; skip.hidden = true; hint.textContent = 'Now spin the torch and watch the shadow.'; }
+  });
+  skip.addEventListener('click', () => { step = 'ready'; go.disabled = false; skip.hidden = true; });
+  go.addEventListener('click', () => {
+    spinning = true; done = false; go.disabled = true; hint.textContent = 'Turning the torch half a turn…';
+    const end = 180 + AX.wide;
+    tween(4200, u => { phi = (end * ease(u)) % 180; draw(); }, () => {
+      spinning = false; done = true; phi = AX.wide; go.disabled = false; go.textContent = 'Spin again'; message(); draw();
+      const lg = $('#tcGoldLeg'); if (lg) lg.hidden = GUESS.wide == null;
+      if (XP.torchRedraw) XP.torchRedraw();
+    });
+  });
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- 1. one point, one shadow ---------- */
+(function(){
+  const cv = $('#dotCv'), phiIn = $('#dotPhi');
+  let a = [2, 1.5], drag = false;
+  const R = 3.2;
+  function draw(){
+    const V = plane(cv, R, [360, 320]), {ctx} = V, phi = +phiIn.value, u = [Math.cos(phi * DEG), Math.sin(phi * DEG)];
+    grid(V, 1);
+    lineAt(V, phi, C('--ink-3'), 1.5);
+    const d = a[0] * u[0] + a[1] * u[1], foot = [d * u[0], d * u[1]], O = V.px([0, 0]), A = V.px(a), F = V.px(foot);
+    /* drop line */
+    ctx.save(); ctx.strokeStyle = C('--ink-3'); ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(F[0], F[1]); ctx.stroke(); ctx.restore();
+    /* right-angle mark */
+    if (Math.hypot(A[0] - F[0], A[1] - F[1]) > 14 && Math.abs(d) * V.s > 14) {
+      const k = 9, n = [(A[0] - F[0]), (A[1] - F[1])], nl = Math.hypot(...n), uu = [u[0], -u[1]], sg = d >= 0 ? -1 : 1;
+      const p1 = [F[0] + uu[0] * k * sg, F[1] + uu[1] * k * sg], p2 = [p1[0] + n[0] / nl * k, p1[1] + n[1] / nl * k], p3 = [F[0] + n[0] / nl * k, F[1] + n[1] / nl * k];
+      ctx.save(); ctx.strokeStyle = C('--ink-3'); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.lineTo(p3[0], p3[1]); ctx.stroke(); ctx.restore();
+    }
+    /* the shadow */
+    ctx.save(); ctx.strokeStyle = C('--accent'); ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.globalAlpha = .75;
+    ctx.beginPath(); ctx.moveTo(O[0], O[1]); ctx.lineTo(F[0], F[1]); ctx.stroke(); ctx.restore();
+    /* angle θ between a and u */
+    const ta = Math.atan2(a[1], a[0]), tu = phi * DEG;
+    let dth = ta - tu; while (dth > Math.PI) dth -= TAU; while (dth < -Math.PI) dth += TAU;
+    ctx.save(); ctx.strokeStyle = C('--ink-2'); ctx.lineWidth = 1.2; ctx.beginPath();
+    ctx.arc(O[0], O[1], 26, -tu, -(tu + dth), dth > 0); ctx.stroke(); ctx.restore();
+    const mid = tu + dth / 2; ctx.font = 'italic 14px Georgia,serif'; ctx.fillStyle = C('--ink-2'); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('θ', O[0] + 38 * Math.cos(mid), O[1] - 38 * Math.sin(mid));
+    arrowPx(ctx, O, A, C('--ink-2'), 2);
+    arrowPx(ctx, O, V.px(u), C('--axis-1'), 4);
+    ctx.fillStyle = C('--ink'); dot(ctx, A[0], A[1], 7); ctx.fillStyle = C('--surface'); dot(ctx, A[0], A[1], 2.8);
+    tagAt(ctx, `a = (${fmt(a[0], 1)}, ${fmt(a[1], 1)})`, A[0], A[1] - 26, C('--ink'), 4, V.w - 4);
+    tagAt(ctx, `shadow ${fmt(d)}`, F[0], F[1] + 10, C('--accent'), 4, V.w - 4);
+    const th = Math.abs(dth) / DEG, len = Math.hypot(a[0], a[1]);
+    $('#dotRead').innerHTML =
+      `<b>a</b> = (${fmt(a[0], 1)}, ${fmt(a[1], 1)}) · <b class="a1">u</b> = (${fmt(u[0])}, ${fmt(u[1])}) at ${phi}°<br>` +
+      `|<b>a</b>| cos θ = ${fmt(len)} × cos ${th.toFixed(0)}° = <b>${fmt(d)}</b><br>` +
+      `a₁u₁ + a₂u₂ = ${fmt(a[0], 1)} × ${fmt(u[0])} + ${fmt(a[1], 1)} × ${fmt(u[1])} = <b>${fmt(d)}</b>` +
+      (d < -1e-9 ? ' <span class="warn">(negative: the shadow falls behind the centre)</span>' : '');
+  }
+  function setA(e){
+    const r = cv.getBoundingClientRect(), s = Math.min(r.width, r.height) / (2 * R);
+    a = [Math.max(-3, Math.min(3, Math.round((e.clientX - r.left - r.width / 2) / s * 10) / 10)), Math.max(-3, Math.min(3, Math.round(-(e.clientY - r.top - r.height / 2) / s * 10) / 10))];
+    draw();
+  }
+  cv.addEventListener('pointerdown', e => { drag = true; try { cv.setPointerCapture(e.pointerId); } catch (_) {} setA(e); });
+  cv.addEventListener('pointermove', e => { if (drag) setA(e); });
+  cv.addEventListener('pointerup', () => drag = false); cv.addEventListener('pointercancel', () => drag = false);
+  bindRange(phiIn, $('#dotPhiOut'), draw, v => v + '°');
+  redraws.push(draw);
+})();
+
+/* ---------- 2. the torch ---------- */
+(function(){
+  const cv = $('#tcCv'), hc = $('#tcHist'), pc = $('#tcPolar'), phiIn = $('#tcPhi');
+  let phi = 0, d = 0, marked = false, stopSweep = null, stopDrop = null;
+  const seen = new Set([0]);
+  const BW = 1, LO = -9, NB = Math.round(18 / BW);
+  /* histogram height is fixed by the narrowest direction, so bars never rescale */
+  const hist = ph => {
+    const u = [Math.cos(ph * DEG), Math.sin(ph * DEG)], cnt = new Array(NB).fill(0);
+    HT.pts.forEach(p => { const k = Math.floor((p[0] * u[0] + p[1] * u[1] - LO) / BW); if (k >= 0 && k < NB) cnt[k]++; });
+    return cnt;
+  };
+  let HMAX = 0; for (let a = 0; a < 180; a += 5) HMAX = Math.max(HMAX, ...hist(a));
+  function drawCloud(){
+    const V = plane(cv, 8.6, [400, 330]), {ctx} = V, u = [Math.cos(phi * DEG), Math.sin(phi * DEG)];
+    grid(V, 2); axisNames(V, 'parents, inches from average →', '↑ son');
+    if (marked) {
+      lineAt(V, AX.wide, C('--axis-1'), 2, [8, 5]); lineAt(V, AX.narrow, C('--axis-2'), 2, [8, 5]);
+      lineTag(V, AX.wide, 7.4, `widest ${deg(AX.wide)}`, C('--axis-1')); lineTag(V, AX.narrow, -6.8, `narrowest ${deg(AX.narrow)}`, C('--axis-2'));
+    }
+    if (GUESS.wide != null) { lineAt(V, GUESS.wide, C('--gold'), 1.5, [3, 4], .8); lineAt(V, GUESS.narrow, C('--gold'), 1.5, [3, 4], .8); }
+    lineAt(V, phi, C('--ink'), 2);
+    if (d > 0) {
+      ctx.save(); ctx.strokeStyle = C('--ink-3'); ctx.setLineDash([3, 3]); ctx.lineWidth = 1; ctx.globalAlpha = .3;
+      HT.pts.forEach(p => { const s = p[0] * u[0] + p[1] * u[1], a = V.px(p), b = V.px([p[0] + (s * u[0] - p[0]) * d, p[1] + (s * u[1] - p[1]) * d]); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); });
+      ctx.restore();
+    }
+    ctx.save(); ctx.fillStyle = C('--accent'); ctx.globalAlpha = .55;
+    HT.pts.forEach(p => { const s = p[0] * u[0] + p[1] * u[1], q = V.px([p[0] + (s * u[0] - p[0]) * d, p[1] + (s * u[1] - p[1]) * d]); dot(ctx, q[0], q[1], 2.2); });
+    ctx.restore();
+    arrowPx(ctx, V.px([0, 0]), V.px([2 * u[0], 2 * u[1]]), C('--axis-1'), 3.5);
+    const t = V.px([2.4 * u[0], 2.4 * u[1]]); ctx.font = '700 15px Georgia,serif'; ctx.fillStyle = C('--axis-1'); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('u', t[0] + 8, t[1] - 8);
+  }
+  function drawHist(){
+    setH(hc, 190, 170);
+    const {ctx, w, h} = fit(hc), X0 = 36, X1 = w - 8, Y1 = 14, Y0 = h - 22;
+    const xs = v => X0 + (v - LO) / (2 * -LO) * (X1 - X0), ys = v => Y0 - v / (HMAX * 1.08) * (Y0 - Y1);
+    yGrid(ctx, X0, X1, ys, [0, 20, 40, 60, 80, 100].filter(v => v <= HMAX * 1.08), v => v);
+    const cnt = hist(phi);
+    ctx.fillStyle = C('--accent'); ctx.globalAlpha = .8;
+    cnt.forEach((c, k) => { if (!c) return; const a = xs(LO + k * BW), b = xs(LO + (k + 1) * BW), y = ys(c); ctx.fillRect(a + .5, y, Math.max(1, b - a - 1), Y0 - y); });
+    ctx.globalAlpha = 1;
+    xAxis(ctx, X0, X1, Y0, LO, -LO);
+    const sd = shadowSD(phi);
+    [-sd, sd].forEach(v => { ctx.save(); ctx.strokeStyle = C('--ink'); ctx.setLineDash([4, 3]); ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(xs(v), Y1); ctx.lineTo(xs(v), Y0); ctx.stroke(); ctx.restore(); });
+    tag(ctx, `SD ${sd.toFixed(2)} in`, xs(sd) + 4, Y1, C('--ink'));
+  }
+  function drawPolar(){
+    setH(pc, 190, 220);
+    const {ctx, w, h} = fit(pc), cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2 - 12, VM = 8.5, rs = v => v / VM * R;
+    ctx.save(); ctx.strokeStyle = C('--line'); ctx.lineWidth = 1;
+    [2, 4, 6, 8].forEach(v => { ctx.beginPath(); ctx.arc(cx, cy, rs(v), 0, TAU); ctx.stroke(); });
+    ctx.beginPath(); ctx.moveTo(cx - R, cy); ctx.lineTo(cx + R, cy); ctx.moveTo(cx, cy - R); ctx.lineTo(cx, cy + R); ctx.stroke(); ctx.restore();
+    ctx.font = '10px ' + MONO; ctx.fillStyle = C('--ink-3'); ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+    [4, 8].forEach(v => ctx.fillText(v + ' in²', cx + rs(v) + 2, cy - 2));
+    const P = a => { const v = shadowVar(HT.Sig, a); return [cx + rs(v) * Math.cos(a * DEG), cy - rs(v) * Math.sin(a * DEG)]; };
+    ctx.save(); ctx.strokeStyle = C('--accent'); ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+    for (let k = 0; k < 180; k++) {
+      if (!seen.has(k) || !seen.has((k + 1) % 180)) continue;
+      [0, 180].forEach(off => { const a = P(k + off), b = P(k + 1 + off); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); });
+    }
+    ctx.restore();
+    const ray = (a, color, dash, len) => { const r = len == null ? rs(shadowVar(HT.Sig, a)) : len; ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 1.8; if (dash) ctx.setLineDash(dash); ctx.beginPath(); ctx.moveTo(cx - r * Math.cos(a * DEG), cy + r * Math.sin(a * DEG)); ctx.lineTo(cx + r * Math.cos(a * DEG), cy - r * Math.sin(a * DEG)); ctx.stroke(); ctx.restore(); };
+    if (GUESS.wide != null) { ray(GUESS.wide, C('--gold'), [3, 3], R); ray(GUESS.narrow, C('--gold'), [3, 3], R); }
+    if (marked) { ray(AX.wide, C('--axis-1')); ray(AX.narrow, C('--axis-2'), [5, 3]); }
+    ray(phi, C('--ink'));
+    const q = P(phi); ctx.fillStyle = C('--ink'); dot(ctx, q[0], q[1], 4.5);
+  }
+  function drawAll(){ drawCloud(); drawHist(); drawPolar(); read(); }
+  function read(){
+    const u = [Math.cos(phi * DEG), Math.sin(phi * DEG)], v = shadowVar(HT.Sig, phi);
+    let meas = 0; HT.pts.forEach(p => { const s = p[0] * u[0] + p[1] * u[1]; meas += s * s; }); meas /= HT.n;
+    $('#tcRead').innerHTML = `angle <b>${deg(phi)}</b> · <span class="a1">u</span> = (${fmt(u[0])}, ${fmt(u[1])}) · shadow variance <b>${meas.toFixed(2)}</b> in² (SD ${Math.sqrt(meas).toFixed(2)} in) from 481 shadows · <b>${v.toFixed(2)}</b> from the recipe <span class="a1">u</span><sup>T</sup>Σ<span class="a1">u</span> of section 3<br>` +
+      `directions visited: ${seen.size} of 180` + (marked ? ` · widest ${deg(AX.wide)} (${AX.l1.toFixed(2)} in²), narrowest ${deg(AX.narrow)} (${AX.l2.toFixed(2)} in²), ${(AX.wide < AX.narrow ? AX.narrow - AX.wide : AX.wide - AX.narrow).toFixed(0)}° apart` : '');
+  }
+  function setPhi(a, fromSlider){
+    phi = ((a % 180) + 180) % 180;
+    const k = Math.round(phi) % 180; seen.add(k);
+    if (!fromSlider) phiIn.value = Math.round(phi);
+    $('#tcPhiOut').textContent = deg(phi);
+    drawAll();
+  }
+  phiIn.addEventListener('input', () => { if (stopSweep) { stopSweep(); stopSweep = null; } setPhi(+phiIn.value, true); });
+  dragAngle(cv, a => { if (stopSweep) { stopSweep(); stopSweep = null; } setPhi(a); });
+  $('#tcDrop').addEventListener('click', () => {
+    if (stopDrop) stopDrop();
+    const from = d, to = d > .5 ? 0 : 1;
+    $('#tcDrop').textContent = to ? 'Lift them back' : 'Drop the points';
+    stopDrop = tween(1200, u => { d = from + (to - from) * ease(u); drawCloud(); }, () => { stopDrop = null; });
+  });
+  $('#tcSweep').addEventListener('click', () => {
+    if (stopSweep) stopSweep();
+    const from = phi, last = {k: Math.round(phi)};
+    if (d < .5) $('#tcDrop').click();
+    stopSweep = tween(4000, u => {
+      const a = from + 180 * u;
+      /* fill every degree passed, even if frames skip some */
+      for (let k = last.k; k <= Math.round(a); k++) seen.add(((k % 180) + 180) % 180);
+      last.k = Math.round(a); setPhi(a);
+    }, () => { stopSweep = null; });
+  });
+  $('#tcMark').addEventListener('click', () => { marked = true; drawAll(); });
+  setPhi(0);
+  redraws.push(drawAll);
+  XP.torchRedraw = drawAll;
+})();
+
+/* ---------- 3. covariance, son by son ---------- */
+(function(){
+  const cv = $('#cvCv'), base = HT.pts.map(p => p[1]);
+  let ys = base.slice(), shuffled = false, stop = null;
+  function stats(){
+    let a = 0, b = 0, c = 0, pos = 0, neg = 0, mx = 0, my = 0;
+    HT.pts.forEach((p, i) => { mx += p[0]; my += ys[i]; }); mx /= HT.n; my /= HT.n;
+    HT.pts.forEach((p, i) => { const x = p[0] - mx, y = ys[i] - my; a += x * x; b += x * y; c += y * y; if (x * y > 0) pos++; else if (x * y < 0) neg++; });
+    return {S: [[a / HT.n, b / HT.n], [b / HT.n, c / HT.n]], pos, neg};
+  }
+  function draw(){
+    const V = plane(cv, 8.6, [380, 320]), {ctx, w, h, cx, cy} = V;
+    ctx.save(); ctx.globalAlpha = .07;
+    ctx.fillStyle = C('--axis-1'); ctx.fillRect(cx, 0, w - cx, cy); ctx.fillRect(0, cy, cx, h - cy);
+    ctx.fillStyle = C('--axis-2'); ctx.fillRect(0, 0, cx, cy); ctx.fillRect(cx, cy, w - cx, h - cy);
+    ctx.restore();
+    grid(V, 2); axisNames(V, 'parents →', '↑ son');
+    ctx.save(); ctx.globalAlpha = .7;
+    HT.pts.forEach((p, i) => { const q = V.px([p[0], ys[i]]); ctx.fillStyle = C(p[0] * ys[i] >= 0 ? '--axis-1' : '--axis-2'); dot(ctx, q[0], q[1], 2.4); });
+    ctx.restore();
+    const st = stats();
+    $('#cvRead').innerHTML = `products positive: <b class="a1">${st.pos}</b> sons · negative: <b class="a2">${st.neg}</b> sons · average product = covariance = <b>${st.S[0][1].toFixed(2)}</b> in² · correlation ${(st.S[0][1] / Math.sqrt(st.S[0][0] * st.S[1][1])).toFixed(2)}`;
+  }
+  function texSig(){ const st = stats(); tex($('#cvTex'), `\\Sigma = \\begin{bmatrix} \\sigma_x^2 & \\sigma_{xy} \\\\ \\sigma_{xy} & \\sigma_y^2 \\end{bmatrix} = ${bm(st.S)}\\ \\text{in}^2`); }
+  $('#cvShuffle').addEventListener('click', () => {
+    if (stop) stop();
+    const from = ys.slice();
+    let to;
+    if (shuffled) to = base.slice();
+    else { to = base.slice(); for (let i = to.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [to[i], to[j]] = [to[j], to[i]]; } }
+    shuffled = !shuffled;
+    $('#cvShuffle').textContent = shuffled ? 'Give each son back to his family' : 'Shuffle the sons among the families';
+    stop = tween(1200, u => { const e = ease(u); ys = from.map((y, i) => y + (to[i] - y) * e); draw(); }, () => { stop = null; texSig(); });
+  });
+  draw(); texSig(); redraws.push(draw);
+})();
+
+/* ---------- 4. circle to ellipse ---------- */
+(function(){
+  /* fixed round noise, the same on every visit */
+  let seed = 20260511;
+  const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const Z = [];
+  while (Z.length < 500) { const u = rnd() || 1e-12, v = rnd(), r = Math.sqrt(-2 * Math.log(u)); Z.push([r * Math.cos(TAU * v), r * Math.sin(TAU * v)]); }
+  const sx = $('#elSx'), sy = $('#elSy'), rr = $('#elR');
+  const chol = (a, b, r) => [[a, 0], [r * b, Math.sqrt(1 - r * r) * b]];
+  const st = Stage($('#elCv'), {range: 3.4, height: [400, 330], editable: true, snap: .05, square: false, circle: true,
+    layer: {kind: 'points', pts: Z, color: '--ink-3', r: 2.3, alpha: .7}});
+  matrixUI($('#elMx'), st, {name: 'A'});
+  controls($('#elCtl'), st);
+  let quiet = false;
+  function fromSliders(){ if (quiet) return; st.set(chol(+sx.value, +sy.value, +rr.value), 'push through A'); }
+  function outputs(){ $('#elSxOut').textContent = (+sx.value).toFixed(2); $('#elSyOut').textContent = (+sy.value).toFixed(2); $('#elROut').textContent = fmt(+rr.value); }
+  [sx, sy, rr].forEach(i => i.addEventListener('input', () => { outputs(); fromSliders(); }));
+  /* dragging the arrows: read the shape back into the sliders */
+  st.on('edit', A => {
+    const S = mul(A, [[A[0][0], A[1][0]], [A[0][1], A[1][1]]]), a = Math.sqrt(S[0][0]), b = Math.sqrt(S[1][1]);
+    quiet = true; sx.value = a.toFixed(2); sy.value = b.toFixed(2); rr.value = (a * b > 1e-9 ? S[0][1] / (a * b) : 0).toFixed(2); outputs(); quiet = false;
+  });
+  function read(){
+    const A = st.M(), S = mul(A, [[A[0][0], A[1][0]], [A[0][1], A[1][1]]]);
+    let p = 0, q = 0, r = 0; Z.forEach(z => { const v = apply(A, z); p += v[0] * v[0]; q += v[0] * v[1]; r += v[1] * v[1]; });
+    const n = Z.length;
+    tex($('#elTex'), `\\Sigma = AA^{\\mathsf T} = ${bm(S)}`);
+    $('#elRead').innerHTML = `the 500 dots themselves: variances ${(p / n).toFixed(2)} and ${(r / n).toFixed(2)}, covariance ${fmt(q / n)} · close to Σ, not exact, because 500 noise points are only roughly round` +
+      (st.T() < 1e-6 ? '<br><b>whitened</b>: back to round noise, Σ = <i>I</i>' : '');
+    $('#elWhite').textContent = st.T() < 1e-6 ? 'Push it back through A' : 'Whiten: play it backwards';
+  }
+  st.on('frame', read);
+  $('#elWhite').addEventListener('click', () => st.runTo(st.T() < 1e-6 ? st.n() : 0));
+  outputs();
+  st.setPath([{M: chol(+sx.value, +sy.value, +rr.value), label: 'push through A'}], 1);
+  read();
+})();
+
+/* ---------- 5. whitening and the odd one out ---------- */
+(function(){
+  const S = HT.Sig, l11 = Math.sqrt(S[0][0]), l21 = S[0][1] / l11, l22 = Math.sqrt(S[1][1] - l21 * l21);
+  const L = [[l11, 0], [l21, l22]], Li = inv2(L), K = 2;          /* drawn 2 grid units per standard deviation */
+  const W = Li.map(r => r.map(v => v * K)), Wi = inv2(W);
+  const md = p => { const v = apply(Li, p); return Math.hypot(v[0], v[1]); };
+  const ROUNDS = [
+    {P: [4, 6], Q: [4, -3], d: 'P: parents 4 in above average, son 6 in above · Q: the same parents, son 3 in below'},
+    {P: [-3, -4], Q: [-3, 3], d: 'P: parents 3 in below average, son 4 in below · Q: the same parents, son 3 in above'},
+    {P: [-4, -6.5], Q: [1, -5], d: 'P: parents 4 in below, son 6.5 in below · Q: parents 1 in above, son 5 in below'},
+    {P: [0, 5], Q: [3.5, 0], d: 'P: average parents, son 5 in above average · Q: parents 3.5 in above, son exactly average'}
+  ];
+  let round = 0, pick = null, right = 0, answered = 0;
+  const st = Stage($('#ooCv'), {range: 9, unit: 2, height: [420, 340], square: false,
+    layer: {kind: 'points', pts: HT.pts, color: '--accent', r: 2.2, alpha: .45},
+    draw(ctx, v){
+      const M = v.M, T = mul(M, Wi);
+      ctx.save(); ctx.strokeStyle = C('--ink-2'); ctx.setLineDash([6, 5]); ctx.lineWidth = 1.5;
+      [1, 2, 3].forEach(k => {
+        ctx.beginPath();
+        for (let i = 0; i <= 120; i++) { const a = i / 120 * TAU, q = v.px(apply(T, [K * k * Math.cos(a), K * k * Math.sin(a)])); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }
+        ctx.stroke();
+        const lp = v.px(apply(T, [K * k * Math.cos(2.2), K * k * Math.sin(2.2)]));
+        ctx.setLineDash([]); tag(ctx, String(k), lp[0] - 4, lp[1] - 8, C('--ink-2')); ctx.setLineDash([6, 5]);
+      });
+      ctx.restore();
+      const R = ROUNDS[round];
+      [['P', R.P], ['Q', R.Q]].forEach(([n, p]) => {
+        const q = v.px(apply(M, p));
+        if (pick === n) { ctx.save(); ctx.strokeStyle = C('--gold'); ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(q[0], q[1], 12, 0, TAU); ctx.stroke(); ctx.restore(); }
+        ctx.fillStyle = C('--ink'); dot(ctx, q[0], q[1], 7); ctx.fillStyle = C('--surface'); dot(ctx, q[0], q[1], 3);
+        ctx.font = '700 14px ' + MONO; ctx.fillStyle = C('--ink'); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.lineWidth = 3; ctx.strokeStyle = C('--surface'); ctx.strokeText(n, q[0] + 10, q[1] - 10); ctx.fillText(n, q[0] + 10, q[1] - 10);
+      });
+    }});
+  controls($('#ooCtl'), st);
+  st.setPath([{M: W, label: 'whiten'}], 0);
+  function score(){ $('#ooScore').innerHTML = `pair <b>${Math.min(round + 1, ROUNDS.length)}</b> of ${ROUNDS.length} · right <b>${right}</b> of ${answered}`; }
+  function ask(){
+    const R = ROUNDS[round];
+    $('#ooAsk').innerHTML = `Two families. Which one is more unusual, given how heights run in families? <span class="muted">${R.d}.</span>`;
+    $('#ooP').hidden = $('#ooQ').hidden = false; $('#ooNext').hidden = true; pick = null;
+    $('#ooMsg').textContent = 'Pick one; then the cloud is whitened to check.';
+    score(); st.redraw();
+  }
+  function choose(n){
+    if (pick) return;
+    pick = n; answered++;
+    const R = ROUNDS[round], eP = Math.hypot(...R.P), eQ = Math.hypot(...R.Q), mP = md(R.P), mQ = md(R.Q), ans = mP > mQ ? 'P' : 'Q', eAns = eP > eQ ? 'P' : 'Q';
+    if (n === ans) right++;
+    const far = Math.max(mP, mQ), rarer = HT.pts.filter(p => md(p) >= far).length;
+    $('#ooP').hidden = $('#ooQ').hidden = true;
+    $('#ooNext').hidden = false; $('#ooNext').textContent = round + 1 < ROUNDS.length ? 'Next pair' : 'Start again';
+    st.play([{M: W, label: 'whiten'}], () => {
+      $('#ooMsg').innerHTML = (n === ans ? '<b class="ok">✓ Right.</b> ' : '<b class="warn">✗ Not this time.</b> ') +
+        `In inches from the average, ${eAns} is further out (P ${eP.toFixed(1)} in, Q ${eQ.toFixed(1)} in). After whitening, <b>${ans}</b> is: Mahalanobis distance P <b>${mP.toFixed(2)}</b>, Q <b>${mQ.toFixed(2)}</b>` +
+        (ans !== eAns ? `. The two rulers disagree, because ${ans} goes against the lean of the cloud.` : `. Here the two rulers agree.`) +
+        ` Only ${rarer} of Galton’s 481 families are at least as unusual as ${ans}.`;
+      score();
+    });
+    st.redraw();
+  }
+  $('#ooP').addEventListener('click', () => choose('P'));
+  $('#ooQ').addEventListener('click', () => choose('Q'));
+  $('#ooNext').addEventListener('click', () => {
+    if (round + 1 >= ROUNDS.length) { round = 0; right = 0; answered = 0; } else round++;
+    st.runTo(0, ask);
+  });
+  ask();
+})();
+
+/* ---------- 6. units ---------- */
+(function(){
+  const U = {in: [[1, 0], [0, 1]], px: [[2.54, 0], [0, 1]], sx: [[1, 0], [0, 2.54]], both: [[2.54, 0], [0, 2.54]]};
+  const NAMES = {in: 'inches', px: 'parents in cm', sx: 'sons in cm', both: 'both in cm'};
+  const st = Stage($('#unCv'), {range: 15, unit: 5, height: [420, 340], square: false, arrows: false, grid: true,
+    layer: {kind: 'points', pts: HT.pts, color: '--accent', r: 2.2, alpha: .5},
+    draw(ctx, v){
+      const M = v.M, S = mul(mul(M, HT.Sig), [[M[0][0], M[1][0]], [M[0][1], M[1][1]]]), A = axes(S);
+      const V = {ctx, w: v.w, h: v.h, s: v.s, px: v.px};
+      lineAt(V, A.wide, C('--axis-1'), 2.2); lineAt(V, A.narrow, C('--axis-2'), 2, [7, 5]);
+      lineTag(V, A.wide, 12, `widest ${deg(A.wide)}`, C('--axis-1'));
+      $('#unRead').innerHTML = `widest direction <b class="a1">${deg(A.wide)}</b> (it holds ${(100 * A.l1 / (A.l1 + A.l2)).toFixed(0)}% of the spread) · narrowest <b class="a2">${deg(A.narrow)}</b> · Σ = [${fmt(S[0][0])}, ${fmt(S[0][1])}; ${fmt(S[1][0])}, ${fmt(S[1][1])}] in the new units`;
+    }});
+  controls($('#unCtl'), st);
+  function pick(k, anim){
+    pressSeg('[data-un]', 'un', k);
+    if (anim) st.go(U[k], {label: NAMES[k], straight: true}); else st.setPath([{M: U[k], label: NAMES[k]}], 1);
+  }
+  $$('[data-un]').forEach(b => b.addEventListener('click', () => pick(b.dataset.un, true)));
+  pick('in', false);
+})();
+
+/* ---------- formulas ---------- */
+tex($('#tex1'), `\\mathbf a\\cdot\\ca{\\mathbf u} = a_1\\ca{u_1} + a_2\\ca{u_2} = |\\mathbf a|\\cos\\theta \\qquad (|\\ca{\\mathbf u}| = 1)`);
+tex($('#tex3'), `\\operatorname{var}(s) = \\ca{u_1}^2\\,\\overline{x^2} + 2\\ca{u_1}\\ca{u_2}\\,\\overline{xy} + \\ca{u_2}^2\\,\\overline{y^2} = \\begin{bmatrix}\\ca{u_1} & \\ca{u_2}\\end{bmatrix}\\underbrace{\\begin{bmatrix}\\sigma_x^2 & \\sigma_{xy}\\\\ \\sigma_{xy} & \\sigma_y^2\\end{bmatrix}}_{\\Sigma}\\begin{bmatrix}\\ca{u_1}\\\\ \\ca{u_2}\\end{bmatrix} = \\ca{\\mathbf u}^{\\mathsf T}\\Sigma\\,\\ca{\\mathbf u}`);
+tex($('#tex4'), `\\operatorname{cov}(A\\mathbf z) = A\\,\\underbrace{\\operatorname{cov}(\\mathbf z)}_{I}\\,A^{\\mathsf T} = AA^{\\mathsf T}`);
+tex($('#tex5'), `d_M(\\mathbf x) = \\big|A^{-1}\\mathbf x\\big| = \\sqrt{\\mathbf x^{\\mathsf T}\\,\\Sigma^{-1}\\,\\mathbf x}\\qquad\\text{for any } A \\text{ with } AA^{\\mathsf T} = \\Sigma`);
+
+/* ---------- 7. quiz ---------- */
+XP.quiz([
+  {s: 'Predict: the line runs along the horizontal axis, and the point is a = (3, 4). How long is its shadow?',
+   o: ['3', '4', '5'], a: 0,
+   e: 'With u = (1, 0) the dot product is 3·1 + 4·0 = 3: the shadow on the horizontal axis is just the x-coordinate. The 5 is the length of a itself.'},
+  {s: 'For Galton’s heights, Σ has 3.15 and 6.87 on the diagonal and 2.24 off it. Which reading is <em>wrong</em>?',
+   o: ['Sons’ heights vary more than mid-parent heights', 'Tall parents tend to have tall sons', 'Each extra inch of parents gives 2.24 extra inches of son'], a: 2,
+   e: 'Covariance is in square inches and mixes the spread of both columns; it is not a slope. The regression slope would be 2.24 / 3.15 ≈ 0.71 inches per inch.'},
+  {s: 'The line points straight up (90°). What is the variance of the shadows?',
+   o: ['σ<sub>y</sub><sup>2</sup>, the variance of the sons’ heights (6.87)', 'σ<sub>x</sub><sup>2</sup> (3.15)', 'σ<sub>xy</sub> (2.24)'], a: 0,
+   e: 'With u = (0, 1), uᵀΣu picks out the bottom-right entry: the shadow on the vertical axis is the son’s height.'},
+  {s: 'For some cloud the shadow is widest at 30°. Where is it narrowest?',
+   o: ['120°', '210°', 'It depends on the cloud'], a: 0,
+   e: 'For every cloud the widest and narrowest directions are perpendicular. 210° is the same line as 30°.'},
+  {s: 'Round noise (covariance I) is pushed through a matrix A. Its covariance becomes…',
+   o: ['AAᵀ', 'A', 'A²'], a: 0,
+   e: 'cov(Az) = A cov(z) Aᵀ = A I Aᵀ = AAᵀ.'},
+  {s: 'Parents 4 inches above average. Which son makes the more unusual family?',
+   o: ['A son 3 inches below average', 'A son 6 inches above average', 'They are equally unusual'], a: 0,
+   e: 'The second is further away in inches, but along the lean of the cloud. After whitening the short son is further out: Mahalanobis 3.4 against 2.6.'},
+  {s: 'You re-measure the parents in centimetres and leave the sons in inches. The widest direction…',
+   o: ['tilts towards the parents’ axis', 'stays at 65°', 'tilts towards the sons’ axis'], a: 0,
+   e: 'Stretching the parents’ axis by 2.54 makes the cloud lie down; the widest direction drops from 65° to about 20°.'},
+  {s: 'Two columns have covariance 0. Which reading is <em>wrong</em>?',
+   o: ['They must be independent', 'There is no straight-line tendency between them', 'The cloud’s ellipse lines up with the axes'], a: 0,
+   e: 'Zero covariance rules out a straight-line lean, not every connection: points on a circle, or a U shape, can have zero covariance and still be completely dependent.'}
+]);
+})();
+</script>
+</body>
+</html>
