@@ -326,7 +326,7 @@ window.EXPLAINERS = {
           "id": "dimensionality-reduction",
           "title": "Dimensionality reduction",
           "blurb": "The geometry needed to see high-dimensional data (matrices as motions, covariance as a shape, SVD as rotate-stretch-rotate), then the main ways of flattening a cloud into a picture: PCA, PCoA, t-SNE and UMAP, NMF and ICA.",
-          "topics": ["transformations", "covariance", "svd", "pca", "pcoa", "curse-of-dimensionality", "tsne-umap"]
+          "topics": ["transformations", "covariance", "svd", "pca", "pcoa", "curse-of-dimensionality", "tsne-umap", "nmf-ica"]
         }
       ],
       "topics": [
@@ -392,6 +392,15 @@ window.EXPLAINERS = {
           "summary": "Maps that keep each point’s neighbours and let everything else go: why a flat shadow smears, perplexity and heavy-tailed bumps, a live t-SNE playground, why cluster sizes and gaps mean almost nothing, a noise line-up, the perplexity dial, and UMAP’s two dials.",
           "tags": ["t-SNE", "UMAP", "perplexity", "nearest neighbors", "embedding"],
           "preview": { "select": "#heroPlay > .side", "click": [] }
+        },
+        {
+          "id": "nmf-ica",
+          "title": "NMF and ICA",
+          "short": "NMF and ICA",
+          "path": "data-science/nmf-ica.html",
+          "summary": "Pull two voices apart from two microphone mixes, and find the strokes handwritten digits are built from: recipes and ingredients, parts that only add, the mixing matrix as a slanted square, whitening and one last turn, and why mixing makes things normal.",
+          "tags": ["NMF", "ICA", "blind source separation", "cocktail party", "kurtosis"],
+          "preview": { "select": "#heroPlay", "click": ["#heroSkip"] }
         }
       ]
     }

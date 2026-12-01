@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NMF and ICA — a visual introduction</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script>try{var t=localStorage.getItem('xp-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/explainer.css">
+<style>
+/* page 45 */
+.a1{color:var(--axis-1)}.a2{color:var(--axis-2)}.gd{color:var(--gold)}.ac{color:var(--accent)}
+b.a1,b.a2,b.ac{font-weight:650}
+.hero-play{max-width:740px}
+.tex{overflow-x:auto;overflow-y:hidden}
+.waves{display:grid;gap:6px;margin:10px 0 4px}
+.wrow{display:grid;grid-template-columns:2.6em 5.2em 1fr;align-items:center;gap:8px}
+.wrow canvas{height:46px;width:100%;border-radius:6px;background:var(--surface-2)}
+.wrow .wlab{font-family:var(--mono);font-size:12px;color:var(--ink-2);line-height:1.2}
+.btn.play{padding:4px 0;min-width:2.4em;text-align:center}
+.meterrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-family:var(--mono);font-size:14px;color:var(--ink-2);margin-top:10px}
+.meterrow b{color:var(--ink)}
+.meter{position:relative;height:14px;border-radius:7px;background:var(--surface-2);border:1px solid var(--line);overflow:visible;flex:1 1 200px;max-width:340px}
+.meter i{position:absolute;inset:0 auto 0 0;background:var(--accent);border-radius:7px 0 0 7px;max-width:100%}
+.meter .mk{position:absolute;top:-5px;bottom:-5px;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--gold)}
+.meter .mk[hidden]{display:none}
+.side{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+@media (max-width:640px){.side{grid-template-columns:1fr}}
+.playrow{display:flex;flex-wrap:wrap;gap:6px 8px;margin-top:8px}
+.tiles canvas{width:100%;display:block}
+canvas.pick{cursor:pointer}
+</style>
+<script src="../assets/catalog.js" defer></script>
+<script src="../assets/site.js" defer></script>
+</head>
+<body>
+<main>
+
+<header class="hero">
+  <p class="kicker">A visual introduction</p>
+  <h1>NMF and ICA</h1>
+  <p class="lede">PCA’s axes are the best summary of a cloud, but they are rarely its real ingredients. Ask a factorisation for different properties, parts that can only add up, or sources that are independent of each other, and the same arithmetic finds ingredients you can name: the strokes of a handwritten digit, or two voices talking over each other.</p>
+  <div class="hero-play" id="heroPlay">
+    <p class="ask">Two people read aloud at the same time. Two microphones in the room each record a mix of both voices. Listen to them, then turn the dial until each output sounds like one voice only.</p>
+    <div class="waves" id="hpRows"></div>
+    <div class="controls" style="justify-content:center">
+      <label class="ctrl">unmixing dial <input type="range" id="hpDial" min="0" max="900" step="1" value="0" aria-label="Unmixing dial, 0 to 90 degrees"><output id="hpDialOut"></output></label>
+    </div>
+    <div class="controls" style="justify-content:center">
+      <button class="btn primary" id="heroKeep">Keep this setting</button>
+      <button class="btn" id="heroGo" disabled>Show ICA’s setting</button>
+      <button class="btn" id="heroMine" hidden>Back to mine</button>
+      <button class="linkbtn" id="heroSkip">skip the guess</button>
+    </div>
+    <p class="hint" id="heroHint" aria-live="polite">Press ▶ to listen. The outputs change as you turn the dial; watch for pauses, too, since one reader stops before the other.</p>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#recipes">Recipes and ingredients</a></li>
+    <li><a href="#nmf">Parts that only add (NMF)</a></li>
+    <li><a href="#party">The cocktail party</a></li>
+    <li><a href="#twomoves">Unmixing in two moves</a></li>
+    <li><a href="#normal">⚠ Why mixing makes things normal</a></li>
+    <li><a href="#cant">What can’t come back</a></li>
+    <li><a href="#uses">Where you will meet it</a></li>
+  </ol>
+</nav>
+
+<!-- 1 -->
+<section id="recipes">
+  <div class="secnum">01</div>
+  <h2>Recipes and ingredients</h2>
+  <p>Write a dataset as a table <i>X</i>, one row per item (a digit, a moment of sound), and look for a short list of ingredients <i>H</i> and a recipe <i>W</i> for each item, saying how much of each ingredient it contains:</p>
+  <div class="tex" id="tex1"></div>
+  <p>PCA is one way to fill this in. Its ingredients are the principal components and its recipes are the scores, and no recipe of that size loses less. But look at what the ingredients are. Each is a ghostly mix of positive and negative pixels, and a digit is made by adding some and subtracting others, everything cancelling against everything else.</p>
+
+  <div class="widget">
+    <p class="widget-title">Two recipes for one digit</p>
+    <canvas id="rcCv" style="height:254px" role="img" aria-label="One handwritten digit written two ways: as the average digit plus and minus PCA components, and as a sum of non-negative parts"></canvas>
+    <div class="controls"><button class="btn" id="rcNext">Another digit</button></div>
+    <div class="legend"><span><i class="sw" style="background:var(--axis-1)"></i><span>a component’s positive pixels</span></span><span><i class="sw" style="background:var(--axis-2)"></i><span>its negative pixels</span></span><span><i class="sw" style="background:var(--ink)"></i><span>ink (a part can only add)</span></span></div>
+    <div class="readout" id="rcRead" style="margin-top:8px" aria-live="polite"></div>
+  </div>
+  <p>The top row is PCA: the average digit, then components added with positive and negative weights. The bottom row comes from a factorisation that isn’t allowed any negative numbers at all, and its ingredients look like pieces of pen strokes. Asking for a different property changed what the ingredients mean.</p>
+</section>
+
+<!-- 2 -->
+<section id="nmf">
+  <div class="secnum">02</div>
+  <h2>Parts that only add (NMF)</h2>
+  <p><strong>Non-negative matrix factorisation</strong> asks for <i>X</i> ≈ <i>WH</i> with every number in <i>W</i> and <i>H</i> zero or positive. Ink can then only be added, never cancelled, so an ingredient that tried to be a ghost would be useless. What survives is a set of local parts, each covering a few pixels, and every digit is a stack of them. Daniel Lee and Sebastian Seung made the idea famous in 1999 by running it on photographs of faces: its parts were noses, eyebrows and mouths, while PCA’s were whole ghostly faces.</p>
+
+  <div class="widget">
+    <p class="widget-title">Parts board</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Number of parts">
+        <span class="ctrl" style="margin-right:4px">parts <i>k</i></span>
+        <button class="btn" data-pk="4" aria-pressed="false">4</button>
+        <button class="btn" data-pk="9" aria-pressed="false">9</button>
+        <button class="btn on" data-pk="16" aria-pressed="true">16</button>
+        <button class="btn" data-pk="25" aria-pressed="false">25</button>
+        <button class="btn" data-pk="36" aria-pressed="false">36</button>
+      </div>
+      <button class="btn" id="pbLearn">Watch NMF learn them (500 digits)</button>
+    </div>
+    <div class="side">
+      <div class="tiles"><p class="mcap">NMF parts</p><canvas id="pbNMF" style="height:200px" role="img" aria-label="The NMF parts as small images: local pieces of strokes"></canvas></div>
+      <div class="tiles"><p class="mcap">PCA components</p><canvas id="pbPCA" style="height:200px" role="img" aria-label="The same number of PCA components as small images in two colours, for adding and taking away ink"></canvas></div>
+    </div>
+    <p class="mcap" style="margin-top:12px">click a digit to rebuild it</p>
+    <canvas id="pbDigits" class="pick" style="height:52px" role="img" aria-label="A row of digits to choose from"></canvas>
+    <canvas id="pbBuild" style="height:200px" role="img" aria-label="The chosen digit, its NMF rebuild as a stack of weighted parts, and PCA's rebuild with the same number of components"></canvas>
+    <div class="controls"><button class="btn primary" id="pbStack">Stack the parts</button></div>
+    <div class="readout" id="pbRead" style="margin-top:8px" aria-live="polite"></div>
+  </div>
+  <p>With the same number of ingredients PCA always rebuilds the digits a little better (with 16, it misses 22% of the ink pattern and NMF 26%), because PCA is the best possible on that score. NMF pays a small price for ingredients that can be read. The same trade appears everywhere NMF is used. Applied to a table of word counts, one row per document, its parts are <strong>topics</strong>: groups of words that turn up together, and a document is a weighted sum of topics. Applied to a sound’s spectrogram, its parts are notes and drum hits.</p>
+</section>
+
+<!-- 3 -->
+<section id="party">
+  <div class="secnum">03</div>
+  <h2>The cocktail party</h2>
+  <p>Back to the two voices. Call them <i>s</i><sub>1</sub> and <i>s</i><sub>2</sub>. Each microphone records a weighted sum, mic 1 = <i>s</i><sub>1</sub> + <i>a</i> <i>s</i><sub>2</sub> and mic 2 = <i>b</i> <i>s</i><sub>1</sub> + <i>s</i><sub>2</sub>, so the recordings are the sources pushed through a 2 × 2 <strong>mixing matrix</strong> <i>A</i>, exactly the kind of matrix the <a href="transformations.html">first page of this series</a> used to move the plane. Plot every moment of mic 1 against mic 2 and you see what the mixing did to the sources’ scatter. Start with two tones, a sine and a sawtooth: on their own they fill a square, and mixed they fill a slanted parallelogram.</p>
+
+  <div class="widget">
+    <p class="widget-title">★ The unmixer</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Sources">
+        <button class="btn on" data-us="tones" aria-pressed="true">sine + sawtooth</button>
+        <button class="btn" data-us="voices" aria-pressed="false">two voices</button>
+      </div>
+      <label class="ctrl">mic 1 hears source 2 at <i>a</i> <input type="range" id="umA" min="0" max="0.95" step="0.01" value="0.6" aria-label="Mixing a"><output id="umAOut"></output></label>
+      <label class="ctrl">mic 2 hears source 1 at <i>b</i> <input type="range" id="umB" min="0" max="0.95" step="0.01" value="0.5" aria-label="Mixing b"><output id="umBOut"></output></label>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="umWhiten">1. Whiten</button>
+      <label class="ctrl">2. turn <input type="range" id="umT" min="0" max="900" step="1" value="0" disabled aria-label="Rotation after whitening, 0 to 90 degrees"><output id="umTOut"></output></label>
+      <button class="btn" id="umAuto" disabled>Auto</button>
+      <button class="btn" id="umReset">Back to the mics</button>
+    </div>
+    <div class="side">
+      <div><p class="mcap" id="umScCap">mic 1 against mic 2</p><canvas id="umSc" style="height:330px" role="img" aria-label="Scatter of the two microphone signals, with arrows for the directions of the two sources"></canvas></div>
+      <div>
+        <p class="mcap">non-normality at each turn</p><canvas id="umCurve" style="height:150px" role="img" aria-label="How far from bell-shaped the outputs are, for every angle of turn"></canvas>
+        <p class="mcap" style="margin-top:8px">the two outputs</p><canvas id="umHist" style="height:150px" role="img" aria-label="Histograms of the two outputs, with a bell curve for comparison"></canvas>
+      </div>
+    </div>
+    <div class="meterrow"><span>non-normality</span><div class="meter"><i id="umBar"></i><span class="mk" id="umMk" hidden></span></div><span id="umVal"></span></div>
+    <div class="playrow" id="umPlay"></div>
+    <div class="legend"><span><i class="sw line" style="border-color:var(--axis-1)"></i><span>where source 1 points</span></span><span><i class="sw line" style="border-color:var(--axis-2)"></i><span>where source 2 points</span></span><span id="umLegG" hidden><i class="sw" style="background:var(--gold)"></i><span>your setting from the top of the page</span></span></div>
+    <div class="readout" id="umRead" style="margin-top:8px" aria-live="polite"></div>
+  </div>
+  <p>The two arrows show where each source’s own direction ended up. Mixing turned and stretched them, and the square followed, exactly as î and ĵ carried the grid on the first page. Unmixing means finding a matrix that brings both arrows back onto the axes. The next section does it in two moves; the buttons above play them.</p>
+</section>
+
+<!-- 4 -->
+<section id="twomoves">
+  <div class="secnum">04</div>
+  <h2>Unmixing in two moves</h2>
+  <p>The mixing matrix has four unknown numbers. The recordings give three for free: the spreads of mic 1 and mic 2 and their covariance. <strong>Whitening</strong> uses them. It is the move from the <a href="covariance.html#whitening">covariance page</a> that turns an ellipse of data back into a circle: here, turn the ellipse’s long axis onto the horizontal and shrink each axis to spread 1, <i>z</i> = <i>Wx</i>. Press “Whiten” and the parallelogram becomes a square again, but a turned one: the sources are now at right angles, with equal spread, pointing in unknown directions.</p>
+  <div class="tex" id="tex2"></div>
+  <p>Why a turned square? The sources are uncorrelated, each with spread 1, so the covariance of the mics is Σ = <i>AA</i><sup>T</sup>. Whitening means <i>W</i>Σ<i>W</i><sup>T</sup> = <i>I</i>, so the combined matrix <i>Q</i> = <i>WA</i> satisfies <i>QQ</i><sup>T</sup> = <i>WAA</i><sup>T</sup><i>W</i><sup>T</sup> = <i>I</i>, and a matrix whose columns stay at right angles and keep length 1 is a rotation (or a reflection). One number is left, an angle, and the second move is to turn until the square’s edges line up with the axes. For the tones you can see the edges; for voices you can’t, and no amount of covariance arithmetic can find that angle, since every turn of a circle has the same covariance. Something beyond spread and correlation is needed.</p>
+</section>
+
+<!-- 5 -->
+<section id="normal">
+  <div class="secnum">05</div>
+  <h2>⚠ Why mixing makes things normal</h2>
+  <p>The missing clue is the <a href="../probability/normal.html#clt">central limit theorem</a>: add up independent things and the total is more bell-shaped than the pieces. A mix of two sources is a sum, so the microphones are more nearly normal than the voices themselves, and every wrong angle is a mix too. The right turn is the one where the outputs look <em>least</em> normal. The meter in the unmixer measures that with the <strong>kurtosis</strong> of each output (how heavy its tails are compared with a bell curve: 0 for a bell, positive for spiky speech, negative for flat-topped tones) and adds up the sizes. Turn the dial and it peaks exactly where the voices separate. That is <strong>independent component analysis</strong> (ICA), named by Pierre Comon in 1994; Anthony Bell and Terrence Sejnowski unmixed sounds this way in 1995.</p>
+  <p>The voices show it plainly. Speech is mostly near zero with occasional loud bursts, so its kurtosis is large: <span id="nmK"></span> Each microphone, a mix, is closer to a bell.</p>
+  <p>So the method needs sources that are <em>not</em> bell-shaped. If both sources are normal, the whitened mics are a round cloud, every angle gives normal outputs, and the meter is flat: there is nothing to find.</p>
+
+  <div class="widget">
+    <p class="widget-title">Normal sources</p>
+    <div class="side">
+      <div><p class="mcap">the whitened mics</p><canvas id="nsSc" style="height:300px" role="img" aria-label="Scatter of whitened mixtures of two bell-shaped sources: a round cloud"></canvas></div>
+      <div>
+        <p class="mcap">non-normality at each turn</p><canvas id="nsCurve" style="height:140px" role="img" aria-label="The non-normality curve, flat at every angle"></canvas>
+        <p class="mcap" style="margin-top:8px">the two outputs</p><canvas id="nsHist" style="height:140px" role="img" aria-label="Histograms of the two outputs, both bell-shaped"></canvas>
+      </div>
+    </div>
+    <div class="controls">
+      <label class="ctrl">turn <input type="range" id="nsT" min="0" max="900" step="1" value="200" aria-label="Rotation, 0 to 90 degrees"><output id="nsTOut"></output></label>
+    </div>
+    <div class="playrow" id="nsPlay"></div>
+    <div class="readout" id="nsRead" style="margin-top:8px" aria-live="polite"></div>
+  </div>
+  <p>The meter wobbles a little at random but never rises: whatever the angle, the outputs are equally bell-shaped. With normal sources, ICA cannot tell the right answer from any other, because a round cloud looks the same from every direction. At most one source may be normal.</p>
+</section>
+
+<!-- 6 -->
+<section id="cant">
+  <div class="secnum">06</div>
+  <h2>What can’t come back</h2>
+  <p>ICA recovers the sources, but not everything about them. Their <strong>order</strong> is lost: turning by another 90° swaps the outputs, and either way round is just as independent. Their <strong>loudness</strong> is lost: a voice twice as loud with a mixing weight half as big gives exactly the same recordings, so ICA scales every output to spread 1. Their <strong>sign</strong> is lost too, since turning a sound wave upside down changes nothing you can hear. Listen:</p>
+  <div class="controls">
+    <button class="btn" id="flA">▶ output 1</button>
+    <button class="btn" id="flB">▶ output 1, upside down</button>
+    <span class="readout" id="flRead"></span>
+  </div>
+  <p>That is why ICA is always followed by a human look: which component is which, and does it make sense? The same goes for NMF, whose parts come back in no particular order and only up to a scale.</p>
+</section>
+
+<!-- 7 -->
+<section id="uses">
+  <div class="secnum">07</div>
+  <h2>Where you will meet it</h2>
+  <div class="cards">
+    <div class="card"><h4>Brain waves</h4><p>EEG electrodes on the scalp each record a mix of brain activity, eye blinks and muscle noise. ICA splits them, and the blink component is removed before analysis.</p></div>
+    <div class="card"><h4>Brain imaging</h4><p>In fMRI, ICA separates networks of brain regions that rise and fall together, along with artefacts from breathing and head motion.</p></div>
+    <div class="card"><h4>Topics</h4><p>NMF of a table of word counts gives topics, lists of words that turn up together, and says how much of each topic every document contains.</p></div>
+    <div class="card"><h4>Music</h4><p>NMF of a recording’s spectrogram finds the notes and drum hits it is built from, a first step in transcribing or separating instruments.</p></div>
+    <div class="card"><h4>Chemistry and air quality</h4><p>Measured spectra or pollution samples are non-negative mixtures of a few pure sources; positive matrix factorisation (Paatero and Tapper, 1994) recovers them.</p></div>
+    <div class="card"><h4>Astronomy</h4><p>Maps of the sky at several frequencies mix the cosmic microwave background with dust and gas in our galaxy; component separation pulls them apart.</p></div>
+  </div>
+
+  <h3>Check yourself</h3>
+  <div class="widget">
+    <div class="quiz" id="quiz"></div>
+    <div class="readout" id="quizScore" style="margin-top:10px" aria-live="polite"></div>
+  </div>
+
+  <p>Sources: D. D. Lee and H. S. Seung, “Learning the parts of objects by non-negative matrix factorization”, <i>Nature</i> 401 (1999); P. Paatero and U. Tapper, “Positive matrix factorization”, <i>Environmetrics</i> 5 (1994); P. Comon, “Independent component analysis, a new concept?”, <i>Signal Processing</i> 36 (1994); A. J. Bell and T. J. Sejnowski, “An information-maximization approach to blind separation and blind deconvolution”, <i>Neural Computation</i> 7 (1995); A. Hyvärinen and E. Oja, “Independent component analysis: algorithms and applications”, <i>Neural Networks</i> 13 (2000). Voices: LibriVox recordings, in the public domain: <i>The Gettysburg Address</i> read by Shurtagal, and <i>Jabberwocky</i> read by Claire Goget. Digits: UCI “Optical Recognition of Handwritten Digits”, E. Alpaydin and C. Kaynak (1998), CC BY 4.0; the NMF parts of all 1,797 digits were made with scikit-learn, and the “watch it learn” run is live in your browser.</p>
+  <p>Next: the last page of the series, where PCA of thousands of genetic markers draws the map of Europe. <strong>Genes mirror geography</strong> (coming soon).</p>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="../assets/explainer.js"></script>
+<script src="../assets/digits.js"></script>
+<script src="../assets/digit-parts.js"></script>
+<script src="../assets/voices.js"></script>
+<script src="../assets/linalg.js"></script>
+<script src="../assets/stage.js"></script>
+<script>
+(function(){
+'use strict';
+const {$, $$, C, MONO, TAU, RM, fit, redraws, markAllOverflow, setH, cax, dot, tag, tagAt, comma, clamp, pickBtns} = XP.lib;
+const {nextFrame, ease} = XP.stage;
+
+/* ---------- helpers ---------- */
+function tex(el, s){
+  if (!el) return;
+  if (window.katex) { try { katex.render(s, el, {displayMode: true, throwOnError: false}); markAllOverflow(); return; } catch (e) {} }
+  el.textContent = s;
+}
+function tween(ms, f, done){
+  let stop = false;
+  if (RM) { f(1); const t = setTimeout(() => { if (done) done(); }); return () => clearTimeout(t); }
+  const t0 = performance.now();
+  const step = () => { if (stop) return; const u = Math.min(1, (performance.now() - t0) / ms); f(u); if (u < 1) nextFrame(step); else if (done) done(); };
+  nextFrame(step);
+  return () => { stop = true; };
+}
+function rng(seed){
+  let s = seed >>> 0;
+  return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function gaussR(r){ let u = 0; while (u === 0) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * r()); }
+const pct = (x, d) => (100 * x).toFixed(d == null ? 0 : d) + '%';
+const sgn = s => String(s).replace(/^-/, '−');
+const DEG = Math.PI / 180;
+
+/* ---------- sound ---------- */
+const AUDIO = {ctx: null, src: null, btn: null, label: '', t0: 0, len: 0, onTick: null};
+function stopSound(){
+  if (AUDIO.src) { try { AUDIO.src.onended = null; AUDIO.src.stop(); } catch (e) {} }
+  if (AUDIO.btn) AUDIO.btn.innerHTML = AUDIO.label;
+  AUDIO.src = null; AUDIO.btn = null; if (AUDIO.onTick) { const f = AUDIO.onTick; AUDIO.onTick = null; f(-1); }
+}
+/* play samples x (any scale) at the given rate; the button toggles; onTick(seconds) follows the playhead */
+function playSound(x, rate, btn, onTick){
+  const was = AUDIO.btn === btn; stopSound(); if (was) return;
+  try {
+    if (!AUDIO.ctx) AUDIO.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (AUDIO.ctx.state === 'suspended') AUDIO.ctx.resume();
+    const b = AUDIO.ctx.createBuffer(1, x.length, rate), d = b.getChannelData(0); let pk = 1e-9;
+    for (let i = 0; i < x.length; i++) pk = Math.max(pk, Math.abs(x[i]));
+    for (let i = 0; i < x.length; i++) d[i] = x[i] / pk * .8;
+    const src = AUDIO.ctx.createBufferSource(); src.buffer = b; src.connect(AUDIO.ctx.destination); src.start();
+    Object.assign(AUDIO, {src, btn, label: btn.innerHTML, t0: AUDIO.ctx.currentTime, len: x.length / rate, onTick});
+    btn.innerHTML = '■';
+    src.onended = () => { if (AUDIO.src === src) stopSound(); };
+    if (onTick) { const tick = () => { if (AUDIO.src !== src) return; onTick(AUDIO.ctx.currentTime - AUDIO.t0); nextFrame(tick); }; nextFrame(tick); }
+  } catch (e) { btn.title = 'Sound is not available in this browser'; }
+}
+
+/* ---------- the mixing model: sources, mics, whitening, and the angle search ---------- */
+const VO = XP.data.VOICES, NS = VO.n, RATE = VO.rate, STRIDE = 4;
+function unit(x){ let m = 0; for (let i = 0; i < x.length; i++) m += x[i] / x.length; let v = 0; for (let i = 0; i < x.length; i++) v += (x[i] - m) ** 2 / x.length; const s = Math.sqrt(v), o = new Float32Array(x.length); for (let i = 0; i < x.length; i++) o[i] = (x[i] - m) / s; return o; }
+const SOURCES = {
+  voices: () => VO.clips.map(c => unit(c.x)),
+  tones: () => [unit(Float32Array.from({length: NS}, (_, i) => Math.sin(TAU * 200 * i / RATE))), unit(Float32Array.from({length: NS}, (_, i) => 2 * ((310 * i / RATE) % 1) - 1))],
+  normal: () => { const r = rng(45); return [0, 1].map(() => unit(Float32Array.from({length: NS}, () => gaussR(r)))); }
+};
+const NAMES = {voices: ['Gettysburg', 'Jabberwocky'], tones: ['sine', 'sawtooth'], normal: ['noise 1', 'noise 2']};
+const srcCache = {};
+function kurt(x, stride){
+  let n = 0, m2 = 0, m4 = 0;
+  for (let i = 0; i < x.length; i += stride) { const v = x[i]; m2 += v * v; m4 += v * v * v * v; n++; }
+  m2 /= n; m4 /= n; return m4 / (m2 * m2) - 3;
+}
+function model(kind, a, b){
+  const S = srcCache[kind] || (srcCache[kind] = SOURCES[kind]()), [s1, s2] = S;
+  const A = [[1, a], [b, 1]], x1 = new Float32Array(NS), x2 = new Float32Array(NS);
+  for (let i = 0; i < NS; i++) { x1[i] = s1[i] + a * s2[i]; x2[i] = b * s1[i] + s2[i]; }
+  let c11 = 0, c12 = 0, c22 = 0;
+  for (let i = 0; i < NS; i++) { c11 += x1[i] * x1[i]; c12 += x1[i] * x2[i]; c22 += x2[i] * x2[i]; }
+  c11 /= NS; c12 /= NS; c22 /= NS;
+  /* whitening: turn the ellipse's long axis onto the x axis (a rotation, no flip), then scale each axis to spread 1 */
+  const tr = c11 + c22, det = c11 * c22 - c12 * c12, disc = Math.sqrt(Math.max(0, tr * tr / 4 - det)), l1 = tr / 2 + disc, l2 = tr / 2 - disc;
+  let v = Math.abs(c12) > 1e-12 ? [l1 - c22, c12] : (c11 >= c22 ? [1, 0] : [0, 1]); const nv = Math.hypot(...v); v = [v[0] / nv, v[1] / nv];
+  const u = [-v[1], v[0]], f1 = 1 / Math.sqrt(l1), f2 = 1 / Math.sqrt(l2);
+  const W = [[f1 * v[0], f1 * v[1]], [f2 * u[0], f2 * u[1]]];
+  const z1 = new Float32Array(NS), z2 = new Float32Array(NS);
+  for (let i = 0; i < NS; i++) { z1[i] = W[0][0] * x1[i] + W[0][1] * x2[i]; z2[i] = W[1][0] * x1[i] + W[1][1] * x2[i]; }
+  const out = (th, k) => { const c = Math.cos(th * DEG), s = Math.sin(th * DEG), y = new Float32Array(NS); for (let i = 0; i < NS; i++) y[i] = k ? -s * z1[i] + c * z2[i] : c * z1[i] + s * z2[i]; return y; };
+  /* non-normality at each angle: the sizes of the two outputs' kurtoses, added */
+  const nn = th => { const c = Math.cos(th * DEG), s = Math.sin(th * DEG); let n = 0, a2 = 0, a4 = 0, b2 = 0, b4 = 0;
+    for (let i = 0; i < NS; i += STRIDE) { const p = c * z1[i] + s * z2[i], q = -s * z1[i] + c * z2[i], p2 = p * p, q2 = q * q; a2 += p2; a4 += p2 * p2; b2 += q2; b4 += q2 * q2; n++; }
+    a2 /= n; a4 /= n; b2 /= n; b4 /= n; return Math.abs(a4 / (a2 * a2) - 3) + Math.abs(b4 / (b2 * b2) - 3); };
+  const curve = []; for (let k = 0; k <= 180; k++) curve.push(nn(k / 2));
+  let bi = 0, wi = 0; curve.forEach((v, k) => { if (v > curve[bi]) bi = k; if (v < curve[wi]) wi = k; });
+  /* refine the best angle to a tenth of a degree */
+  let best = bi / 2, bv = curve[bi]; for (let t = best - .5; t <= best + .5; t += .1) { const v2 = nn(t); if (v2 > bv) { bv = v2; best = t; } }
+  best = ((best % 90) + 90) % 90;
+  /* how much of each output's spread each source explains (squared correlation) */
+  const shares = th => [0, 1].map(k => { const c = Math.cos(th * DEG), s = Math.sin(th * DEG); return [s1, s2].map(src => { let sy = 0, yy = 0, ss = 0; for (let i = 0; i < NS; i += STRIDE) { const y = k ? -s * z1[i] + c * z2[i] : c * z1[i] + s * z2[i]; sy += y * src[i]; yy += y * y; ss += src[i] * src[i]; } return sy * sy / (yy * ss); }); });
+  return {kind, a, b, A, S, x: [x1, x2], W, z: [z1, z2], out, nn, curve, best, worst: wi / 2, max: Math.max(...curve), shares};
+}
+const HERO_A = .6, HERO_B = .5;
+const SHARED = {reader: null};
+
+/* waveform strip: min and max per pixel column */
+function wave(cv, x, color, head){
+  const {ctx, w, h} = fit(cv), n = x.length, mid = h / 2; let pk = 1e-9;
+  for (let i = 0; i < n; i += 8) pk = Math.max(pk, Math.abs(x[i]));
+  ctx.fillStyle = color;
+  for (let c = 0; c < w; c++) {
+    const i0 = Math.floor(c * n / w), i1 = Math.floor((c + 1) * n / w); let lo = 0, hi = 0;
+    for (let i = i0; i < i1; i++) { const v = x[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
+    ctx.fillRect(c, mid - hi / pk * (mid - 3), 1, Math.max(1, (hi - lo) / pk * (mid - 3)));
+  }
+  if (head != null && head >= 0) { const xx = head / (n / RATE) * w; ctx.fillStyle = C('--gold'); ctx.fillRect(xx - 1, 0, 2, h); }
+}
+
+/* ---------- KaTeX ---------- */
+tex($('#tex1'), String.raw`\underbrace{X}_{\text{items}\,\times\,\text{measurements}} \;\approx\; \underbrace{W}_{\text{recipes}}\;\underbrace{H}_{\text{ingredients}}`);
+tex($('#tex2'), String.raw`x = A\,s \qquad z = W x = \underbrace{W A}_{\text{a rotation}}\,s \qquad y = R(\theta)\,z \;\approx\; s \ \text{ at the right }\theta`);
+
+/* ---------- hero: the unmixing dial ---------- */
+(function(){
+  const M = model('voices', HERO_A, HERO_B), dial = $('#hpDial'), hint = $('#heroHint');
+  const rows = [['mic 1', () => M.x[0], '--ink-3'], ['mic 2', () => M.x[1], '--ink-3'], ['output 1', () => Y[0], '--accent'], ['output 2', () => Y[1], '--accent']];
+  let th = M.worst, Y = [M.out(th, 0), M.out(th, 1)], mine = null, stop = null, head = [-1, -1, -1, -1];
+  $('#hpRows').innerHTML = rows.map(([l], k) => `<div class="wrow"><button class="btn play" data-hp="${k}" aria-label="Play ${l}">▶</button><span class="wlab">${l}</span><canvas aria-label="Waveform of ${l}"></canvas></div>`).join('');
+  const cvs = $$('#hpRows canvas');
+  function draw(){ rows.forEach(([, get, col], k) => wave(cvs[k], get(), C(col), head[k])); $('#hpDialOut').textContent = th.toFixed(1) + '°'; }
+  function setTh(v){ th = v; Y = [M.out(th, 0), M.out(th, 1)]; dial.value = Math.round(th * 10); draw(); }
+  $$('[data-hp]').forEach(b => b.addEventListener('click', () => { const k = +b.dataset.hp; playSound(rows[k][1](), RATE, b, t => { head = head.map((_, j) => j === k ? t : -1); draw(); }); }));
+  dial.addEventListener('input', () => { if (stop) { stop(); stop = null; } setTh(+dial.value / 10); if (AUDIO.btn && +AUDIO.btn.dataset.hp >= 2) stopSound(); });
+  function verdict(t){ const s = M.shares(t); return s.map((r, k) => { const j = r[0] > r[1] ? 0 : 1; return `output ${k + 1} is <b>${pct(r[j], r[j] > .995 ? 1 : 0)}</b> ${NAMES.voices[j]}`; }).join(', '); }
+  function glide(to, ms, then){ if (stop) stop(); const from = th; stop = tween(ms, u => setTh(from + (to - from) * ease(u)), () => { stop = null; setTh(to); if (then) then(); }); }
+  $('#heroKeep').addEventListener('click', () => {
+    mine = th; SHARED.reader = th; $('#heroGo').disabled = false; $('#heroSkip').hidden = true;
+    hint.innerHTML = `Kept: <b class="gd">${th.toFixed(1)}°</b>, where ${verdict(th)}. Now see ICA’s setting.`;
+    if (SHARED.onReader) SHARED.onReader();
+  });
+  function reveal(){
+    $('#heroSkip').hidden = true; $('#heroMine').hidden = mine == null;
+    glide(M.best, 1600, () => {
+      const sh = M.shares(M.best), q = sh.map(r => `“${VO.clips[r[0] > r[1] ? 0 : 1].text.split(',')[0]}…”`);
+      hint.innerHTML = `ICA turns the dial to <b class="ac">${M.best.toFixed(1)}°</b>, where ${verdict(M.best)}: ${q[0]} and ${q[1]}.` +
+        (mine != null ? ` Yours was ${mine.toFixed(1)}°${Math.abs(mine - M.best) < 3 ? ', as good as makes no difference' : ''}.` : '') + ' It found the angle without listening: section 5 shows how.';
+    });
+  }
+  $('#heroGo').addEventListener('click', reveal);
+  $('#heroSkip').addEventListener('click', () => { mine = null; reveal(); });
+  $('#heroMine').addEventListener('click', () => { if (mine != null) glide(mine, 1200); });
+  setTh(th); redraws.push(draw);
+  /* section 5's numbers */
+  const k = x => kurt(x, 1).toFixed(1);
+  $('#nmK').innerHTML = `the Gettysburg clip has kurtosis <b>${k(M.S[0])}</b> and the Jabberwocky clip <b>${k(M.S[1])}</b>, while mic 1 has <b>${k(M.x[0])}</b> and mic 2 <b>${k(M.x[1])}</b> (with the mixing used at the top of the page).`;
+  /* section 6: output 1 and its upside-down copy */
+  const y1 = () => M.out(M.best, 0), neg = () => { const y = y1(); for (let i = 0; i < y.length; i++) y[i] = -y[i]; return y; };
+  $('#flA').addEventListener('click', () => playSound(y1(), RATE, $('#flA')));
+  $('#flB').addEventListener('click', () => playSound(neg(), RATE, $('#flB')));
+})();
+
+/* ---------- the unmixer (used twice) ---------- */
+function Unmixer(p, cfg){
+  const el = id => document.getElementById(p + id);
+  let M = model(cfg.kind, cfg.a, cfg.b), white = cfg.white ? 1 : 0, th = cfg.th || 0, stop = null;
+  const r = rng(7), IDX = Array.from({length: 2600}, () => Math.floor(r() * NS)), RG = 4.2;
+  function matrix(){
+    /* (1 − e) I + e W while whitening, then the turn R(θ) W */
+    const W = M.W, e = white, c = Math.cos(th * DEG), s = Math.sin(th * DEG);
+    const B = [[1 - e + e * W[0][0], e * W[0][1]], [e * W[1][0], 1 - e + e * W[1][1]]];
+    return white >= 1 ? [[c * W[0][0] + s * W[1][0], c * W[0][1] + s * W[1][1]], [-s * W[0][0] + c * W[1][0], -s * W[0][1] + c * W[1][1]]] : B;
+  }
+  function arrowPx(ctx, a, b, color){
+    const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy); if (d < 2) return; const ux = dx / d, uy = dy / d, hh = Math.min(11, d * .4);
+    ctx.save(); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0] - ux * hh * .8, b[1] - uy * hh * .8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(b[0], b[1]); ctx.lineTo(b[0] - ux * hh - uy * hh * .5, b[1] - uy * hh + ux * hh * .5); ctx.lineTo(b[0] - ux * hh + uy * hh * .5, b[1] - uy * hh - ux * hh * .5); ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+  function scatter(){
+    const cv = el('Sc'), {ctx, w, h} = fit(cv), s = Math.min(w, h) / (2 * RG), cx = w / 2, cy = h / 2, T = matrix(), [x1, x2] = M.x;
+    ctx.strokeStyle = C('--line'); ctx.lineWidth = 1;
+    for (let k = -4; k <= 4; k++) { ctx.beginPath(); ctx.moveTo(cx + k * s + .5, 0); ctx.lineTo(cx + k * s + .5, h); ctx.moveTo(0, cy - k * s + .5); ctx.lineTo(w, cy - k * s + .5); ctx.stroke(); }
+    ctx.strokeStyle = C('--ink-3'); ctx.beginPath(); ctx.moveTo(0, cy + .5); ctx.lineTo(w, cy + .5); ctx.moveTo(cx + .5, 0); ctx.lineTo(cx + .5, h); ctx.stroke();
+    if (white > 0) { ctx.save(); ctx.globalAlpha = white; ctx.setLineDash([4, 4]); ctx.strokeStyle = C('--ink-3'); ctx.beginPath(); ctx.arc(cx, cy, s, 0, TAU); ctx.stroke(); ctx.restore(); }
+    ctx.fillStyle = C('--accent'); ctx.globalAlpha = .4;
+    IDX.forEach(i => { const u = T[0][0] * x1[i] + T[0][1] * x2[i], v = T[1][0] * x1[i] + T[1][1] * x2[i]; ctx.fillRect(cx + u * s - 1, cy - v * s - 1, 2, 2); });
+    ctx.globalAlpha = 1;
+    /* where each source's own axis has gone: the columns of T A, two spreads long */
+    const A = M.A, L = 2;
+    [0, 1].forEach(j => { const u = (T[0][0] * A[0][j] + T[0][1] * A[1][j]) * L, v = (T[1][0] * A[0][j] + T[1][1] * A[1][j]) * L, col = C(j ? '--axis-2' : '--axis-1'); arrowPx(ctx, [cx, cy], [cx + u * s, cy - v * s], col); tagAt(ctx, NAMES[M.kind][j], cx + u * s, cy - v * s - 8, col, 4, w - 4); });
+    const lab = white >= 1 ? ['output 1 →', '↑ output 2'] : white > 0 ? ['', ''] : ['mic 1 →', '↑ mic 2'];
+    ctx.font = '11px ' + MONO; ctx.fillStyle = C('--ink-3'); ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.fillText(lab[0], w - 6, cy - 4); ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(lab[1], cx + 6, 6);
+    if (el('ScCap')) el('ScCap').textContent = white >= 1 ? 'whitened and turned: output 1 against output 2' : white > 0 ? 'whitening…' : 'mic 1 against mic 2';
+  }
+  function curve(){
+    const cv = el('Curve'), {ctx, w, h} = fit(cv), ymax = Math.max(cfg.ymax || 0, M.max * 1.15);
+    const A = cax(ctx, w, h, {left: 36, right: 12, top: 10, bottom: 24, xmin: 0, xmax: 90, ymax, ny: 3, xgap: 44, xfmt: v => v + '°'});
+    if (white < 1) { ctx.fillStyle = C('--ink-3'); ctx.font = '12px ' + MONO; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('whiten first', (A.X0 + A.X1) / 2, (A.Y0 + A.Y1) / 2); return; }
+    ctx.strokeStyle = C('--accent'); ctx.lineWidth = 2; ctx.beginPath(); M.curve.forEach((v, k) => { const x = A.xs(k / 2), y = A.ys(v); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke();
+    if (SHARED.reader != null && cfg.reader && M.kind === 'voices' && M.a === HERO_A && M.b === HERO_B) { XP.lib.vline(ctx, A.xs(SHARED.reader), A.Y1, A.Y0, C('--gold'), [4, 3], 2); }
+    XP.lib.vline(ctx, A.xs(th), A.Y1, A.Y0, C('--ink'), null, 1.5);
+    ctx.fillStyle = C('--ink'); dot(ctx, A.xs(th), A.ys(M.nn(th)), 4);
+  }
+  function hist(){
+    const cv = el('Hist'), {ctx, w, h} = fit(cv);
+    if (white < 1) { ctx.fillStyle = C('--ink-3'); ctx.font = '12px ' + MONO; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('whiten first', w / 2, h / 2); return; }
+    const c = Math.cos(th * DEG), s = Math.sin(th * DEG), [z1, z2] = M.z, NB = 40, lo = -4, hi = 4, bw = (hi - lo) / NB, gap = 14, pw = (w - gap) / 2;
+    [0, 1].forEach(k => {
+      const cnt = new Array(NB).fill(0); let n = 0, m2 = 0, m4 = 0;
+      for (let i = 0; i < NS; i += STRIDE) { const y = k ? -s * z1[i] + c * z2[i] : c * z1[i] + s * z2[i], b = Math.floor((y - lo) / bw); if (b >= 0 && b < NB) cnt[b]++; n++; m2 += y * y; m4 += y ** 4; }
+      const ku = (m4 / n) / (m2 / n) ** 2 - 3, x0 = k * (pw + gap), ymax = .6, Y0 = h - 16, Y1 = 16, ys = v => Y0 - Math.min(v, ymax) / ymax * (Y0 - Y1), xs = v => x0 + (v - lo) / (hi - lo) * pw;
+      ctx.fillStyle = C('--accent'); ctx.globalAlpha = .55;
+      cnt.forEach((q, b) => { const d = q / (n * bw), y = ys(d); ctx.fillRect(xs(lo + b * bw) + .5, y, Math.max(1, pw / NB - 1), Y0 - y); });
+      ctx.globalAlpha = 1; ctx.strokeStyle = C('--ink-2'); ctx.setLineDash([3, 3]); ctx.lineWidth = 1.2; ctx.beginPath();
+      for (let q = 0; q <= 80; q++) { const v = lo + (hi - lo) * q / 80, d = Math.exp(-v * v / 2) / Math.sqrt(TAU); q ? ctx.lineTo(xs(v), ys(d)) : ctx.moveTo(xs(v), ys(d)); }
+      ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = C('--ink-3'); ctx.beginPath(); ctx.moveTo(x0, Y0 + .5); ctx.lineTo(x0 + pw, Y0 + .5); ctx.stroke();
+      ctx.font = '11px ' + MONO; ctx.fillStyle = C('--ink-2'); ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(`output ${k + 1}: kurtosis ${sgn(ku.toFixed(1))}`, x0, 0);
+    });
+  }
+  function read(){
+    if (el('TOut')) el('TOut').textContent = th.toFixed(1) + '°';
+    const v = white >= 1 ? M.nn(th) : null;
+    if (el('Bar')) { el('Bar').style.width = v == null ? '0%' : (100 * v / (cfg.ymax || M.max * 1.15)) + '%'; el('Val').innerHTML = v == null ? '' : `<b>${v.toFixed(1)}</b>`; }
+    if (el('Mk')) { const show = SHARED.reader != null && cfg.reader && M.kind === 'voices' && M.a === HERO_A && M.b === HERO_B && white >= 1; el('Mk').hidden = !show; if (show) el('Mk').style.left = (100 * M.nn(SHARED.reader) / (M.max * 1.15)) + '%'; if (el('LegG')) el('LegG').hidden = !show; }
+    if (!el('Read')) return;
+    if (white < 1) { el('Read').innerHTML = `The mics: mic 1 = source 1 + ${M.a.toFixed(2)} × source 2, mic 2 = ${M.b.toFixed(2)} × source 1 + source 2.`; return; }
+    const sh = M.shares(th), part = sh.map((r, k) => `output ${k + 1}: <b class="a1">${pct(r[0])}</b> ${NAMES[M.kind][0]}, <b class="a2">${pct(r[1])}</b> ${NAMES[M.kind][1]}`).join(' · ');
+    el('Read').innerHTML = `turned ${th.toFixed(1)}° · ${part}` + (cfg.kind !== 'normal' ? ` · the meter peaks at ${M.best.toFixed(1)}°` : ' · the curve is flat, so no angle stands out');
+  }
+  function draw(){ scatter(); curve(); hist(); read(); }
+  function setTh(v){ th = v; if (el('T')) el('T').value = Math.round(th * 10); draw(); }
+  /* play buttons */
+  if (el('Play')) {
+    const items = [['mic 1', () => M.x[0]], ['mic 2', () => M.x[1]], ['output 1', () => M.out(th, 0)], ['output 2', () => M.out(th, 1)]];
+    el('Play').innerHTML = items.map(([l], k) => `<button class="btn" data-k="${k}">▶ ${l}</button>`).join('');
+    el('Play').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { const k = +b.dataset.k; if (k >= 2 && white < 1) return; playSound(items[k][1](), RATE, b); }));
+  }
+  const U = {
+    setKind(kind){ cfg.kind = kind; M = model(kind, M.a, M.b); stopSound(); draw(); },
+    setMix(a, b){ M = model(M.kind, a, b); draw(); },
+    whiten(){ if (stop) stop(); const from = white; th = 0; if (el('T')) { el('T').value = 0; el('T').disabled = false; } if (el('Auto')) el('Auto').disabled = false; stop = tween(1500 * (1 - from), u => { white = from + (1 - from) * ease(u); draw(); }, () => { stop = null; white = 1; draw(); }); },
+    reset(){ if (stop) stop(); const from = white; th = 0; if (el('T')) { el('T').value = 0; el('T').disabled = true; } if (el('Auto')) el('Auto').disabled = true; stop = tween(1200 * from, u => { white = from * (1 - ease(u)); draw(); }, () => { stop = null; white = 0; draw(); }); },
+    auto(){ if (stop) stop(); const from = th, to = M.best; stop = tween(1400, u => setTh(from + (to - from) * ease(u)), () => { stop = null; setTh(to); }); },
+    turn(v){ if (stop) { stop(); stop = null; } setTh(v); },
+    draw
+  };
+  draw(); redraws.push(draw);
+  return U;
+}
+
+/* ---------- 3. the unmixer ---------- */
+(function(){
+  const U = Unmixer('um', {kind: 'tones', a: .6, b: .5, reader: true});
+  pickBtns('us', v => U.setKind(v));
+  const mix = () => { $('#umAOut').textContent = (+$('#umA').value).toFixed(2); $('#umBOut').textContent = (+$('#umB').value).toFixed(2); U.setMix(+$('#umA').value, +$('#umB').value); };
+  $('#umA').addEventListener('input', mix); $('#umB').addEventListener('input', mix);
+  $('#umAOut').textContent = '0.60'; $('#umBOut').textContent = '0.50';
+  $('#umWhiten').addEventListener('click', () => U.whiten());
+  $('#umReset').addEventListener('click', () => U.reset());
+  $('#umAuto').addEventListener('click', () => U.auto());
+  $('#umT').addEventListener('input', () => U.turn(+$('#umT').value / 10));
+  SHARED.onReader = () => U.draw();
+})();
+
+/* ---------- 5. normal sources ---------- */
+(function(){
+  const U = Unmixer('ns', {kind: 'normal', a: .6, b: .5, white: true, th: 20, ymax: 3});
+  $('#nsT').addEventListener('input', () => U.turn(+$('#nsT').value / 10));
+})();
+
+/* ---------- digits: PCA and NMF ---------- */
+const DIG = XP.data.DIGITS, ND = DIG.n, PARTS = XP.data.DIGIT_PARTS;
+const PC = (function(){
+  const m = new Float64Array(64); for (let i = 0; i < ND; i++) for (let j = 0; j < 64; j++) m[j] += DIG.X[i * 64 + j] / ND;
+  const F = new Float64Array(4096), row = new Float64Array(64);
+  for (let i = 0; i < ND; i++) { for (let j = 0; j < 64; j++) row[j] = DIG.X[i * 64 + j] - m[j]; for (let a = 0; a < 64; a++) { const ra = row[a]; if (!ra) continue; for (let b = a; b < 64; b++) F[a * 64 + b] += ra * row[b]; } }
+  const S = Array.from({length: 64}, (_, a) => Array.from({length: 64}, (_, b) => (a <= b ? F[a * 64 + b] : F[b * 64 + a]) / ND));
+  const E = XP.linalg.eigSym(S), comps = Array.from({length: 64}, (_, c) => Float64Array.from({length: 64}, (_, j) => E.vectors[j][c]));
+  return {mean: m, comps};
+})();
+const digit = i => Float64Array.from(DIG.X.subarray(i * 64, i * 64 + 64));
+/* one example of each digit, 0 to 9, then a second 4 and 8 */
+const PICKS = (function(){ const out = [], seen = {}; for (let i = 100; i < ND && out.length < 12; i++) { const d = DIG.y[i], want = out.length < 10 ? !seen[d] : (d === 4 || d === 8) && seen[d] === 1; if (want) { out.push(i); seen[d] = (seen[d] || 0) + 1; } } return out; })();
+function pcaRecipe(x, k){ const c = PC.comps.slice(0, k).map(v => v.reduce((a, vj, j) => a + vj * (x[j] - PC.mean[j]), 0)); const r = Float64Array.from(PC.mean); c.forEach((ci, q) => { for (let j = 0; j < 64; j++) r[j] += ci * PC.comps[q][j]; }); return {c, r}; }
+/* non-negative weights for one digit, given parts H (k × 64): multiplicative updates */
+function nnls(x, H, k){
+  const w = new Float64Array(k).fill(1), Hx = new Float64Array(k), G = new Float64Array(k * k);
+  for (let a = 0; a < k; a++) { let s = 0; for (let j = 0; j < 64; j++) s += H[a * 64 + j] * x[j]; Hx[a] = s; for (let b = 0; b < k; b++) { let t = 0; for (let j = 0; j < 64; j++) t += H[a * 64 + j] * H[b * 64 + j]; G[a * k + b] = t; } }
+  for (let it = 0; it < 800; it++) for (let a = 0; a < k; a++) { let d = 1e-9; for (let b = 0; b < k; b++) d += G[a * k + b] * w[b]; w[a] *= Hx[a] / d; }
+  const r = new Float64Array(64); for (let a = 0; a < k; a++) for (let j = 0; j < 64; j++) r[j] += w[a] * H[a * 64 + j];
+  return {w, r};
+}
+const relErr = (x, r) => { let e = 0, t = 0; for (let j = 0; j < 64; j++) { e += (x[j] - r[j]) ** 2; t += x[j] ** 2; } return Math.sqrt(e / t); };
+/* an 8 × 8 image: 'ink' for non-negative values, 'div' for signed ones */
+function img(ctx, v, x, y, sz, mode, mx){
+  const p = sz / 8; ctx.fillStyle = C('--surface-2'); ctx.fillRect(x, y, sz, sz);
+  if (mx == null) { mx = 1e-9; for (let j = 0; j < 64; j++) mx = Math.max(mx, Math.abs(v[j])); }
+  const ink = C('--ink'), pos = C('--axis-1'), neg = C('--axis-2');
+  for (let j = 0; j < 64; j++) { const a = v[j] / mx; if (Math.abs(a) < .02) continue; ctx.globalAlpha = Math.min(1, Math.abs(a)); ctx.fillStyle = mode === 'div' ? (a > 0 ? pos : neg) : ink; ctx.fillRect(x + (j % 8) * p, y + Math.floor(j / 8) * p, p + .3, p + .3); }
+  ctx.globalAlpha = 1;
+}
+
+/* ---------- 1. two recipes ---------- */
+(function(){
+  const cv = $('#rcCv'), picks = PICKS.slice(0, 10); let q = 3;
+  function draw(){
+    const i = picks[q % picks.length], x = digit(i), w0 = cv.getBoundingClientRect().width, terms = w0 < 520 ? 3 : 5, sz = Math.min(52, (w0 - 20) / (terms + 3.6)), gap = sz * .32;
+    const pr = pcaRecipe(x, 64), ord = pr.c.map((c, k) => [Math.abs(c), k]).sort((a, b) => b[0] - a[0]).slice(0, terms);
+    /* (PCA's recipe uses all 64 components here, so the digit is rebuilt exactly) */
+    const H = PARTS['16'], nr = nnls(x, H, 16), ordN = Array.from(nr.w).map((v, k) => [v, k]).sort((a, b) => b[0] - a[0]).slice(0, terms);
+    const row = (y, title, first, items, more) => {
+      ctx.fillStyle = C('--ink-3'); ctx.font = '11px ' + MONO; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(title, 0, y);
+      let xx = 0; const yy = y + 16;
+      img(ctx, x, xx, yy, sz, 'ink'); xx += sz;
+      const sym = (s, col) => { ctx.fillStyle = col || C('--ink-2'); ctx.font = '600 14px ' + MONO; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(s, xx + gap / 2, yy + sz / 2); xx += gap; };
+      sym(first ? '=' : '≈');
+      if (first) { img(ctx, PC.mean, xx, yy, sz, 'ink'); ctx.fillStyle = C('--ink-3'); ctx.font = '10px ' + MONO; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText('average', xx + sz / 2, yy + sz + 3); xx += sz; }
+      items.forEach(([wgt, v, mode, label], k) => {
+        if (first || k) sym('+');
+        img(ctx, v, xx, yy, sz, mode);
+        ctx.fillStyle = C('--ink-3'); ctx.font = '10px ' + MONO; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; label.split('\n').forEach((t, r) => ctx.fillText(t, xx + sz / 2, yy + sz + 3 + 12 * r));
+        xx += sz;
+      });
+      ctx.fillStyle = C('--ink-3'); ctx.font = '11px ' + MONO; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; if (xx + 6 + ctx.measureText(more).width < w) ctx.fillText(more, xx + 6, yy + sz / 2);
+    };
+    setH(cv, 2 * (sz + 62) + 6, 2 * (sz + 62) + 6);
+    const {ctx, w} = fit(cv);
+    row(0, w < 520 ? 'PCA: average ± components' : 'PCA: the average, then components added and subtracted', true, ord.map(([, k]) => [pr.c[k], PC.comps[k], 'div', `× ${sgn((pr.c[k]).toFixed(1))}\nPC${k + 1}`]), `+ ${64 - terms} more`);
+    row(sz + 62, w < 520 ? 'NMF: parts, only added' : 'NMF: non-negative parts, only added', false, ordN.map(([v, k]) => [v, H.subarray(k * 64, k * 64 + 64), 'ink', `× ${v.toFixed(1)}\npart`]), `+ ${16 - terms} more`);
+    $('#rcRead').innerHTML = `a <b>${DIG.y[i]}</b> · ${(m => `PCA’s ${terms} biggest terms include ${m === 0 ? 'no' : m} subtraction${m === 1 ? '' : 's'}`)(ord.filter(([, k]) => pr.c[k] < 0).length)}, and every component has both colours · NMF’s parts (16 of them) only ever add ink`;
+  }
+  $('#rcNext').addEventListener('click', () => { q++; draw(); });
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- 2. the parts board ---------- */
+(function(){
+  let k = 16, sel = PICKS[3], stack = null, stop = null, learn = null;
+  const nmfCv = $('#pbNMF'), pcaCv = $('#pbPCA'), dCv = $('#pbDigits'), bCv = $('#pbBuild'), choices = PICKS;
+  const H = () => learn ? learn.Hn : PARTS[String(k)];
+  function grid(cv, n, get, mode){
+    const cols = Math.ceil(Math.sqrt(n)), r = cv.getBoundingClientRect(), gap = 3, sz = Math.min(44, (r.width - gap * (cols - 1)) / cols), rowsN = Math.ceil(n / cols);
+    cv.style.height = (rowsN * (sz + gap)) + 'px';
+    const {ctx} = fit(cv);
+    for (let q = 0; q < n; q++) img(ctx, get(q), (q % cols) * (sz + gap), Math.floor(q / cols) * (sz + gap), sz, mode);
+  }
+  function tiles(){
+    const h = H(); grid(nmfCv, k, q => h.subarray(q * 64, q * 64 + 64), 'ink');
+    grid(pcaCv, k, q => PC.comps[q], 'div');
+  }
+  function digits(){
+    const {ctx, w, h} = fit(dCv), n = choices.length, sz = Math.min(h - 6, (w - 4 * (n - 1)) / n);
+    choices.forEach((i, q) => { img(ctx, digit(i), q * (sz + 4), 3, sz, 'ink'); if (i === sel) { ctx.strokeStyle = C('--gold'); ctx.lineWidth = 2; ctx.strokeRect(q * (sz + 4) - 1, 2, sz + 2, sz + 2); } });
+    dCv._sz = sz;
+  }
+  function build(){
+    const x = digit(sel), h = H(), nr = nnls(x, h, k), pr = pcaRecipe(x, k), ord = Array.from(nr.w).map((v, q) => [v, q]).sort((a, b) => b[0] - a[0]);
+    const {ctx, w} = fit(bCv), sz = Math.min(96, (w - 40) / 3.4), gap = Math.min(70, (w - 3 * sz) / 2), x0 = (w - 3 * sz - 2 * gap) / 2;
+    ctx.save(); ctx.translate(x0, 0);
+    /* the running sum while stacking */
+    const upto = stack == null ? k : stack, part = new Float64Array(64);
+    ord.slice(0, Math.floor(upto)).forEach(([v, q]) => { for (let j = 0; j < 64; j++) part[j] += v * h[q * 64 + j]; });
+    const fr = upto % 1; if (fr > 0 && Math.floor(upto) < k) { const [v, q] = ord[Math.floor(upto)]; for (let j = 0; j < 64; j++) part[j] += fr * v * h[q * 64 + j]; }
+    let mx = 0; for (let j = 0; j < 64; j++) mx = Math.max(mx, x[j]);
+    const cap = (s, xx) => { ctx.fillStyle = C('--ink-3'); ctx.font = '11px ' + MONO; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(s, xx + sz / 2, sz + 8); };
+    img(ctx, x, 0, 0, sz, 'ink', mx); cap('the digit', 0);
+    img(ctx, part, sz + gap, 0, sz, 'ink', mx); cap(stack == null ? `NMF, ${k} parts` : `${Math.min(k, Math.ceil(upto))} of ${k} parts`, sz + gap);
+    img(ctx, pr.r, 2 * (sz + gap), 0, sz, 'ink', mx); cap(`PCA, ${k} components`, 2 * (sz + gap));
+    ctx.restore();
+    /* the parts in order of weight */
+    const ts = Math.min(26, (w - 2) / Math.min(k, 18) - 3), y0 = sz + 30;
+    ord.slice(0, 18).forEach(([v, q], c) => { const on = stack != null && c < upto; ctx.globalAlpha = stack == null || on ? 1 : .3; img(ctx, h.subarray(q * 64, q * 64 + 64), c * (ts + 3), y0, ts, 'ink'); ctx.globalAlpha = 1; });
+    bCv.style.height = (y0 + ts + 4) + 'px';
+    $('#pbRead').innerHTML = `a <b>${DIG.y[sel]}</b> · NMF with ${k} parts misses <b>${pct(relErr(x, nr.r))}</b> of it, PCA with ${k} components <b>${pct(relErr(x, pr.r))}</b> · the bottom row is NMF’s parts in order of weight; the biggest weight is ${ord[0][0].toFixed(1)}` + (learn ? ` · learning live: step ${learn.it} of 300` : '');
+  }
+  function draw(){ tiles(); digits(); build(); }
+  pickBtns('pk', v => { k = +v; learn = null; stack = null; $('#pbLearn').textContent = 'Watch NMF learn them (500 digits)'; draw(); });
+  dCv.addEventListener('click', e => { const r = dCv.getBoundingClientRect(), q = Math.floor((e.clientX - r.left) / ((dCv._sz || 40) + 4)); if (q >= 0 && q < choices.length) { sel = choices[q]; stack = null; draw(); } });
+  $('#pbStack').addEventListener('click', () => { if (stop) stop(); stack = 0; stop = tween(260 * k, u => { stack = u * k; build(); }, () => { stop = null; stack = null; build(); }); });
+  /* live NMF on the first 500 digits: Lee and Seung's multiplicative updates, from random numbers */
+  $('#pbLearn').addEventListener('click', () => {
+    if (learn) { learn = null; $('#pbLearn').textContent = 'Watch NMF learn them (500 digits)'; draw(); return; }
+    const n = 500, X = Float64Array.from(DIG.X.subarray(0, n * 64)), r = rng(11 + k), W = Float64Array.from({length: n * k}, () => r() * 2), Hm = Float64Array.from({length: k * 64}, () => r() * 2);
+    learn = {it: 0, Hn: new Float32Array(k * 64)};
+    const L = learn, WtX = new Float64Array(k * 64), WtW = new Float64Array(k * k), XHt = new Float64Array(n * k), HHt = new Float64Array(k * k);
+    function norm(){ for (let a = 0; a < k; a++) { let m = 1e-9; for (let j = 0; j < 64; j++) m = Math.max(m, Hm[a * 64 + j]); for (let j = 0; j < 64; j++) L.Hn[a * 64 + j] = Hm[a * 64 + j] / m; } }
+    function step(){
+      WtX.fill(0); WtW.fill(0);
+      for (let i = 0; i < n; i++) for (let a = 0; a < k; a++) { const wa = W[i * k + a]; if (!wa) continue; for (let j = 0; j < 64; j++) WtX[a * 64 + j] += wa * X[i * 64 + j]; for (let b = 0; b < k; b++) WtW[a * k + b] += wa * W[i * k + b]; }
+      for (let a = 0; a < k; a++) for (let j = 0; j < 64; j++) { let d = 1e-9; for (let b = 0; b < k; b++) d += WtW[a * k + b] * Hm[b * 64 + j]; Hm[a * 64 + j] *= WtX[a * 64 + j] / d; }
+      HHt.fill(0); for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) { let s = 0; for (let j = 0; j < 64; j++) s += Hm[a * 64 + j] * Hm[b * 64 + j]; HHt[a * k + b] = s; }
+      for (let i = 0; i < n; i++) for (let a = 0; a < k; a++) { let s = 0, d = 1e-9; for (let j = 0; j < 64; j++) s += X[i * 64 + j] * Hm[a * 64 + j]; for (let b = 0; b < k; b++) d += W[i * k + b] * HHt[b * k + a]; W[i * k + a] *= s / d; }
+      L.it++;
+    }
+    $('#pbLearn').textContent = 'Back to the parts of all 1,797';
+    const loop = () => {
+      if (learn !== L) return;
+      const t0 = performance.now(); while (L.it < 300 && (performance.now() - t0 < 14 || RM)) step();
+      norm(); draw();
+      if (L.it < 300) nextFrame(loop);
+    };
+    nextFrame(loop);
+  });
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- quiz ---------- */
+XP.quiz([
+  {s: 'Predict: two voices are mixed into two microphones and the mics are whitened. How many numbers are still unknown?', o: ['None: whitening unmixes them', 'One: an angle', 'Two', 'Four: the whole mixing matrix'], a: 1,
+   e: 'The mixing matrix has four numbers; the mics’ covariance gives three of them. After whitening the remaining mix is a rotation, so one angle is left to find.'},
+  {s: 'What does NMF forbid that PCA allows?', o: ['More than two ingredients', 'Negative numbers in the ingredients and recipes', 'Ingredients at right angles', 'Using the average digit'], a: 1,
+   e: 'With no negatives, ingredients can only add ink, never cancel it, so they come out as local parts like strokes instead of ghostly mixes.'},
+  {s: 'With the same number of ingredients, which rebuilds the digits more accurately?', o: ['NMF, always', 'PCA, always', 'They tie', 'It depends on the random start'], a: 1,
+   e: 'PCA gives the best possible fit for any number of components. NMF trades a little accuracy for parts that can be read.'},
+  {s: 'Why does ICA look for the angle where the outputs are least like a bell curve?', o: ['Because speech is always normal', 'Because mixing independent sources makes the result more normal (central limit theorem), so the unmixed sources are the least normal', 'Because bell curves are hard to compute', 'Because it makes the outputs louder'], a: 1,
+   e: 'Any wrong angle leaves a mix, and mixes are closer to normal. The right angle is where the outputs are as far from normal as they can be.'},
+  {s: 'Both sources are bell-shaped noise. What happens when you turn the dial after whitening?', o: ['The meter peaks at the right angle', 'The meter stays flat: every angle gives normal outputs, so the sources can’t be found', 'The outputs become uniform', 'Whitening fails'], a: 1,
+   e: 'Whitened normal data is a round cloud that looks the same from every angle. ICA needs at most one normal source.'},
+  {s: 'Which of these can ICA <em>not</em> recover?', o: ['Which sound is in which output, the volume and the sign', 'The shape of each sound wave', 'That there were two sources', 'The timing of each word'], a: 0,
+   e: 'Swapping the outputs, scaling one up while its mixing weight goes down, or turning it upside down all give the same recordings.'},
+  {s: 'Which reading of the whitened scatter of two tones is <em>wrong</em>?', o: ['It is a square because whitening gave both directions spread 1 at right angles', 'It is turned because one unknown angle is left', 'Its edges line up with the sources’ directions', 'It is round because whitening makes every dataset a circle'], a: 3,
+   e: 'Whitening makes the covariance a circle, not the data. Two tones still fill a square, just a turned one, and its edges are the clue to the angle.'},
+  {s: 'NMF on a table of word counts per document gives…', o: ['Topics: groups of words that occur together, and how much of each topic a document contains', 'The single most common word', 'A map of documents like t-SNE', 'Independent sound sources'], a: 0,
+   e: 'Each part is a non-negative list of word weights, a topic, and each document’s recipe says how much of each topic it uses.'}
+]);
+})();
+</script>
+</body>
+</html>
