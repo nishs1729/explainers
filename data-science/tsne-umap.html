@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>t-SNE and UMAP — a visual introduction</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script>try{var t=localStorage.getItem('xp-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/explainer.css">
+<style>
+/* page 44: ten colours for the ten digits */
+:root{--g0:#3b6fb6;--g1:#e07a1f;--g2:#2a9d5c;--g3:#d1495b;--g4:#8a5cc2;--g5:#8c6239;--g6:#d264b6;--g7:#6b7078;--g8:#a39d14;--g9:#1a9fb4}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){--g0:#7aa7f0;--g1:#ffa35e;--g2:#5fd08f;--g3:#ff7a8a;--g4:#bb97f3;--g5:#c99a6b;--g6:#f292d6;--g7:#a9adb5;--g8:#dcd451;--g9:#52d2e5}
+}
+:root[data-theme="dark"]{--g0:#7aa7f0;--g1:#ffa35e;--g2:#5fd08f;--g3:#ff7a8a;--g4:#bb97f3;--g5:#c99a6b;--g6:#f292d6;--g7:#a9adb5;--g8:#dcd451;--g9:#52d2e5}
+.a1{color:var(--axis-1)}.a2{color:var(--axis-2)}.gd{color:var(--gold)}.ac{color:var(--accent)}.zr{color:var(--zero)}
+b.a1,b.a2,b.ac,b.zr{font-weight:650}
+.c1{color:var(--cat-1)}.c2{color:var(--cat-2)}.c3{color:var(--cat-3)}
+.hero-play{max-width:760px}
+.tex{overflow-x:auto;overflow-y:hidden}
+.side{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+@media (max-width:640px){.side{grid-template-columns:1fr}}
+canvas.pick{cursor:crosshair;touch-action:none}
+.mcap .lk{font:inherit;text-transform:none;letter-spacing:0}
+.digkey{display:flex;flex-wrap:wrap;gap:4px 12px;font-family:var(--mono);font-size:13px;color:var(--ink-2);margin-top:8px}
+.digkey i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.qrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:8px 0 0;font-size:15px;justify-content:center}
+.qrow .btn.on{border-color:var(--gold);color:var(--gold)}
+.lineup{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media (max-width:520px){.lineup{grid-template-columns:repeat(2,1fr);gap:6px}}
+.lu-cell{all:unset;box-sizing:border-box;position:relative;display:block;border:1px solid var(--line);border-radius:8px;background:var(--surface);cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.lu-cell canvas{width:100%;aspect-ratio:1/1;height:auto;border-radius:8px;display:block}
+.lu-cell:hover{border-color:var(--ink-3)}
+.lu-cell:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.lu-cell[aria-pressed="true"]{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.lu-n{position:absolute;top:3px;left:6px;font:600 11px var(--mono);color:var(--ink-3)}
+.revealed .lu-cell{cursor:default}
+.lu-tag{position:absolute;bottom:4px;right:6px;font:600 10px var(--mono);text-transform:uppercase;letter-spacing:.06em;padding:1px 5px;border-radius:4px;display:none}
+.revealed .lu-tag{display:block;background:var(--ink-3);color:var(--bg)}
+.revealed .is-real .lu-tag{background:var(--accent)}
+.revealed .is-real{border-color:var(--accent)}
+.revealed .is-wrong{border-color:var(--zero);box-shadow:0 0 0 2px var(--zero)}
+.showme{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+.mapgrid{display:grid;grid-template-columns:3fr 2fr;gap:14px;align-items:start}
+@media (max-width:640px){.mapgrid{grid-template-columns:1fr}}
+</style>
+<script src="../assets/catalog.js" defer></script>
+<script src="../assets/site.js" defer></script>
+</head>
+<body>
+<main>
+
+<header class="hero">
+  <p class="kicker">A visual introduction</p>
+  <h1>t-SNE and UMAP</h1>
+  <p class="lede">PCA draws the best flat shadow of a cloud, and a shadow of a curved, tangled cloud is a smear. t-SNE and UMAP give up on shadows. They draw a map that keeps each point’s near neighbours near and lets everything else go. The clusters they reveal can be beautiful. The distances, sizes and gaps between those clusters mean almost nothing.</p>
+  <div class="hero-play" id="heroPlay">
+    <p class="ask">Both pictures show the same 1,797 handwritten digits, 64 numbers each, coloured by which digit it is. Why does one look so much better, and what is it hiding?</p>
+    <div class="side">
+      <div><p class="mcap">PCA: the best flat shadow</p><canvas id="hdPCA" class="pick" style="height:300px" role="img" aria-label="The 1,797 digits on their first two principal components: ten overlapping colours"></canvas></div>
+      <div><p class="mcap" id="hdMapCap">t-SNE: keep the neighbours</p><canvas id="hdMap" class="pick" style="height:300px" role="img" aria-label="The same digits on a t-SNE map: ten mostly separate islands, one per digit"></canvas></div>
+    </div>
+    <div class="digkey" id="hdKey"></div>
+    <div class="controls" style="justify-content:center">
+      <div class="seg" role="group" aria-label="Right-hand map">
+        <button class="btn on" data-hm="tsne" aria-pressed="true">t-SNE</button>
+        <button class="btn" data-hm="umap" aria-pressed="false">UMAP</button>
+      </div>
+    </div>
+    <p class="hint" id="hdHint" aria-live="polite">Hover over a dot to see its digit, and the same digit lights up in both pictures.</p>
+
+    <p class="ask" style="margin-top:22px">Now a smaller map. t-SNE drew these three groups, A, B and C, from points in a flat plane. In the original data, how many times as far from A is C as B is? And which group is the most spread out?</p>
+    <canvas id="hpCv" style="height:280px" role="img" aria-label="A t-SNE map of three groups of points labelled A, B and C"></canvas>
+    <div class="qrow"><span>C is farther from A than B is by:</span><button class="btn" data-hq1="1.4">about 1.4 ×</button><button class="btn" data-hq1="2">about 2 ×</button><button class="btn" data-hq1="4">about 4 ×</button><button class="btn" data-hq1="10">about 10 ×</button></div>
+    <div class="qrow"><span>most spread out:</span><button class="btn" data-hq2="A">A</button><button class="btn" data-hq2="B">B</button><button class="btn" data-hq2="C">C</button></div>
+    <div class="controls" style="justify-content:center">
+      <button class="btn primary" id="heroGo" disabled>Show the original data</button>
+      <button class="linkbtn" id="heroSkip">skip the guess</button>
+      <button class="btn" id="heroBack" hidden>Back to the map</button>
+    </div>
+    <p class="hint" id="heroHint" aria-live="polite">Pick an answer to both questions.</p>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#smear">Why a flat shadow smears</a></li>
+    <li><a href="#neighbours">Keep the neighbours</a></li>
+    <li><a href="#settle">Watch it settle</a></li>
+    <li><a href="#cant">⚠ What the map can’t tell you</a></li>
+    <li><a href="#perplexity">The perplexity dial</a></li>
+    <li><a href="#umap">UMAP</a></li>
+    <li><a href="#uses">Uses and misuses</a></li>
+  </ol>
+</nav>
+
+<!-- 1 -->
+<section id="smear">
+  <div class="secnum">01</div>
+  <h2>Why a flat shadow smears</h2>
+  <p>PCA keeps as much spread as any flat picture can, but it is still a shadow: every point drops straight onto the same plane. If the cloud is curved or tangled, no plane can catch it without laying one part over another. Here are two rings, linked like the links of a chain. Turn them until their shadows don’t cross.</p>
+
+  <div class="widget">
+    <p class="widget-title">Two linked rings</p>
+    <canvas id="rgCv" role="img" aria-label="Two linked rings of dots in 3-D; drag to turn them; the points where their shadows cross are marked"></canvas>
+    <div class="controls">
+      <button class="btn" id="rgPCA">Show PCA’s view</button>
+      <span class="readout" id="rgRead" aria-live="polite"></span>
+    </div>
+    <p class="cap">Drag to turn; double-click to reset the view.</p>
+  </div>
+  <p>You can’t do it. However you turn them, the shadows of two linked rings cross at least twice (a fact from knot theory: the crossings count how many times one ring winds through the other). PCA’s view, looking along the direction with the least spread, crosses too.</p>
+  <p>The digits have the same trouble in 64 dimensions. A 4 and a 9 differ in a handful of pixels, but PCA’s first two directions are mostly about how much ink there is and where, so 4s and 9s, and 3s, 5s and 8s, land on top of each other. Check a point’s nearest neighbour: in the 64 numbers it is the same digit 99% of the time, in the PCA picture only 59%. The t-SNE map keeps it at 99%. To do that, t-SNE stops trying to be a shadow.</p>
+</section>
+
+<!-- 2 -->
+<section id="neighbours">
+  <div class="secnum">02</div>
+  <h2>Keep the neighbours</h2>
+  <p>t-SNE (t-distributed stochastic neighbour embedding, Laurens van der Maaten and Geoffrey Hinton, 2008) starts by asking every point a question: who is near me? Point <i>i</i> spreads a bell-shaped weight over all the other points, heavy on close ones and almost nothing on far ones, and the weights add up to 1:</p>
+  <div class="tex" id="tex1"></div>
+  <p>The width <i>σ<sub>i</sub></i> is different for every point. It is set so that the weights are spread as evenly as they would be over a fixed number of neighbours, called the <strong>perplexity</strong>. Perplexity 30 means each point pays attention to roughly its 30 nearest neighbours. A point in a dense crowd gets a narrow bell; a point in a sparse region gets a wide one. Here are groups A and B from the hero. Click points in the tight group and in the loose one.</p>
+
+  <div class="widget">
+    <p class="widget-title">Who counts as near?</p>
+    <div class="controls">
+      <label class="ctrl">perplexity <input type="range" id="wnP" min="0" max="1000" step="1" value="739" aria-label="Perplexity, from 2 to 100"><output id="wnPOut"></output></label>
+    </div>
+    <canvas id="wnCv" class="pick" style="height:300px" role="img" aria-label="Three groups of points in a plane; the chosen point's weights on every other point are drawn as halos, with its bell width as a dashed circle"></canvas>
+    <div class="readout" id="wnRead" style="margin-top:8px" aria-live="polite"></div>
+  </div>
+  <p>So t-SNE doesn’t use the distances themselves, only who each point counts as near, measured in its own local units. That is its strength, and the reason the next sections need a warning: a tight cluster and a loose one look the same from the inside.</p>
+  <p>Then t-SNE places the points on a page and gives them weights there too, from the distances on the map, and moves them until the two sets of weights match as well as possible. The trick is the shape of the bump on the map. Instead of a bell curve it uses <a href="../statistics/student-t.html">Student’s t</a> with one degree of freedom, which has heavy tails:</p>
+  <div class="tex" id="tex2"></div>
+  <div class="widget">
+    <p class="widget-title">Two bumps</p>
+    <canvas id="tbCv" class="pick" style="height:230px" role="img" aria-label="A bell curve and the heavier-tailed Student-t curve of weight against distance on the map"></canvas>
+    <div class="readout" id="tbRead" style="margin-top:8px" aria-live="polite"></div>
+  </div>
+  <p>The heavy tail solves the <strong>crowding problem</strong>. In 64 dimensions a point can have dozens of neighbours all at the same moderate distance, and there isn’t room for that on a page. With the t bump, a moderate weight can be matched by putting the points much farther apart, so groups that are only somewhat different get pushed well clear of each other. That is why t-SNE maps show clean islands with white space between them, and why the white space is not a measurement.</p>
+  <p>How well the two sets of weights match is measured by the <strong>Kullback–Leibler divergence</strong>, Σ <i>p</i> log(<i>p</i>/<i>q</i>). It is large when a pair that is near in the data (big <i>p</i>) is far apart on the map (small <i>q</i>), and hardly cares about the opposite mistake. So t-SNE fights hard to keep neighbours together and barely tries to keep distant things distant.</p>
+</section>
+
+<!-- 3 -->
+<section id="settle">
+  <div class="secnum">03</div>
+  <h2>Watch it settle</h2>
+  <p>The map starts as a tiny random cloud. Each step, every pair of points that is near in the data pulls together and every pair pushes apart a little (the heavy-tailed bump makes the push reach far). For the first 250 steps the pulls are exaggerated 12 times, which lets whole clusters form and slide past each other before they lock in.</p>
+
+  <div class="widget">
+    <p class="widget-title">★ t-SNE playground</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Data" id="pgData">
+        <button class="btn on" data-pg="digits" aria-pressed="true">500 digits</button>
+        <button class="btn" data-pg="spread" aria-pressed="false">tight + loose</button>
+        <button class="btn" data-pg="gaps" aria-pressed="false">unequal gaps</button>
+        <button class="btn" data-pg="noise" aria-pressed="false">pure noise</button>
+        <button class="btn" data-pg="ring" aria-pressed="false">a ring</button>
+        <button class="btn" data-pg="rings" aria-pressed="false">linked rings</button>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="pgPlay">▶ Play</button>
+      <button class="btn" id="pgStep">+10 steps</button>
+      <button class="btn" id="pgSeed">New random start</button>
+      <label class="ctrl">perplexity <input type="range" id="pgP" min="0" max="1000" step="1" value="739" aria-label="Perplexity, from 2 to 100"><output id="pgPOut"></output></label>
+    </div>
+    <div class="side">
+      <div><p class="mcap" id="pgTrueCap">the data</p><canvas id="pgTrue" class="pick" style="height:320px" role="img" aria-label="The data in its true layout; drag to select points, click one to see its neighbour weights"></canvas></div>
+      <div><p class="mcap">the t-SNE map</p><canvas id="pgMap" class="pick" style="height:320px" role="img" aria-label="The t-SNE map, settling step by step; drag to select points, click one to see its neighbour weights"></canvas></div>
+    </div>
+    <div class="legend"><span><i class="sw dot" style="background:var(--gold)"></i><span>your selection (drag a box on either side)</span></span><span><i class="sw dot" style="border:2px solid var(--accent);background:none"></i><span>a clicked point’s neighbour weights: <i>p</i> on the left, <i>q</i> on the right</span></span></div>
+    <div class="readout" id="pgRead" style="margin-top:8px" aria-live="polite"></div>
+  </div>
+  <p>Brush a cluster on the map and see where it is in the data, or the other way round. Click a single point and its halo shows whom it counts as near: the data’s weights <i>p</i> on the left, the map’s weights <i>q</i> on the right. When the map has settled the two halos cover the same points. On the digits the mismatch (the KL divergence, below) starts near 2.8, is still 2.4 when the exaggeration stops at step 250, then drops to about 0.45 within 50 steps and ends near 0.34.</p>
+</section>
+
+<!-- 4 -->
+<section id="cant">
+  <div class="secnum">04</div>
+  <h2>⚠ What the map can’t tell you</h2>
+  <p>The hero’s quiz had no answer on the map, and that is the general rule. Martin Wattenberg, Fernanda Viégas and Ian Johnson collected the ways t-SNE maps mislead in 2016. Each button below loads the case into the playground.</p>
+  <ul>
+    <li><b>Cluster sizes are evened out.</b> Every point picks its bell width to see about the same number of neighbours, so a tight cluster is expanded and a loose one shrunk. Two groups whose spreads differ tenfold come out about the same size.</li>
+    <li><b>Gaps between clusters are not distances.</b> Three groups with one small gap and one huge gap come out roughly evenly spaced. With the default perplexity t-SNE hardly sees beyond each cluster.</li>
+    <li><b>Noise grows clumps.</b> Pure random noise, at low perplexity, breaks into little islands that look like structure.</li>
+    <li><b>Shapes break.</b> A ring at low perplexity becomes a broken necklace of segments; linked rings get pulled apart.</li>
+    <li><b>Another start, another map.</b> Run it again from a new random start and the islands land in different places, rotated and reflected.</li>
+  </ul>
+  <div class="showme">
+    <button class="btn" data-show="spread">Show me: sizes</button>
+    <button class="btn" data-show="gaps">Show me: gaps</button>
+    <button class="btn" data-show="noise">Show me: noise at perplexity 3</button>
+    <button class="btn" data-show="ring">Show me: a ring at perplexity 3</button>
+  </div>
+  <p>Can you tell a map of noise from a map of real structure? Here are six maps of 150 points each, all made at perplexity 3. Some come from pure random noise in 10 dimensions; the rest come from three real, overlapping groups in 10 dimensions. Pick the ones you think have real structure.</p>
+
+  <div class="widget">
+    <p class="widget-title">Noise line-up</p>
+    <div class="lineup" id="luGrid" role="group" aria-label="Six t-SNE maps; some are of pure noise"></div>
+    <div class="controls">
+      <button class="btn primary" id="luGo">Reveal</button>
+      <button class="btn" id="luNew">New line-up</button>
+      <span class="readout" id="luRead" aria-live="polite"></span>
+    </div>
+  </div>
+  <p>Colour helps here only because the page knows the answer. A real map comes with no colours, and the clumps in the noise maps are exactly as crisp as real clusters. Before trusting a cluster, check that it survives other perplexities and other random starts, and that it means something outside the map.</p>
+</section>
+
+<!-- 5 -->
+<section id="perplexity">
+  <div class="secnum">05</div>
+  <h2>The perplexity dial</h2>
+  <p>Perplexity sets how many neighbours each point listens to, so it sets the scale of what the map shows. Here are the first 500 digits at five settings, each lined up with the others so the dots can glide between them.</p>
+
+  <div class="widget">
+    <p class="widget-title">One dataset, five maps</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Perplexity">
+        <button class="btn" data-px="2" aria-pressed="false">2</button>
+        <button class="btn" data-px="5" aria-pressed="false">5</button>
+        <button class="btn on" data-px="30" aria-pressed="true">30</button>
+        <button class="btn" data-px="50" aria-pressed="false">50</button>
+        <button class="btn" data-px="100" aria-pressed="false">100</button>
+      </div>
+    </div>
+    <canvas id="pxCv" class="pick" style="height:360px" role="img" aria-label="A t-SNE map of 500 digits that morphs between perplexities 2, 5, 30, 50 and 100"></canvas>
+    <div class="readout" id="pxRead" style="margin-top:8px" aria-live="polite"></div>
+  </div>
+  <p>At perplexity 2 each point listens to about two neighbours, and the map is a scatter of tiny fragments. The very local detail is right (a point’s nearest neighbour is still the same digit 98% of the time), but nothing joins up, and the arrangement of the digit groups bears little relation to the 64 numbers. From 5 upwards the fragments join into one island per digit, more of each digit’s 10 true neighbours stay near it, and the arrangement of the groups settles down. For 500 points, going above 30 changes little. van der Maaten and Hinton suggested values from 5 to 50; there is no single right one, so look at several.</p>
+</section>
+
+<!-- 6 -->
+<section id="umap">
+  <div class="secnum">06</div>
+  <h2>UMAP</h2>
+  <p>UMAP (uniform manifold approximation and projection, Leland McInnes, John Healy and James Melville, 2018) belongs to the same family. It builds a graph joining each point to its <i>k</i> nearest neighbours, each edge weighted on that point’s own scale, so a point always counts its nearest neighbour as fully near. Then it lays the graph out: edges pull their two ends together, and randomly chosen pairs push apart. Because it only looks at <i>k</i> neighbours and samples its pushes, it is much faster than t-SNE, and it can map millions of points.</p>
+  <p>It has two dials. The number of neighbours <i>k</i> plays the part of perplexity. The <strong>minimum distance</strong> sets how tightly points may pack on the map: near 0, clusters shrink to dense clumps; near 1, they spread into soft clouds.</p>
+
+  <div class="widget">
+    <p class="widget-title">UMAP’s dials</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Data">
+        <button class="btn on" data-ud="digits" aria-pressed="true">500 digits</button>
+        <button class="btn" data-ud="penguins" aria-pressed="false">342 penguins</button>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Neighbours">
+        <span class="ctrl" style="margin-right:4px">neighbours <i>k</i></span>
+        <button class="btn" data-uk="5" aria-pressed="false">5</button>
+        <button class="btn on" data-uk="15" aria-pressed="true">15</button>
+        <button class="btn" data-uk="50" aria-pressed="false">50</button>
+      </div>
+      <div class="seg" role="group" aria-label="Minimum distance">
+        <span class="ctrl" style="margin-right:4px">min. distance</span>
+        <button class="btn" data-um="0" aria-pressed="false">0</button>
+        <button class="btn on" data-um="0.1" aria-pressed="true">0.1</button>
+        <button class="btn" data-um="0.5" aria-pressed="false">0.5</button>
+        <button class="btn" data-um="0.99" aria-pressed="false">0.99</button>
+      </div>
+    </div>
+    <div class="mapgrid">
+      <div><p class="mcap">UMAP</p><canvas id="umCv" class="pick" style="height:340px" role="img" aria-label="A UMAP map of the chosen data, rerun live when a dial changes"></canvas></div>
+      <div><p class="mcap">PCA, for reference</p><canvas id="umPCA" class="pick" style="height:240px" role="img" aria-label="The same data on its first two principal components"></canvas></div>
+    </div>
+    <div class="digkey" id="umKey"></div>
+    <div class="readout" id="umRead" style="margin-top:8px" aria-live="polite"></div>
+  </div>
+  <p>UMAP is often said to keep more of the big picture than t-SNE. Dmitry Kobak and George Linderman showed in 2021 that most of that difference comes from how the two are started: UMAP starts from a layout of its graph that already shows the large-scale shape, while t-SNE was traditionally started from random dots. Started the same way, the two are much closer. The hero’s t-SNE map was started from the PCA picture, and its islands sit in much the same arrangement as UMAP’s. Either way, every warning in section 4 applies to UMAP too: sizes, gaps and positions of clusters are not to be read as measurements.</p>
+</section>
+
+<!-- 7 -->
+<section id="uses">
+  <div class="secnum">07</div>
+  <h2>Uses and misuses</h2>
+  <div class="cards">
+    <div class="card"><h4>Single-cell biology</h4><p>Each cell’s activity on 20,000 genes becomes a dot; t-SNE and UMAP maps of millions of cells are how cell types are found and shown.</p></div>
+    <div class="card"><h4>Checking labels</h4><p>A map of images or documents coloured by their labels shows mislabelled items as dots stranded on the wrong island, and classes that the data can’t tell apart.</p></div>
+    <div class="card"><h4>Looking inside models</h4><p>The internal representations of a neural network (word embeddings, image features) are mapped to see what the network treats as similar.</p></div>
+    <div class="card"><h4>Exploring</h4><p>A first look at a new high-dimensional dataset: are there groups, outliers, a continuum? Every finding is then checked by other means.</p></div>
+    <div class="card"><h4>Misuse: measuring</h4><p>Reading cluster sizes, distances between clusters or positions along an axis as quantities. The map didn’t try to keep them.</p></div>
+    <div class="card"><h4>Misuse: counting clusters</h4><p>Counting islands to decide how many groups exist. Perplexity, the random start and noise all change the count; cluster on the data itself instead.</p></div>
+  </div>
+
+  <h3>Check yourself</h3>
+  <div class="widget">
+    <div class="quiz" id="quiz"></div>
+    <div class="readout" id="quizScore" style="margin-top:10px" aria-live="polite"></div>
+  </div>
+
+  <p>Sources: L. van der Maaten and G. Hinton, “Visualizing data using t-SNE”, <i>Journal of Machine Learning Research</i> 9 (2008); L. McInnes, J. Healy and J. Melville, “UMAP: Uniform manifold approximation and projection for dimension reduction”, arXiv:1802.03426 (2018); M. Wattenberg, F. Viégas and I. Johnson, “How to use t-SNE effectively”, <i>Distill</i> (2016); D. Kobak and G. C. Linderman, “Initialization is critical for preserving global data structure in both t-SNE and UMAP”, <i>Nature Biotechnology</i> 39 (2021). The playground, the line-up and the UMAP dials run live in your browser (exact t-SNE; UMAP with exact neighbours). The maps of all 1,797 digits and the perplexity series were made with scikit-learn’s TSNE and umap-learn. Digits: UCI “Optical Recognition of Handwritten Digits”, E. Alpaydin and C. Kaynak (1998), CC BY 4.0. Penguins: K. B. Gorman, T. D. Williams and W. R. Fraser (2014), via palmerpenguins (CC0).</p>
+  <p>Next: instead of a map, find the ingredients each data point is mixed from. <strong>NMF and ICA</strong> (coming soon).</p>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="../assets/explainer.js"></script>
+<script src="../assets/digits.js"></script>
+<script src="../assets/digit-maps.js"></script>
+<script src="../assets/penguins.js"></script>
+<script src="../assets/linalg.js"></script>
+<script src="../assets/stage.js"></script>
+<script>
+(function(){
+'use strict';
+const {$, $$, C, MONO, TAU, RM, fit, redraws, markAllOverflow, setH, cax, dot, tag, tagAt, comma, clamp, pickBtns, pressSeg} = XP.lib;
+const {Stage3, nextFrame, ease} = XP.stage;
+
+/* ---------- small helpers ---------- */
+function tex(el, s){
+  if (!el) return;
+  if (window.katex) { try { katex.render(s, el, {displayMode: true, throwOnError: false}); markAllOverflow(); return; } catch (e) {} }
+  el.textContent = s;
+}
+function tween(ms, f, done){
+  let stop = false;
+  if (RM) { f(1); const t = setTimeout(() => { if (done) done(); }); return () => clearTimeout(t); }
+  const t0 = performance.now();
+  const step = () => { if (stop) return; const u = Math.min(1, (performance.now() - t0) / ms); f(u); if (u < 1) nextFrame(step); else if (done) done(); };
+  nextFrame(step);
+  return () => { stop = true; };
+}
+function rng(seed){
+  let s = seed >>> 0;
+  return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function gaussR(r){ let u = 0; while (u === 0) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * r()); }
+function logSlider(input, lo, hi){
+  const a = Math.log(lo), b = Math.log(hi);
+  return {get: () => Math.exp(a + (b - a) * input.value / 1000), set: v => { input.value = Math.round(1000 * (Math.log(v) - a) / (b - a)); }};
+}
+const pct = x => (100 * x).toFixed(0) + '%';
+/* heavy widgets start when they come near the screen (and, after load, one by one in any case) */
+const pending = [];
+function lazy(el, init){
+  let done = false; const go = () => { if (!done) { done = true; init(); } };
+  pending.push(go);
+  if ('IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); go(); } }, {rootMargin: '600px 0px'}); io.observe(el); }
+  else go();
+}
+window.addEventListener('load', () => { let i = 0; const next = () => { if (i < pending.length) { pending[i++](); setTimeout(next, 200); } }; setTimeout(next, 1500); });
+
+/* a 2-D layout Z (x, y, x, y, …) turned, maybe flipped, and scaled to best match ref (Procrustes) */
+function align(Z, ref){
+  const n = Z.length / 2; let ax = 0, ay = 0, bx = 0, by = 0;
+  for (let i = 0; i < n; i++) { ax += Z[2 * i] / n; ay += Z[2 * i + 1] / n; bx += ref[2 * i] / n; by += ref[2 * i + 1] / n; }
+  let sxx = 0, sxy = 0, syx = 0, syy = 0, aa = 0;
+  for (let i = 0; i < n; i++) { const p = Z[2 * i] - ax, q = Z[2 * i + 1] - ay, u = ref[2 * i] - bx, v = ref[2 * i + 1] - by; sxx += p * u; sxy += p * v; syx += q * u; syy += q * v; aa += p * p + q * q; }
+  const r1 = Math.hypot(sxx + syy, sxy - syx), r2 = Math.hypot(-sxx + syy, -sxy - syx), flip = r2 > r1;
+  const th = flip ? Math.atan2(-sxy - syx, -sxx + syy) : Math.atan2(sxy - syx, sxx + syy), c = Math.cos(th), s = Math.sin(th), k = Math.max(r1, r2) / aa;
+  const out = new Float64Array(2 * n);
+  for (let i = 0; i < n; i++) { const p = (Z[2 * i] - ax) * (flip ? -1 : 1), q = Z[2 * i + 1] - ay; out[2 * i] = k * (p * c - q * s) + bx; out[2 * i + 1] = k * (p * s + q * c) + by; }
+  return out;
+}
+/* principal-component scores (first two) of n rows of dim numbers */
+function pca2(X, n, dim){
+  const m = new Float64Array(dim); for (let i = 0; i < n; i++) for (let j = 0; j < dim; j++) m[j] += X[i * dim + j] / n;
+  const F = new Float64Array(dim * dim), row = new Float64Array(dim);
+  for (let i = 0; i < n; i++) { for (let j = 0; j < dim; j++) row[j] = X[i * dim + j] - m[j]; for (let a = 0; a < dim; a++) { const ra = row[a]; if (!ra) continue; const o = a * dim; for (let b = a; b < dim; b++) F[o + b] += ra * row[b]; } }
+  const S = Array.from({length: dim}, (_, a) => Array.from({length: dim}, (_, b) => (a <= b ? F[a * dim + b] : F[b * dim + a]) / n));
+  const E = XP.linalg.eigSym(S), Z = new Float64Array(2 * n);
+  for (let i = 0; i < n; i++) for (let c = 0; c < 2; c++) { let s = 0; for (let j = 0; j < dim; j++) s += (X[i * dim + j] - m[j]) * E.vectors[j][c]; Z[2 * i + c] = s; }
+  return Z;
+}
+/* share of points whose nearest neighbour (in Z, of width dim) has the same label */
+function nnSame(Z, n, dim, lab){
+  let ok = 0;
+  for (let i = 0; i < n; i++) {
+    let best = Infinity, bj = -1;
+    for (let j = 0; j < n; j++) { if (j === i) continue; let s = 0; for (let c = 0; c < dim; c++) { const a = Z[i * dim + c] - Z[j * dim + c]; s += a * a; if (s >= best) break; } if (s < best) { best = s; bj = j; } }
+    if (lab[bj] === lab[i]) ok++;
+  }
+  return ok / n;
+}
+
+/* ---------- a scatter panel that fits its points, gliding when they move ---------- */
+function Panel(cv, hts, o){
+  o = Object.assign({pad: 14, r: 2.2, alpha: .8}, o || {});
+  const P = {cv, view: null, map: null};
+  P.draw = (Z, cols, opt) => {
+    opt = opt || {};
+    setH(cv, hts[0], hts[1]);
+    const {ctx, w, h} = fit(cv), n = Z.length / 2;
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (let i = 0; i < n; i++) { const x = Z[2 * i], y = Z[2 * i + 1]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    const T = {cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, s: Math.min((w - 2 * o.pad) / Math.max(1e-9, x1 - x0), (h - 2 * o.pad) / Math.max(1e-9, y1 - y0))};
+    if (!P.view || opt.snap || RM) P.view = T;
+    else { const k = opt.glide == null ? .25 : opt.glide; P.view = {cx: P.view.cx + (T.cx - P.view.cx) * k, cy: P.view.cy + (T.cy - P.view.cy) * k, s: P.view.s * Math.pow(T.s / P.view.s, k)}; }
+    const V = P.view, px = (x, y) => [w / 2 + (x - V.cx) * V.s, h / 2 - (y - V.cy) * V.s];
+    P.map = {px, w, h, n, Z};
+    if (opt.under) opt.under(ctx, px);
+    const cache = {}, col = t => cache[t] || (cache[t] = C(t));
+    ctx.globalAlpha = opt.alpha != null ? opt.alpha : o.alpha;
+    const r = opt.r || o.r, sel = opt.sel;
+    for (let i = 0; i < n; i++) {
+      if (sel && sel[i]) continue;
+      const q = px(Z[2 * i], Z[2 * i + 1]); ctx.fillStyle = col(cols[i]);
+      ctx.beginPath(); ctx.arc(q[0], q[1], r, 0, TAU); ctx.fill();
+    }
+    if (sel) {
+      ctx.globalAlpha = 1;
+      for (let i = 0; i < n; i++) if (sel[i]) { const q = px(Z[2 * i], Z[2 * i + 1]); ctx.fillStyle = col('--gold'); ctx.beginPath(); ctx.arc(q[0], q[1], r + 1.4, 0, TAU); ctx.fill(); }
+    }
+    ctx.globalAlpha = 1;
+    if (opt.over) opt.over(ctx, px);
+    return {ctx, w, h, px};
+  };
+  /* the nearest point to a pointer position, within maxPx */
+  P.hit = (e, maxPx) => {
+    if (!P.map) return -1;
+    const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, {Z, n, px} = P.map;
+    let best = (maxPx || 14) ** 2, bi = -1;
+    for (let i = 0; i < n; i++) { const q = px(Z[2 * i], Z[2 * i + 1]), d = (q[0] - x) ** 2 + (q[1] - y) ** 2; if (d < best) { best = d; bi = i; } }
+    return bi;
+  };
+  P.local = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  return P;
+}
+function drawDigit(ctx, X, i, x, y, sz){
+  ctx.fillStyle = C('--surface'); ctx.fillRect(x - 2, y - 2, sz + 4, sz + 4);
+  ctx.strokeStyle = C('--line'); ctx.strokeRect(x - 2.5, y - 2.5, sz + 5, sz + 5);
+  const ink = C('--ink'), p = sz / 8;
+  for (let j = 0; j < 64; j++) { const v = X[i * 64 + j] / 16; if (!v) continue; ctx.globalAlpha = v; ctx.fillStyle = ink; ctx.fillRect(x + (j % 8) * p, y + Math.floor(j / 8) * p, p + .3, p + .3); }
+  ctx.globalAlpha = 1;
+}
+function digitKey(el){ el.innerHTML = Array.from({length: 10}, (_, d) => `<span><i style="background:var(--g${d})"></i>${d}</span>`).join(''); }
+
+/* ---------- exact t-SNE (van der Maaten and Hinton 2008) ---------- */
+function TSNE(X, n, dim){
+  const D2 = new Float64Array(n * n);
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { let s = 0; for (let c = 0; c < dim; c++) { const a = X[i * dim + c] - X[j * dim + c]; s += a * a; } D2[i * n + j] = D2[j * n + i] = s; }
+  const t = {n, D2, P: new Float64Array(n * n), Pc: new Float64Array(n * n), sig: new Float64Array(n), Y: new Float64Array(2 * n), U: new Float64Array(2 * n),
+    gains: new Float64Array(2 * n), G: new Float64Array(2 * n), Q: new Float32Array(n * n), Z: 1, it: 0, perp: 30, lr: Math.max(50, n / 12)};
+  /* each point's bell width, found by halving, so that its weights have the chosen perplexity */
+  t.setPerp = perp => {
+    t.perp = perp; const H0 = Math.log(perp), row = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      let mn = Infinity, av = 0; for (let j = 0; j < n; j++) if (j !== i) { av += D2[i * n + j] / (n - 1); if (D2[i * n + j] < mn) mn = D2[i * n + j]; }
+      let beta = 1 / Math.max(1e-12, av - mn), lo = 0, hi = Infinity;
+      for (let k = 0; k < 80; k++) {
+        let s = 0, sd = 0;
+        for (let j = 0; j < n; j++) { if (j === i) { row[j] = 0; continue; } const d = D2[i * n + j] - mn, p = Math.exp(-d * beta); row[j] = p; s += p; sd += d * p; }
+        const H = Math.log(s) + beta * sd / s;
+        if (Math.abs(H - H0) < 1e-5) break;
+        if (H > H0) { lo = beta; beta = hi === Infinity ? beta * 2 : (beta + hi) / 2; } else { hi = beta; beta = (beta + lo) / 2; }
+      }
+      let s = 0; for (let j = 0; j < n; j++) s += row[j];
+      for (let j = 0; j < n; j++) t.Pc[i * n + j] = row[j] / s;
+      t.sig[i] = Math.sqrt(1 / (2 * beta));
+    }
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const v = Math.max((t.Pc[i * n + j] + t.Pc[j * n + i]) / (2 * n), 1e-12); t.P[i * n + j] = t.P[j * n + i] = v; }
+  };
+  t.init = seed => {
+    const r = rng(seed); for (let k = 0; k < 2 * n; k++) { t.Y[k] = 1e-2 * gaussR(r); t.U[k] = 0; t.gains[k] = 1; }
+    t.it = 0;
+  };
+  t.step = () => {
+    const Y = t.Y, P = t.P, Q = t.Q, G = t.G, ex = t.it < 250 ? 12 : 1, mom = t.it < 250 ? .5 : .8;
+    let Z = 0;
+    for (let i = 0; i < n; i++) { const xi = Y[2 * i], yi = Y[2 * i + 1]; for (let j = i + 1; j < n; j++) { const dx = xi - Y[2 * j], dy = yi - Y[2 * j + 1], q = 1 / (1 + dx * dx + dy * dy); Q[i * n + j] = q; Z += 2 * q; } }
+    G.fill(0);
+    for (let i = 0; i < n; i++) {
+      const xi = Y[2 * i], yi = Y[2 * i + 1];
+      for (let j = i + 1; j < n; j++) {
+        const q = Q[i * n + j], m = 4 * (ex * P[i * n + j] - q / Z) * q, dx = xi - Y[2 * j], dy = yi - Y[2 * j + 1];
+        G[2 * i] += m * dx; G[2 * i + 1] += m * dy; G[2 * j] -= m * dx; G[2 * j + 1] -= m * dy;
+      }
+    }
+    let mx = 0, my = 0;
+    for (let k = 0; k < 2 * n; k++) {
+      const g = G[k], same = (g > 0) === (t.U[k] > 0);
+      t.gains[k] = Math.max(.01, same ? t.gains[k] * .8 : t.gains[k] + .2);
+      t.U[k] = mom * t.U[k] - t.lr * t.gains[k] * g; Y[k] += t.U[k];
+      if (k & 1) my += Y[k]; else mx += Y[k];
+    }
+    for (let i = 0; i < n; i++) { Y[2 * i] -= mx / n; Y[2 * i + 1] -= my / n; }
+    t.Z = Z; t.it++;
+  };
+  t.kl = () => { let s = 0; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const p = t.P[i * n + j]; s += 2 * p * Math.log(p / Math.max(1e-300, t.Q[i * n + j] / t.Z)); } return s; };
+  /* the map's weights q_{j|i}, for a halo */
+  t.qRow = i => { const out = new Float64Array(n); let s = 0; for (let j = 0; j < n; j++) { if (j === i) continue; const dx = t.Y[2 * i] - t.Y[2 * j], dy = t.Y[2 * i + 1] - t.Y[2 * j + 1], q = 1 / (1 + dx * dx + dy * dy); out[j] = q; s += q; } for (let j = 0; j < n; j++) out[j] /= s; return out; };
+  return t;
+}
+function runTSNE(X, n, dim, perp, seed, iters){ const t = TSNE(X, n, dim); t.setPerp(perp); t.init(seed); for (let k = 0; k < iters; k++) t.step(); return t; }
+
+/* ---------- UMAP (McInnes, Healy and Melville 2018), exact neighbours ---------- */
+/* fit the map's curve 1 / (1 + a d^(2b)) to the minimum-distance shape, as umap-learn does */
+function abFit(md){
+  const xs = [], ys = []; for (let k = 0; k < 300; k++) { const x = 3 * k / 299; xs.push(x); ys.push(x < md ? 1 : Math.exp(-(x - md))); }
+  let a = 1.5, b = .9, lam = 1e-2;
+  const err = (a, b) => xs.reduce((s, x, k) => s + (1 / (1 + a * Math.pow(x, 2 * b)) - ys[k]) ** 2, 0);
+  let E = err(a, b);
+  for (let it = 0; it < 200; it++) {
+    let JJ00 = 0, JJ01 = 0, JJ11 = 0, Jr0 = 0, Jr1 = 0;
+    xs.forEach((x, k) => {
+      if (x <= 0) return; const p = Math.pow(x, 2 * b), f = 1 / (1 + a * p), r = f - ys[k];
+      const da = -p * f * f, db = -a * p * 2 * Math.log(x) * f * f;
+      JJ00 += da * da; JJ01 += da * db; JJ11 += db * db; Jr0 += da * r; Jr1 += db * r;
+    });
+    const A00 = JJ00 * (1 + lam), A11 = JJ11 * (1 + lam), det = A00 * A11 - JJ01 * JJ01;
+    const d0 = -(A11 * Jr0 - JJ01 * Jr1) / det, d1 = -(A00 * Jr1 - JJ01 * Jr0) / det;
+    const E2 = err(a + d0, b + d1);
+    if (E2 < E) { a += d0; b += d1; E = E2; lam /= 3; } else lam *= 3;
+    if (Math.abs(d0) + Math.abs(d1) < 1e-9) break;
+  }
+  return {a, b};
+}
+function UMAP(X, n, dim){
+  const D = new Float64Array(n * n);
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { let s = 0; for (let c = 0; c < dim; c++) { const a = X[i * dim + c] - X[j * dim + c]; s += a * a; } D[i * n + j] = D[j * n + i] = Math.sqrt(s); }
+  const order = []; for (let i = 0; i < n; i++) { const idx = Array.from({length: n}, (_, j) => j).filter(j => j !== i); idx.sort((a, b) => D[i * n + a] - D[i * n + b]); order.push(idx.slice(0, 60)); }
+  let meanD = 0; for (let k = 0; k < n * n; k++) meanD += D[k] / (n * n);
+  const u = {n, D, cache: {}};
+  /* the fuzzy neighbour graph for k neighbours (the point itself counts as one, as in umap-learn) */
+  u.graph = k => {
+    if (u.cache[k]) return u.cache[k];
+    const A = new Map(), target = Math.log2(k);
+    for (let i = 0; i < n; i++) {
+      const nb = order[i].slice(0, k - 1), ds = nb.map(j => D[i * n + j]), rho = ds.find(d => d > 0) || 0;
+      let lo = 0, hi = Infinity, mid = 1;
+      for (let it = 0; it < 64; it++) {
+        let ps = 0; ds.forEach(d => { const e = d - rho; ps += e > 0 ? Math.exp(-e / mid) : 1; });
+        if (Math.abs(ps - target) < 1e-5) break;
+        if (ps > target) { hi = mid; mid = (lo + hi) / 2; } else { lo = mid; mid = hi === Infinity ? mid * 2 : (lo + hi) / 2; }
+      }
+      mid = Math.max(mid, 1e-3 * meanD);
+      nb.forEach((j, q) => A.set(i * n + j, Math.exp(-Math.max(0, ds[q] - rho) / mid)));
+    }
+    const W = new Map();
+    A.forEach((v, key) => { const i = Math.floor(key / n), j = key % n, back = A.get(j * n + i) || 0, w = v + back - v * back; W.set(i * n + j, w); W.set(j * n + i, w); });
+    const head = [], tail = [], wt = []; let mx = 0;
+    W.forEach((w, key) => { head.push(Math.floor(key / n)); tail.push(key % n); wt.push(w); if (w > mx) mx = w; });
+    /* the spectral start: the 2nd and 3rd eigenvectors of the normalised graph, by repeated multiplication */
+    const deg = new Float64Array(n); head.forEach((i, e) => { deg[i] += wt[e]; });
+    const sq = Array.from(deg, v => Math.sqrt(v)), v0 = (() => { const s = Math.hypot(...sq); return sq.map(v => v / s); })();
+    const r = rng(7 + k), V = [0, 1].map(() => Array.from({length: n}, () => gaussR(r)));
+    const ortho = () => {
+      V.forEach((v, a) => {
+        const proj = (x, y) => x.reduce((s, xi, i) => s + xi * y[i], 0);
+        let p = proj(v, v0); for (let i = 0; i < n; i++) v[i] -= p * v0[i];
+        for (let b = 0; b < a; b++) { p = proj(v, V[b]); for (let i = 0; i < n; i++) v[i] -= p * V[b][i]; }
+        const s = Math.hypot(...v) || 1; for (let i = 0; i < n; i++) v[i] /= s;
+      });
+    };
+    ortho();
+    for (let it = 0; it < 400; it++) {
+      for (let a = 0; a < 2; a++) {
+        const v = V[a], out = v.map(x => x / 2);
+        head.forEach((i, e) => { const j = tail[e]; out[i] += .5 * wt[e] * v[j] / (sq[i] * sq[j] || 1); });
+        V[a] = out;
+      }
+      ortho();
+    }
+    const init = new Float64Array(2 * n); let m = 0;
+    for (let i = 0; i < n; i++) { init[2 * i] = V[0][i]; init[2 * i + 1] = V[1][i]; m = Math.max(m, Math.abs(V[0][i]), Math.abs(V[1][i])); }
+    for (let c = 0; c < 2; c++) { let lo = Infinity, hi = -Infinity; for (let i = 0; i < n; i++) { const v = init[2 * i + c] * 10 / m + 1e-4 * gaussR(r); init[2 * i + c] = v; lo = Math.min(lo, v); hi = Math.max(hi, v); } for (let i = 0; i < n; i++) init[2 * i + c] = 10 * (init[2 * i + c] - lo) / (hi - lo); }
+    return (u.cache[k] = {head, tail, wt, mx, init});
+  };
+  /* a layout run: epochs(m) advances it m epochs; done() says when all 500 have run */
+  u.run = (k, md, seed) => {
+    const g = u.graph(k), {a, b} = abFit(md), NE = 500, Y = Float64Array.from(g.init), r = rng(seed);
+    const keep = []; g.wt.forEach((w, e) => { if (w >= g.mx / NE) keep.push(e); });
+    const eps = keep.map(e => g.mx / g.wt[e]), next = eps.slice(), epn = eps.map(v => v / 5), nextN = epn.slice();
+    let ep = 0;
+    const clip = v => v > 4 ? 4 : v < -4 ? -4 : v;
+    const R = {Y, a, b, epoch: () => ep, done: () => ep >= NE};
+    R.epochs = m => {
+      for (let s = 0; s < m && ep < NE; s++, ep++) {
+        const alpha = 1 - ep / NE;
+        for (let q = 0; q < keep.length; q++) {
+          if (next[q] > ep) continue;
+          const e = keep[q], i = g.head[e], j = g.tail[e];
+          let dx = Y[2 * i] - Y[2 * j], dy = Y[2 * i + 1] - Y[2 * j + 1], d2 = dx * dx + dy * dy;
+          if (d2 > 0) {
+            const c = -2 * a * b * Math.pow(d2, b - 1) / (a * Math.pow(d2, b) + 1);
+            const gx = clip(c * dx) * alpha, gy = clip(c * dy) * alpha;
+            Y[2 * i] += gx; Y[2 * i + 1] += gy; Y[2 * j] -= gx; Y[2 * j + 1] -= gy;
+          }
+          next[q] += eps[q];
+          const nn = Math.floor((ep - nextN[q]) / epn[q]);
+          for (let p = 0; p < nn; p++) {
+            const kk = Math.floor(r() * n); if (kk === i) continue;
+            dx = Y[2 * i] - Y[2 * kk]; dy = Y[2 * i + 1] - Y[2 * kk + 1]; d2 = dx * dx + dy * dy;
+            let gx = 4, gy = 4;
+            if (d2 > 0) { const c = 2 * b / ((.001 + d2) * (a * Math.pow(d2, b) + 1)); gx = clip(c * dx); gy = clip(c * dy); }
+            Y[2 * i] += gx * alpha; Y[2 * i + 1] += gy * alpha;
+          }
+          nextN[q] += Math.max(0, nn) * epn[q];
+        }
+      }
+      return R.done();
+    };
+    return R;
+  };
+  return u;
+}
+
+/* ---------- shared data ---------- */
+const DIG = XP.data.DIGITS, MAPS = XP.data.DIGIT_MAPS, ND = DIG.n;
+const DCOL = Array.from(DIG.y, d => '--g' + d);
+const N5 = 500, X5 = new Float64Array(N5 * 64); for (let k = 0; k < N5 * 64; k++) X5[k] = DIG.X[k];
+const LAB5 = DIG.y.slice(0, N5), COL5 = DCOL.slice(0, N5);
+/* the hero's three groups: A tight, B loose and close to A, C tight and far away */
+const ABC = (function(){
+  const r = rng(44), n = 60, X = new Float64Array(6 * n), lab = [];
+  const G = [[0, 0, .7], [13, 0, 4], [32, 48, .7]];
+  for (let g = 0; g < 3; g++) for (let i = 0; i < n; i++) { const k = g * n + i; X[2 * k] = G[g][0] + G[g][2] * gaussR(r); X[2 * k + 1] = G[g][1] + G[g][2] * gaussR(r); lab.push(g); }
+  return {X, n: 3 * n, lab, col: lab.map(g => '--cat-' + (g + 1))};
+})();
+
+/* ---------- KaTeX ---------- */
+tex($('#tex1'), String.raw`p_{j\mid i} \;=\; \frac{\exp\!\big(-\lVert x_i - x_j\rVert^2 / 2\sigma_i^2\big)}{\sum_{k\neq i}\exp\!\big(-\lVert x_i - x_k\rVert^2 / 2\sigma_i^2\big)} \qquad \text{perplexity} \;=\; 2^{\,-\sum_j p_{j\mid i}\log_2 p_{j\mid i}}`);
+tex($('#tex2'), String.raw`q_{ij} \;=\; \frac{\big(1 + \lVert y_i - y_j\rVert^2\big)^{-1}}{\sum_{k\neq l}\big(1 + \lVert y_k - y_l\rVert^2\big)^{-1}} \qquad\text{(t with one degree of freedom)}`);
+
+/* ---------- hero: PCA and t-SNE (or UMAP) of all 1,797 digits ---------- */
+(function(){
+  const PCAZ = pca2(DIG.X, ND, 64), PA = Panel($('#hdPCA'), [300, 260], {r: 1.7, alpha: .75}), PB = Panel($('#hdMap'), [300, 260], {r: 1.7, alpha: .75});
+  const lay = {tsne: MAPS.TSNE, umap: MAPS.UMAP};
+  let cur = Float64Array.from(lay.tsne), which = 'tsne', hov = -1, stop = null;
+  digitKey($('#hdKey'));
+  function over(i, P){ return (ctx, px) => {
+    if (i < 0) return;
+    const q = px(P === PA ? PCAZ[2 * i] : cur[2 * i], P === PA ? PCAZ[2 * i + 1] : cur[2 * i + 1]);
+    ctx.strokeStyle = C('--ink'); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(q[0], q[1], 7, 0, TAU); ctx.stroke();
+    const w = P.map.w; drawDigit(ctx, DIG.X, i, w - 48, 8, 40);
+  }; }
+  function draw(snap){
+    PA.draw(PCAZ, DCOL, {over: over(hov, PA), snap: true});
+    PB.draw(cur, DCOL, {over: over(hov, PB), snap});
+  }
+  function nearestIn(Z, i){ let b = Infinity, bj = -1; for (let j = 0; j < ND; j++) { if (j === i) continue; const d = (Z[2 * i] - Z[2 * j]) ** 2 + (Z[2 * i + 1] - Z[2 * j + 1]) ** 2; if (d < b) { b = d; bj = j; } } return bj; }
+  function hint(){
+    if (hov < 0) { $('#hdHint').innerHTML = 'Hover over a dot to see its digit, and the same digit lights up in both pictures.'; return; }
+    const a = nearestIn(PCAZ, hov), b = nearestIn(cur, hov), nm = which === 'tsne' ? 't-SNE' : 'UMAP';
+    $('#hdHint').innerHTML = `A <b>${DIG.y[hov]}</b>. Its nearest neighbour in the PCA picture is a <b>${DIG.y[a]}</b>; on the ${nm} map, a <b>${DIG.y[b]}</b>.`;
+  }
+  [PA, PB].forEach(P => {
+    P.cv.addEventListener('pointermove', e => { const i = P.hit(e, 10); if (i !== hov) { hov = i; draw(true); hint(); } });
+    P.cv.addEventListener('pointerleave', () => { hov = -1; draw(true); hint(); });
+  });
+  pickBtns('hm', v => {
+    if (v === which) return; which = v;
+    $('#hdMapCap').textContent = v === 'tsne' ? 't-SNE: keep the neighbours' : 'UMAP: keep the neighbours, faster';
+    const from = Float64Array.from(cur), to = align(lay[v], from);
+    if (stop) stop();
+    stop = tween(1300, u => { const e = ease(u); for (let k = 0; k < cur.length; k++) cur[k] = from[k] + (to[k] - from[k]) * e; draw(); }, () => { stop = null; cur = Float64Array.from(to); draw(true); });
+  });
+  draw(true); redraws.push(() => draw(true));
+})();
+
+/* ---------- hero: predict on a small map ---------- */
+(function(){
+  const P = Panel($('#hpCv'), [280, 250], {r: 3, alpha: .85, pad: 26}), t = TSNE(ABC.X, ABC.n, 2);
+  t.setPerp(30); t.init(5);
+  let shown = 0, stop = null, q1 = null, q2 = null, MAPZ = null, TRUE = null, cur = null;
+  /* centres and spreads of the three groups in a layout */
+  function geo(Z){
+    const c = [0, 1, 2].map(g => { let x = 0, y = 0; for (let i = g * 60; i < g * 60 + 60; i++) { x += Z[2 * i] / 60; y += Z[2 * i + 1] / 60; } return [x, y]; });
+    const sp = [0, 1, 2].map(g => { let s = 0; for (let i = g * 60; i < g * 60 + 60; i++) s += (Z[2 * i] - c[g][0]) ** 2 + (Z[2 * i + 1] - c[g][1]) ** 2; return Math.sqrt(s / 60); });
+    const d = (a, b) => Math.hypot(c[a][0] - c[b][0], c[a][1] - c[b][1]);
+    return {ratio: d(0, 2) / d(0, 1), spread: sp[1] / sp[0], sp};
+  }
+  /* the map is drawn in short bursts so the page stays responsive */
+  function build(){
+    const t0 = performance.now(); while (t.it < 1000 && performance.now() - t0 < 12) t.step();
+    if (t.it < 1000) { nextFrame(build); return; }
+    MAPZ = Float64Array.from(t.Y); TRUE = align(ABC.X, MAPZ); cur = Float64Array.from(MAPZ); draw(true);
+  }
+  function labels(ctx, px){
+    for (let g = 0; g < 3; g++) {
+      let x = 0, y = 0, top = -Infinity; for (let i = g * 60; i < g * 60 + 60; i++) { x += cur[2 * i] / 60; y += cur[2 * i + 1] / 60; top = Math.max(top, cur[2 * i + 1]); }
+      const q = px(x, top); tag(ctx, 'ABC'[g], q[0], q[1] - 22, C('--cat-' + (g + 1)), 'center');
+    }
+    tag(ctx, shown > .5 ? 'the original data' : 'the t-SNE map', 6, 4, C('--ink-3'));
+  }
+  const draw = snap => { if (cur) P.draw(cur, ABC.col, {over: labels, snap}); else { setH(P.cv, 280, 250); const {ctx, w, h} = fit(P.cv); XP.lib.emptyNote(ctx, w, h, 't-SNE is drawing the map…'); } };
+  function morph(to){
+    const from = Float64Array.from(cur), dest = to ? TRUE : MAPZ;
+    if (stop) stop();
+    stop = tween(1500, u => { const e = ease(u); shown = to ? e : 1 - e; for (let k = 0; k < cur.length; k++) cur[k] = from[k] + (dest[k] - from[k]) * e; draw(); }, () => { stop = null; shown = to ? 1 : 0; draw(true); });
+  }
+  function ready(){ $('#heroGo').disabled = !(q1 && q2 && cur); if (q1 && q2) $('#heroHint').textContent = 'Now see the data the map was drawn from.'; }
+  pickBtns('hq1', v => { q1 = v; $$('[data-hq1]').forEach(b => b.classList.toggle('on', b.dataset.hq1 === v)); ready(); });
+  pickBtns('hq2', v => { q2 = v; $$('[data-hq2]').forEach(b => b.classList.toggle('on', b.dataset.hq2 === v)); ready(); });
+  function reveal(){
+    $('#heroSkip').hidden = true; $('#heroGo').hidden = true; $('#heroBack').hidden = false;
+    $$('[data-hq1],[data-hq2]').forEach(b => { b.disabled = true; });
+    morph(true);
+    const gT = geo(ABC.X), gM = geo(MAPZ);
+    let s = `In the data, <b class="c3">C</b> is <b>${gT.ratio.toFixed(1)} ×</b> as far from <b class="c1">A</b> as <b class="c2">B</b> is, and <b class="c2">B</b> is <b>${gT.spread.toFixed(1)} ×</b> as spread out as <b class="c1">A</b>. On the map those numbers are ${gM.ratio.toFixed(1)} × and ${gM.spread.toFixed(1)} ×: three blobs of the same size at similar distances. `;
+    if (q1 || q2) s = `You said ${q1 ? `<b class="gd">about ${q1} ×</b>` : ''}${q1 && q2 ? ' and ' : ''}${q2 ? `<b class="gd">${q2}</b> most spread out` : ''}. ` + s;
+    s += 'Neither answer could be read off the map, because t-SNE never tried to keep them.';
+    $('#heroHint').innerHTML = s;
+  }
+  $('#heroGo').addEventListener('click', reveal);
+  $('#heroSkip').addEventListener('click', () => { if (!cur) return; q1 = q2 = null; reveal(); });
+  $('#heroBack').addEventListener('click', () => { const b = $('#heroBack'), toTrue = shown < .5; morph(toTrue); b.textContent = toTrue ? 'Back to the map' : 'Show the original data'; });
+  draw(true); nextFrame(build); redraws.push(() => draw(true));
+})();
+
+/* ---------- 1. linked rings ---------- */
+(function(){
+  const N = 90, A = [], B = [];
+  for (let k = 0; k < N; k++) { const t = TAU * k / N; A.push([Math.cos(t), Math.sin(t), 0]); B.push([1 + Math.cos(t), 0, Math.sin(t)]); }
+  const pts = A.map(p => ({p, c: '--cat-1', r: 3.2})).concat(B.map(p => ({p, c: '--cat-3', r: 3.2})));
+  let crossings = 0;
+  function cross(P, Q){
+    const out = [];
+    for (let a = 0; a < N; a++) {
+      const p1 = P[a], p2 = P[(a + 1) % N];
+      for (let b = 0; b < N; b++) {
+        const q1 = Q[b], q2 = Q[(b + 1) % N];
+        const d = (p2[0] - p1[0]) * (q2[1] - q1[1]) - (p2[1] - p1[1]) * (q2[0] - q1[0]); if (Math.abs(d) < 1e-12) continue;
+        const s = ((q1[0] - p1[0]) * (q2[1] - q1[1]) - (q1[1] - p1[1]) * (q2[0] - q1[0])) / d, u = ((q1[0] - p1[0]) * (p2[1] - p1[1]) - (q1[1] - p1[1]) * (p2[0] - p1[0])) / d;
+        if (s >= 0 && s < 1 && u >= 0 && u < 1) out.push([p1[0] + s * (p2[0] - p1[0]), p1[1] + s * (p2[1] - p1[1])]);
+      }
+    }
+    return out;
+  }
+  const st = Stage3($('#rgCv'), {range: 1.9, height: [380, 320], target: [.5, 0, 0], cube: false, floorGrid: false, axes: false, points: pts, yaw: .35, pitch: .25,
+    draw(ctx, v){
+      const P = A.map(v.proj), Q = B.map(v.proj), X = cross(P, Q); crossings = X.length;
+      [[P, '--cat-1'], [Q, '--cat-3']].forEach(([R, c]) => { ctx.save(); ctx.strokeStyle = C(c); ctx.globalAlpha = .35; ctx.lineWidth = 1.5; ctx.beginPath(); R.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); ctx.stroke(); ctx.restore(); });
+      X.forEach(q => { ctx.strokeStyle = C('--zero'); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(q[0], q[1], 9, 0, TAU); ctx.stroke(); });
+      const el = $('#rgRead'); if (el) el.innerHTML = `the shadows cross <b class="zr">${crossings}</b> time${crossings === 1 ? '' : 's'} in this view`;
+    }});
+  /* PCA's view: look straight along the direction with the least spread */
+  $('#rgPCA').addEventListener('click', () => {
+    const all = A.concat(B), n = all.length, m = [0, 1, 2].map(j => all.reduce((s, p) => s + p[j], 0) / n);
+    const S = [0, 1, 2].map(i => [0, 1, 2].map(j => all.reduce((s, p) => s + (p[i] - m[i]) * (p[j] - m[j]), 0) / n));
+    const E = XP.linalg.eigSym(S); let d = [0, 1, 2].map(j => E.vectors[j][2]);
+    let pitch = Math.asin(clamp(-d[2], -1, 1)); if (pitch < 0) { d = d.map(x => -x); pitch = -pitch; }
+    st.look(Math.atan2(d[0], d[1]), Math.min(pitch, Math.PI / 2), 1300);
+  });
+})();
+
+/* ---------- 2. who counts as near ---------- */
+(function(){
+  const AB = {X: ABC.X.slice(0, 240), n: 120, lab: ABC.lab.slice(0, 120), col: ABC.col.slice(0, 120)};
+  const cv = $('#wnCv'), sl = $('#wnP'), S = logSlider(sl, 2, 100), t = TSNE(AB.X, AB.n, 2), P = Panel(cv, [300, 260], {r: 2.6, alpha: .35, pad: 22});
+  let perp = 30, sel = 75;
+  t.setPerp(perp);
+  function draw(){
+    const n = AB.n, row = t.Pc.subarray(sel * n, sel * n + n), mx = Math.max(...row), sig = t.sig[sel];
+    P.draw(AB.X, AB.col, {snap: true, over: (ctx, px) => {
+      ctx.strokeStyle = C('--accent'); ctx.fillStyle = C('--accent');
+      for (let j = 0; j < n; j++) { const w = row[j] / mx; if (w < .004) continue; const q = px(AB.X[2 * j], AB.X[2 * j + 1]); ctx.globalAlpha = .25 + .6 * Math.sqrt(w); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(q[0], q[1], 2 + 10 * Math.sqrt(w), 0, TAU); ctx.stroke(); }
+      ctx.globalAlpha = 1;
+      const c = px(AB.X[2 * sel], AB.X[2 * sel + 1]), r = sig * P.view.s;
+      ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = C('--ink-2'); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(c[0], c[1], r, 0, TAU); ctx.stroke(); ctx.restore();
+      ctx.fillStyle = C('--ink'); dot(ctx, c[0], c[1], 5);
+      tagAt(ctx, `σ = ${sig.toFixed(2)}`, c[0] + r * .72, c[1] - r * .72 - 14, C('--ink'), 4, P.map.w - 4);
+    }});
+    const srt = Array.from(row).sort((a, b) => b - a), k = Math.round(perp), top = srt.slice(0, k).reduce((a, v) => a + v, 0);
+    const g = AB.lab[sel], name = 'AB'[g], kind = ['tight', 'loose'][g];
+    const own = Array.from(row).reduce((a, v, j) => a + (AB.lab[j] === g ? v : 0), 0);
+    $('#wnPOut').textContent = Math.round(perp);
+    $('#wnRead').innerHTML = `a point in the ${kind} group <b class="c${g + 1}">${name}</b> · bell width σ = <b>${sig.toFixed(2)}</b> · its ${k} heaviest weights hold <b>${pct(top)}</b> of the total · <b>${pct(own)}</b> lands on its own group`;
+  }
+  sl.addEventListener('input', () => { perp = Math.round(S.get()); t.setPerp(perp); draw(); });
+  cv.addEventListener('pointerdown', e => { const i = P.hit(e, 20); if (i >= 0) { sel = i; draw(); } });
+  S.set(perp); draw(); redraws.push(draw);
+
+  /* the two bumps */
+  const tb = $('#tbCv'); let hx = null;
+  function bumps(){
+    const {ctx, w, h} = fit(tb), A = cax(ctx, w, h, {left: 40, right: 14, top: 14, bottom: 36, xmin: 0, xmax: 6, ymax: 1.05, yticks: [0, .25, .5, .75, 1], yfmt: v => v.toFixed(2)});
+    const bell = x => Math.exp(-x * x / 2), tt = x => 1 / (1 + x * x);
+    ctx.save(); XP.lib.clipTo(ctx, A);
+    ctx.strokeStyle = C('--ink-3'); ctx.lineWidth = 2; XP.lib.pathFn(ctx, A, bell, 0, 6, 200); ctx.stroke();
+    ctx.strokeStyle = C('--accent'); ctx.lineWidth = 2.4; XP.lib.pathFn(ctx, A, tt, 0, 6, 200); ctx.stroke();
+    ctx.restore();
+    tagAt(ctx, 'bell curve', A.xs(1.55), A.ys(bell(1.55)) - 16, C('--ink-2'), A.X0, A.X1);
+    tagAt(ctx, 'Student’s t, one degree of freedom', A.xs(3.2), A.ys(tt(3.2)) - 18, C('--accent'), A.X0, A.X1);
+    ctx.fillStyle = C('--ink-3'); ctx.font = '11px ' + MONO; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText('distance on the map', (A.X0 + A.X1) / 2, h - 2);
+    const x = hx == null ? 3 : hx, b = bell(x), q = tt(x);
+    XP.lib.vline(ctx, A.xs(x), A.Y1, A.Y0, C('--gold'), [4, 3], 1.4);
+    ctx.fillStyle = C('--ink-3'); dot(ctx, A.xs(x), A.ys(b), 4); ctx.fillStyle = C('--accent'); dot(ctx, A.xs(x), A.ys(q), 4);
+    const xb = Math.sqrt(-2 * Math.log(Math.max(1e-9, q)));
+    $('#tbRead').innerHTML = `at distance <b>${x.toFixed(1)}</b>: bell weight ${b < 1e-3 ? b.toExponential(1) : b.toFixed(3)}, t weight <b class="ac">${q.toFixed(3)}</b> · the bell gives weight ${q.toFixed(3)} already at distance ${xb.toFixed(1)}, so a pair the bell would place ${xb.toFixed(1)} apart can sit ${x.toFixed(1)} apart under t`;
+    return A;
+  }
+  let TA = bumps();
+  tb.addEventListener('pointermove', e => { const r = tb.getBoundingClientRect(); hx = clamp(TA.ixs(e.clientX - r.left), .2, 6); TA = bumps(); });
+  redraws.push(() => { TA = bumps(); });
+})();
+
+/* ---------- 3. ★ the playground ---------- */
+const PG = {};
+lazy($('#pgMap'), function(){
+  function make(kind){
+    const r = rng({digits: 1, spread: 2, gaps: 3, noise: 4, ring: 5, rings: 6}[kind] * 101);
+    if (kind === 'digits') return {X: X5, n: N5, dim: 64, col: COL5, lab: LAB5, truth: pca2(X5, N5, 64), cap: 'the data: PCA of the 64 numbers', perp: 30};
+    if (kind === 'spread') { const n = 200, X = new Float64Array(2 * n), lab = []; for (let i = 0; i < n; i++) { const g = i < 100 ? 0 : 1, s = g ? 10 : 1; X[2 * i] = (g ? 45 : 0) + s * gaussR(r); X[2 * i + 1] = s * gaussR(r); lab.push(g); } return {X, n, dim: 2, lab, col: lab.map(g => g ? '--cat-3' : '--cat-1'), cap: 'the data: one tight group, one 10 × looser', perp: 30}; }
+    if (kind === 'gaps') { const n = 150, X = new Float64Array(2 * n), lab = []; for (let i = 0; i < n; i++) { const g = Math.floor(i / 50); X[2 * i] = [0, 10, 50][g] + gaussR(r); X[2 * i + 1] = gaussR(r); lab.push(g); } return {X, n, dim: 2, lab, col: lab.map(g => '--cat-' + (g + 1)), cap: 'the data: gaps of 10 and 40', perp: 30}; }
+    if (kind === 'noise') { const n = 300, dim = 50, X = new Float64Array(n * dim); for (let k = 0; k < X.length; k++) X[k] = gaussR(r); return {X, n, dim, lab: new Array(n).fill(0), col: new Array(n).fill('--accent'), truth: pca2(X, n, dim), cap: 'the data: PCA of 50 random numbers each', perp: 30}; }
+    if (kind === 'ring') { const n = 200, X = new Float64Array(2 * n), lab = [], col = []; for (let i = 0; i < n; i++) { const a = TAU * i / n; X[2 * i] = 10 * Math.cos(a) + .25 * gaussR(r); X[2 * i + 1] = 10 * Math.sin(a) + .25 * gaussR(r); lab.push(0); col.push(['--cat-1', '--cat-2', '--cat-3', '--accent'][Math.floor(4 * i / n)]); } return {X, n, dim: 2, lab, col, cap: 'the data: a ring, coloured in quarters', perp: 30}; }
+    const n = 200, X = new Float64Array(3 * n), lab = [], truth = new Float64Array(2 * n);
+    for (let i = 0; i < n; i++) { const g = i < 100 ? 0 : 1, a = TAU * (i % 100) / 100, p = g ? [1 + Math.cos(a), 0, Math.sin(a)] : [Math.cos(a), Math.sin(a), 0]; for (let c = 0; c < 3; c++) X[3 * i + c] = p[c] + .03 * gaussR(r); truth[2 * i] = p[0] * .94 + p[1] * .34; truth[2 * i + 1] = p[2] * .9 - p[1] * .3 + p[0] * .1; lab.push(g); }
+    return {X, n, dim: 3, lab, col: lab.map(g => g ? '--cat-3' : '--cat-1'), truth, cap: 'the data: two linked rings in 3-D (a slanted view)', perp: 30};
+  }
+  const sets = {}, PT = Panel($('#pgTrue'), [320, 260], {r: 2.4, alpha: .8}), PM = Panel($('#pgMap'), [320, 260], {r: 2.4, alpha: .8}), sl = $('#pgP'), S = logSlider(sl, 2, 100);
+  let kind = 'digits', D = null, T = null, seed = 1, playing = false, sel = null, halo = -1, brush = null;
+  function load(k, perp){
+    kind = k; D = sets[k] || (sets[k] = make(k)); if (!D.truth) D.truth = D.X;
+    T = TSNE(D.X, D.n, D.dim); T.setPerp(perp || D.perp); T.init(seed); sel = null; halo = -1;
+    S.set(T.perp); $('#pgPOut').textContent = Math.round(T.perp); $('#pgTrueCap').textContent = D.cap;
+    pressSeg('[data-pg]', 'pg', k);
+    draw(true);
+  }
+  function haloOver(row, Z){ return (ctx, px) => {
+    if (halo < 0) return;
+    const mx = Math.max(...row);
+    ctx.strokeStyle = C('--accent');
+    for (let j = 0; j < D.n; j++) { const w = row[j] / mx; if (w < .01) continue; const q = px(Z[2 * j], Z[2 * j + 1]); ctx.globalAlpha = .2 + .7 * Math.sqrt(w); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(q[0], q[1], 2.5 + 9 * Math.sqrt(w), 0, TAU); ctx.stroke(); }
+    ctx.globalAlpha = 1; const c = px(Z[2 * halo], Z[2 * halo + 1]); ctx.fillStyle = C('--ink'); dot(ctx, c[0], c[1], 5);
+  }; }
+  function brushOver(P){ return (ctx, px) => { if (!brush || brush.P !== P) return; ctx.save(); ctx.strokeStyle = C('--gold'); ctx.setLineDash([4, 3]); ctx.lineWidth = 1.4; ctx.strokeRect(brush.a[0], brush.a[1], brush.b[0] - brush.a[0], brush.b[1] - brush.a[1]); ctx.restore(); }; }
+  function draw(snap){
+    const prow = halo >= 0 ? T.Pc.subarray(halo * D.n, halo * D.n + D.n) : null, qrow = halo >= 0 ? T.qRow(halo) : null;
+    PT.draw(D.truth, D.col, {snap: true, sel, over: (ctx, px) => { if (prow) haloOver(prow, D.truth)(ctx, px); brushOver(PT)(ctx, px); }});
+    PM.draw(T.Y, D.col, {snap: snap || T.it < 3, glide: .3, sel, over: (ctx, px) => { if (qrow) haloOver(qrow, T.Y)(ctx, px); brushOver(PM)(ctx, px); tag(ctx, `step ${T.it}`, 6, 4, C('--ink-3')); }});
+    read();
+  }
+  let klT = 0, klV = null;
+  function read(){
+    const now = performance.now(); if (now - klT > 300 || !playing) { klV = T.it ? T.kl() : null; klT = now; }
+    let s = `step <b>${T.it}</b> of 1,000${T.it < 250 ? ' (pulls exaggerated 12 ×)' : ''} · perplexity ${Math.round(T.perp)}` + (klV != null ? ` · KL divergence <b>${klV.toFixed(2)}</b>` : '');
+    if (sel) { const k = sel.reduce((a, v) => a + v, 0); s += ` · <span class="gd">${k} selected</span>`; }
+    if (halo >= 0) s += ` · point ${halo + 1}: bell width σ = ${T.sig[halo].toPrecision(2)}`;
+    $('#pgRead').innerHTML = s;
+  }
+  const playLab = () => { $('#pgPlay').textContent = playing ? '❚❚ Pause' : T.it >= 1000 ? '↺ Replay' : '▶ Play'; };
+  function loop(){
+    if (!playing) return;
+    const t0 = performance.now(), per = RM ? 1000 : Infinity;
+    let k = 0;
+    while (T.it < 1000 && (performance.now() - t0 < 12 || k < 1) && k < per) { T.step(); k++; }
+    draw();
+    if (T.it >= 1000) { playing = false; playLab(); draw(); return; }
+    nextFrame(loop);
+  }
+  function play(){ if (T.it >= 1000) T.init(seed); playing = true; playLab(); nextFrame(loop); }
+  $('#pgPlay').addEventListener('click', () => { if (playing) { playing = false; playLab(); } else play(); });
+  $('#pgStep').addEventListener('click', () => { playing = false; for (let k = 0; k < 10 && T.it < 1000; k++) T.step(); playLab(); draw(); });
+  $('#pgSeed').addEventListener('click', () => { seed++; T.init(seed); play(); });
+  pickBtns('pg', v => { playing = false; load(v); play(); });
+  sl.addEventListener('input', () => {
+    const p = Math.round(S.get()); $('#pgPOut').textContent = p;
+    T.setPerp(p); if (T.it > 250) T.it = 250; if (!playing) play(); else read();
+  });
+  /* brushing and clicking, on either side */
+  [PT, PM].forEach(P => {
+    const cv = P.cv;
+    cv.addEventListener('pointerdown', e => { brush = {P, a: P.local(e), b: P.local(e)}; try { cv.setPointerCapture(e.pointerId); } catch (_) {} });
+    cv.addEventListener('pointermove', e => { if (!brush || brush.P !== P) return; brush.b = P.local(e); if (!playing) draw(); });
+    const end = e => {
+      if (!brush || brush.P !== P) return;
+      const {a, b} = brush; brush = null;
+      if (Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) < 6) { const i = P.hit(e, 16); halo = i === halo ? -1 : i; sel = null; }
+      else {
+        const {Z, px} = P.map, x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]);
+        sel = new Uint8Array(D.n); for (let i = 0; i < D.n; i++) { const q = px(Z[2 * i], Z[2 * i + 1]); if (q[0] >= x0 && q[0] <= x1 && q[1] >= y0 && q[1] <= y1) sel[i] = 1; }
+        if (!sel.some(v => v)) sel = null;
+        halo = -1;
+      }
+      if (!playing) draw();
+    };
+    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', () => { brush = null; });
+  });
+  /* section 4's "show me" buttons */
+  PG.show = (k, perp) => {
+    $('#settle').scrollIntoView({behavior: RM ? 'auto' : 'smooth', block: 'start'});
+    playing = false; load(k, perp); play();
+  };
+  load('digits'); redraws.push(() => draw(true));
+});
+$$('[data-show]').forEach(b => b.addEventListener('click', () => {
+  const v = b.dataset.show, go = () => PG.show(v, v === 'noise' || v === 'ring' ? 3 : 30);
+  if (PG.show) go(); else { pending.forEach(f => f()); go(); }
+}));
+
+/* ---------- 4. the noise line-up ---------- */
+lazy($('#luGrid'), function(){
+  const grid = $('#luGrid'), n = 150, dim = 10, cells = [], LU_SEP = .8, LU_PERP = 3;
+  let round = 0, runs = [], revealed = false, raf = false;
+  for (let c = 0; c < 6; c++) {
+    const b = document.createElement('button'); b.className = 'lu-cell'; b.setAttribute('aria-pressed', 'false');
+    b.innerHTML = `<canvas></canvas><span class="lu-n">${c + 1}</span><span class="lu-tag"></span>`;
+    b.addEventListener('click', () => { if (revealed) return; b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); });
+    grid.appendChild(b); cells.push(b);
+  }
+  function build(){
+    const r = rng(900 + round), nReal = 2 + Math.floor(r() * 2), order = [0, 1, 2, 3, 4, 5].sort(() => r() - .5), real = new Set(order.slice(0, nReal));
+    runs = cells.map((_, c) => {
+      const X = new Float64Array(n * dim), isReal = real.has(c), cen = [0, 1, 2].map(() => Array.from({length: dim}, () => LU_SEP * gaussR(r)));
+      for (let i = 0; i < n; i++) for (let j = 0; j < dim; j++) X[i * dim + j] = (isReal ? cen[i % 3][j] : 0) + gaussR(r);
+      const t = TSNE(X, n, dim); t.setPerp(LU_PERP); t.init(round * 10 + c + 1);
+      return {t, isReal, lab: Array.from({length: n}, (_, i) => i % 3)};
+    });
+    revealed = false; grid.classList.remove('revealed');
+    cells.forEach(b => { b.setAttribute('aria-pressed', 'false'); b.classList.remove('is-real', 'is-wrong'); });
+    $('#luRead').textContent = 'Click the maps you think show real structure, then reveal.';
+    if (!raf) { raf = true; nextFrame(tick); }
+  }
+  function drawCell(c){
+    const cv = cells[c].querySelector('canvas'), {ctx, w, h} = fit(cv), {t, isReal, lab} = runs[c], Y = t.Y;
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (let i = 0; i < n; i++) { x0 = Math.min(x0, Y[2 * i]); x1 = Math.max(x1, Y[2 * i]); y0 = Math.min(y0, Y[2 * i + 1]); y1 = Math.max(y1, Y[2 * i + 1]); }
+    const s = Math.min((w - 20) / (x1 - x0 || 1), (h - 20) / (y1 - y0 || 1)), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    const cols = revealed && isReal ? ['--cat-1', '--cat-2', '--cat-3'].map(C) : [C('--ink-2')];
+    ctx.globalAlpha = .85;
+    for (let i = 0; i < n; i++) { ctx.fillStyle = cols[revealed && isReal ? lab[i] : 0]; dot(ctx, w / 2 + (Y[2 * i] - cx) * s, h / 2 - (Y[2 * i + 1] - cy) * s, 2.1); }
+    ctx.globalAlpha = 1;
+  }
+  function tick(){
+    const t0 = performance.now(); let busy = false;
+    while (performance.now() - t0 < 14) { let any = false; runs.forEach(r => { if (r.t.it < 1000) { r.t.step(); any = true; } }); if (!any) break; busy = true; }
+    runs.forEach((_, c) => drawCell(c));
+    if (busy || runs.some(r => r.t.it < 1000)) nextFrame(tick); else raf = false;
+  }
+  $('#luGo').addEventListener('click', () => {
+    if (revealed) return;
+    revealed = true; grid.classList.add('revealed'); let right = 0, wrong = 0;
+    cells.forEach((b, c) => {
+      const picked = b.getAttribute('aria-pressed') === 'true', isReal = runs[c].isReal;
+      b.querySelector('.lu-tag').textContent = isReal ? 'real' : 'noise';
+      b.classList.toggle('is-real', isReal); b.classList.toggle('is-wrong', picked !== isReal);
+      if (picked === isReal) right++; else wrong++;
+      drawCell(c);
+    });
+    const nr = runs.filter(r => r.isReal).length;
+    $('#luRead').innerHTML = `${nr} of the 6 had real structure (three groups, shown in colour). You classified <b>${right}</b> of 6 correctly.` + (wrong ? ' Noise at low perplexity grows islands of its own.' : '');
+  });
+  $('#luNew').addEventListener('click', () => { round++; build(); });
+  build();
+  redraws.push(() => runs.forEach((_, c) => drawCell(c)));
+});
+
+/* ---------- 5. the perplexity dial ---------- */
+lazy($('#pxCv'), function(){
+  const P = Panel($('#pxCv'), [360, 300], {r: 2.4, alpha: .8}), L = MAPS.PERP, keys = ['2', '5', '30', '50', '100'];
+  /* 10 nearest neighbours of each digit in the 64 numbers, and the digit groups' centres */
+  const nn64 = [];
+  for (let i = 0; i < N5; i++) { const d = []; for (let j = 0; j < N5; j++) if (j !== i) { let s = 0; for (let c = 0; c < 64; c++) { const a = X5[i * 64 + c] - X5[j * 64 + c]; s += a * a; } d.push([s, j]); } d.sort((a, b) => a[0] - b[0]); nn64.push(new Set(d.slice(0, 10).map(x => x[1]))); }
+  const cent = (Z, dim) => Array.from({length: 10}, (_, g) => { const c = new Float64Array(dim); let k = 0; for (let i = 0; i < N5; i++) if (LAB5[i] === g) { for (let j = 0; j < dim; j++) c[j] += Z[i * dim + j]; k++; } return c.map(v => v / k); });
+  const pairD = Cs => { const o = []; for (let a = 0; a < 10; a++) for (let b = a + 1; b < 10; b++) o.push(Math.hypot(...Cs[a].map((v, j) => v - Cs[b][j]))); return o; };
+  const corr = (x, y) => { const n = x.length, mx = x.reduce((a, v) => a + v, 0) / n, my = y.reduce((a, v) => a + v, 0) / n; let sxy = 0, sxx = 0, syy = 0; for (let i = 0; i < n; i++) { sxy += (x[i] - mx) * (y[i] - my); sxx += (x[i] - mx) ** 2; syy += (y[i] - my) ** 2; } return sxy / Math.sqrt(sxx * syy); };
+  const D64 = pairD(cent(X5, 64));
+  const stats = {}, statOf = k => stats[k] || (stats[k] = (() => {
+    const Z = L[k]; let kept = 0;
+    for (let i = 0; i < N5; i++) { const d = []; for (let j = 0; j < N5; j++) if (j !== i) d.push([(Z[2 * i] - Z[2 * j]) ** 2 + (Z[2 * i + 1] - Z[2 * j + 1]) ** 2, j]); d.sort((a, b) => a[0] - b[0]); const s = nn64[i]; kept += d.slice(0, 10).filter(x => s.has(x[1])).length / 10; }
+    return {nn: nnSame(Z, N5, 2, LAB5), kept: kept / N5, glob: corr(D64, pairD(cent(Z, 2)))};
+  })());
+  let cur = Float64Array.from(L['30']), which = '30', stop = null;
+  function draw(snap){ P.draw(cur, COL5, {snap, glide: .2}); read(); }
+  function read(){
+    const s = statOf(which);
+    $('#pxRead').innerHTML = `perplexity <b>${which}</b> · nearest neighbour on the map is the same digit: <b>${pct(s.nn)}</b> · of each digit’s 10 nearest neighbours in the 64 numbers, <b>${pct(s.kept)}</b> are among its 10 nearest on the map · how well the distances between digit groups match the 64 numbers (correlation): <b>${s.glob.toFixed(2)}</b>`;
+  }
+  pickBtns('px', v => {
+    if (v === which) return; which = v;
+    const from = Float64Array.from(cur), to = L[v];
+    if (stop) stop();
+    stop = tween(1400, u => { const e = ease(u); for (let k = 0; k < cur.length; k++) cur[k] = from[k] + (to[k] - from[k]) * e; draw(); }, () => { stop = null; cur = Float64Array.from(to); draw(); });
+  });
+  draw(true); redraws.push(() => draw(true));
+});
+
+/* ---------- 6. UMAP's dials ---------- */
+lazy($('#umCv'), function(){
+  const pen = (function(){
+    const rows = XP.data.PENGUINS.filter(p => p.bill != null && p.depth != null && p.flipper != null && p.mass != null), n = rows.length, X = new Float64Array(n * 4);
+    const raw = rows.map(p => [p.bill, p.depth, p.flipper, p.mass]);
+    for (let j = 0; j < 4; j++) { const m = raw.reduce((a, r) => a + r[j], 0) / n, s = Math.sqrt(raw.reduce((a, r) => a + (r[j] - m) ** 2, 0) / n); raw.forEach((r, i) => { X[i * 4 + j] = (r[j] - m) / s; }); }
+    const sp = rows.map(p => ({Adelie: 0, Chinstrap: 1, Gentoo: 2})[p.species]);
+    return {X, n, dim: 4, lab: sp, col: sp.map(g => '--cat-' + (g + 1))};
+  })();
+  const DS = {digits: {X: X5, n: N5, dim: 64, lab: LAB5, col: COL5}, penguins: pen};
+  const PU = Panel($('#umCv'), [340, 280], {r: 2.4, alpha: .8}), PP = Panel($('#umPCA'), [240, 220], {r: 1.9, alpha: .7});
+  let which = 'digits', k = 15, md = .1, run = null, cur = null, stop = null, raf = false, t0 = 0;
+  const um = {}, pcaZ = {};
+  function key(){
+    $('#umKey').innerHTML = which === 'digits' ? Array.from({length: 10}, (_, d) => `<span><i style="background:var(--g${d})"></i>${d}</span>`).join('') : ['Adelie', 'Chinstrap', 'Gentoo'].map((s, g) => `<span><i style="background:var(--cat-${g + 1})"></i>${s}</span>`).join('');
+  }
+  function draw(snap){
+    const D = DS[which];
+    PU.draw(cur, D.col, {snap, glide: .25});
+    PP.draw(pcaZ[which] || (pcaZ[which] = pca2(D.X, D.n, D.dim)), D.col, {snap: true});
+  }
+  function read(){
+    const D = DS[which], done = run.done(), ab = `a = ${run.a.toFixed(2)}, b = ${run.b.toFixed(2)}`;
+    let s = `${D.n} ${which === 'digits' ? 'digits' : 'penguins'} · ${k} neighbours · minimum distance ${md} (curve ${ab}) · epoch <b>${run.epoch()}</b> of 500`;
+    if (done) s += ` · nearest neighbour on the map is the same ${which === 'digits' ? 'digit' : 'species'}: <b>${pct(nnSame(cur, D.n, 2, D.lab))}</b> (PCA: ${pct(nnSame(pcaZ[which], D.n, 2, D.lab))})`;
+    $('#umRead').innerHTML = s;
+  }
+  function tick(){
+    run.epochs(RM ? 500 : 8); cur = run.Y; draw(); read();
+    if (!run.done()) nextFrame(tick); else { raf = false; draw(); read(); }
+  }
+  function start(){
+    const D = DS[which], u = um[which] || (um[which] = UMAP(D.X, D.n, D.dim));
+    const prev = cur ? Float64Array.from(cur) : null;
+    run = u.run(k, md, 3);
+    key();
+    if (!prev || prev.length !== run.Y.length || RM) { cur = run.Y; if (!raf) { raf = true; nextFrame(tick); } return; }
+    /* glide from the old map to the new starting layout, then let it run */
+    const to = align(run.Y, prev); for (let q = 0; q < to.length; q++) run.Y[q] = to[q];
+    if (stop) stop();
+    cur = Float64Array.from(prev);
+    stop = tween(500, uu => { const e = ease(uu); for (let q = 0; q < cur.length; q++) cur[q] = prev[q] + (to[q] - prev[q]) * e; draw(); }, () => { stop = null; cur = run.Y; if (!raf) { raf = true; nextFrame(tick); } });
+  }
+  pickBtns('ud', v => { if (v === which) return; which = v; cur = null; PU.view = null; start(); });
+  pickBtns('uk', v => { k = +v; start(); });
+  pickBtns('um', v => { md = +v; start(); });
+  start(); redraws.push(() => draw(true));
+});
+
+/* ---------- quiz ---------- */
+XP.quiz([
+  {s: 'Predict: on a t-SNE map, cluster A is drawn twice as wide as cluster B. What can you conclude about their spread in the data?', o: ['A is about twice as spread out', 'A is more spread out, but not necessarily twice', 'Nothing: t-SNE evens out cluster sizes', 'B is more spread out'], a: 2,
+   e: 'Every point chooses its bell width so it sees about “perplexity” neighbours, so tight groups are blown up and loose ones shrunk. The sizes on the map say very little about sizes in the data.'},
+  {s: 'What does the perplexity control?', o: ['The number of dimensions of the map', 'Roughly how many neighbours each point pays attention to', 'How many clusters the map will show', 'How long the optimisation runs'], a: 1,
+   e: 'Each point’s bell width is set so its weights are spread as evenly as over “perplexity” neighbours. Low values look very locally, high values more broadly.'},
+  {s: 'Why does t-SNE use a Student-t bump (one degree of freedom) on the map instead of a bell curve?', o: ['It is faster to compute', 'Its heavy tails let moderately similar points sit far apart, relieving the crowding on a flat page', 'It makes the map match PCA', 'It guarantees the clusters are the right size'], a: 1,
+   e: 'In many dimensions a point can have many neighbours at moderate distance; there is no room for them on a page. Heavy tails let the map push them farther out without penalty, which opens up the white space between islands.'},
+  {s: 'Which of these readings of a t-SNE map is <em>wrong</em>?', o: ['Points in the same tight island are probably similar in the data', 'The gap between two islands tells you how different the groups are', 'An island that survives other perplexities and random starts is worth a closer look', 'A different random start may rotate or reflect the whole map'], a: 1,
+   e: 'Gaps between clusters are not distances: three groups with gaps of 10 and 40 come out roughly evenly spaced. Only the local neighbourhoods are kept.'},
+  {s: 'You run t-SNE at perplexity 3 on random noise. What will you probably see?', o: ['A single round blob', 'Little islands that look like clusters', 'A straight line', 'Nothing: the optimisation fails'], a: 1,
+   e: 'With each point listening to only about three neighbours, chance clumps in the noise are drawn as islands. That is why one map is never evidence of clusters.'},
+  {s: 'The t-SNE cost (KL divergence) punishes some mistakes far more than others. Which?', o: ['Putting points that are near in the data far apart on the map', 'Putting points that are far apart in the data near each other on the map', 'Both equally', 'Neither: it only measures cluster sizes'], a: 0,
+   e: 'Σ p log(p/q) is large when p is big and q small: neighbours separated. Distant points placed close (small p) cost little, which is why global layout isn’t protected.'},
+  {s: 'What does UMAP’s minimum-distance dial change?', o: ['How many neighbours each point has', 'How tightly points are allowed to pack on the map', 'The number of clusters', 'The random start'], a: 1,
+   e: 'Near 0, the clusters condense into dense clumps; near 1, they spread into soft clouds. The neighbour graph itself is set by k.'},
+  {s: 'UMAP is often said to keep more global structure than t-SNE. According to Kobak and Linderman (2021), what explains most of the difference?', o: ['UMAP uses more neighbours', 'How the two methods are started: UMAP from a layout of its graph, t-SNE traditionally from random dots', 'UMAP uses a bell curve on the map', 'UMAP is exact and t-SNE is approximate'], a: 1,
+   e: 'Started from an informative layout (PCA or the graph’s spectral layout), t-SNE keeps the big picture about as well. Neither method optimises it directly.'}
+]);
+})();
+</script>
+</body>
+</html>

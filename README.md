@@ -20,6 +20,7 @@ assets/
   linalg.js             eigen-decomposition and SVD, run live (XP.linalg)
   portrait.js           Galton's portrait as pixels, made by tools/portrait.py
   penguins.js, digits.js, digits32.js  Palmer penguins and UCI handwritten digits (8 × 8, and 32 × 32 scans), made by tools/dsdata.py
+  digit-maps.js         precomputed t-SNE and UMAP maps of the digits, made by tools/maps.py
   quotes.js             the footer's random quotes (each with a traceable source)
   home.js               renders the home page from the catalog
   thumbs/               card images, <id>-light.png and <id>-dark.png
@@ -32,6 +33,7 @@ tools/
   verify.py             runs headless-Chrome runtime & visual diff checks
   portrait.py           rebuilds assets/portrait.js from the source photograph
   dsdata.py             rebuilds assets/penguins.js, digits.js and digits32.js from the source files
+  maps.py               rebuilds assets/digit-maps.js (needs scikit-learn and umap-learn)
 ```
 
 Each explainer is a self-contained HTML page with only its page-specific styles

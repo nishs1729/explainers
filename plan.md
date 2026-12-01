@@ -77,7 +77,7 @@ See [Dimensionality reduction: how these pages work](#dimred-conventions) first.
 - [x] [41. PCA](https://nishs1729.github.io/explainers/data-science/pca.html)
 - [x] [42. PCoA and multidimensional scaling](https://nishs1729.github.io/explainers/data-science/pcoa.html)
 - [x] [43. ⚠ The curse of dimensionality](https://nishs1729.github.io/explainers/data-science/curse-of-dimensionality.html)
-- [ ] [44. ⚠ t-SNE and UMAP](#tsne-umap)
+- [x] [44. ⚠ t-SNE and UMAP](https://nishs1729.github.io/explainers/data-science/tsne-umap.html)
 - [ ] [45. NMF and ICA](#nmf-ica)
 - [ ] [46. 📖 Genes mirror geography](#genes-mirror-geography)
 

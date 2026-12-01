@@ -326,7 +326,7 @@ window.EXPLAINERS = {
           "id": "dimensionality-reduction",
           "title": "Dimensionality reduction",
           "blurb": "The geometry needed to see high-dimensional data (matrices as motions, covariance as a shape, SVD as rotate-stretch-rotate), then the main ways of flattening a cloud into a picture: PCA, PCoA, t-SNE and UMAP, NMF and ICA.",
-          "topics": ["transformations", "covariance", "svd", "pca", "pcoa", "curse-of-dimensionality"]
+          "topics": ["transformations", "covariance", "svd", "pca", "pcoa", "curse-of-dimensionality", "tsne-umap"]
         }
       ],
       "topics": [
@@ -383,6 +383,15 @@ window.EXPLAINERS = {
           "summary": "An orange in 100 dimensions is almost all peel: bell-shaped clouds that live in a thin shell, boxes that are all corners, distances that bunch up until nearest means nothing, why real data like handwritten digits escapes, and random projections that keep distances anyway.",
           "tags": ["curse of dimensionality", "nearest neighbors", "concentration of measure", "random projection", "Johnson–Lindenstrauss"],
           "preview": { "select": "#heroPlay", "click": ["#heroSkip"] }
+        },
+        {
+          "id": "tsne-umap",
+          "title": "t-SNE and UMAP",
+          "short": "t-SNE and UMAP",
+          "path": "data-science/tsne-umap.html",
+          "summary": "Maps that keep each point’s neighbours and let everything else go: why a flat shadow smears, perplexity and heavy-tailed bumps, a live t-SNE playground, why cluster sizes and gaps mean almost nothing, a noise line-up, the perplexity dial, and UMAP’s two dials.",
+          "tags": ["t-SNE", "UMAP", "perplexity", "nearest neighbors", "embedding"],
+          "preview": { "select": "#heroPlay > .side", "click": [] }
         }
       ]
     }
