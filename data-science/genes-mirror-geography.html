@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Genes Mirror Geography — a case study</title>
+<script>try{var t=localStorage.getItem('xp-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/explainer.css">
+<style>
+/* page 46 */
+.a1{color:var(--axis-1)}.a2{color:var(--axis-2)}.gd{color:var(--gold)}.ac{color:var(--accent)}
+b.a1,b.a2,b.ac{font-weight:650}
+.hero-play{max-width:760px}
+canvas.drag{touch-action:none;cursor:grab}
+.side{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+@media (max-width:640px){.side{grid-template-columns:1fr}}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.chips .btn{padding:3px 9px;font-size:13px;display:inline-flex;align-items:center;gap:6px}
+.chips .btn i{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.chips .btn small{color:var(--ink-3);font-family:var(--mono);font-size:11px}
+table.geno{border-collapse:collapse;font-family:var(--mono);font-size:13px;margin:4px 0;width:100%}
+table.geno th,table.geno td{padding:4px 6px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+table.geno th{font-weight:600;color:var(--ink-3);font-size:11px}
+table.geno td:first-child,table.geno th:first-child{text-align:left;color:var(--ink-2)}
+table.geno td.v0{color:var(--ink-3)}table.geno td.v2{color:var(--ink);font-weight:650}
+table.geno td.more{color:var(--ink-3);font-style:italic}
+.waves4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media (max-width:560px){.waves4{grid-template-columns:repeat(2,1fr)}}
+.waves4 canvas{width:100%;display:block}
+.waves4 .mcap{margin:0 0 4px}
+</style>
+<script src="../assets/catalog.js" defer></script>
+<script src="../assets/site.js" defer></script>
+</head>
+<body>
+<main>
+
+<header class="hero">
+  <p class="kicker">A case study</p>
+  <h1>Genes Mirror Geography</h1>
+  <p class="lede">In 2008 a team led by John Novembre took DNA from 1,387 Europeans, about 197,000 positions each, and ran the plainest method in this series on it: PCA, two components, one dot per person. Nobody told the computer where anyone came from. The picture it drew was a map of Europe.</p>
+  <div class="hero-play" id="heroPlay">
+    <p class="ask">Here are the 1,387 people, placed by the first two principal components of their DNA. Where in this cloud do you think people from these six countries landed? Drag the labels onto it.</p>
+    <canvas id="hpCv" class="drag" style="height:470px" role="img" aria-label="The 1,387 people as grey dots on the plane of their first two principal components, with six country labels to drag onto the cloud"></canvas>
+    <div class="controls" style="justify-content:center">
+      <span class="ctrl">or lay them out</span>
+      <div class="seg" role="group" aria-label="Lay the labels out">
+        <button class="btn" data-hl="map" aria-pressed="false">like a map</button>
+        <button class="btn" data-hl="lang" aria-pressed="false">by language family</button>
+        <button class="btn" data-hl="none" aria-pressed="false">no pattern</button>
+      </div>
+    </div>
+    <div class="controls" style="justify-content:center">
+      <button class="btn primary" id="heroGo" disabled>Colour them in</button>
+      <button class="btn" id="heroTurn" hidden>Turn it onto the map</button>
+      <button class="linkbtn" id="heroSkip">skip the guess</button>
+    </div>
+    <p class="hint" id="heroHint" aria-live="polite">Place at least three labels, then colour the dots by country.</p>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#data">The data</a></li>
+    <li><a href="#reveal">The reveal</a></li>
+    <li><a href="#why">Why it happens</a></li>
+    <li><a href="#waves">⚠ Waves without history</a></li>
+    <li><a href="#sampled">Who’s sampled shapes the axes</a></li>
+    <li><a href="#lessons">What it teaches</a></li>
+  </ol>
+</nav>
+
+<!-- 1 -->
+<section id="data">
+  <div class="secnum">01</div>
+  <h2>The data</h2>
+  <p>Most of our DNA is the same in everyone. At some positions, though, people differ: one version of the letter is common and another is rarer. Each of us carries two copies of every position, one from each parent, so at each such position a person has <b>0, 1 or 2</b> copies of the rarer version. The study used positions like this read by a genotyping chip, and the data is a table with one row per person and one column per position:</p>
+  <div class="widget">
+    <p class="widget-title">The table, in the shape it really has</p>
+    <div class="table-wrap"><table class="geno" id="genoTab"></table></div>
+    <p class="mcap" style="margin-top:8px;text-transform:none;letter-spacing:0;font-weight:400">Made-up numbers in the real table’s shape. The real genotypes may only be used by approved researchers; the authors published the result of their PCA, which is what this page uses.</p>
+  </div>
+  <p>That is 1,387 points in 197,146 dimensions. Every distance between two people is a sum over 197,146 tiny differences, almost all of them chance: which copy a parent happened to pass on, which ancestor a position came from. The <a href="curse-of-dimensionality.html">curse of dimensionality</a> says such a cloud should look like a featureless ball. The starting sample was bigger (3,192 Europeans at 500,568 positions); the authors kept people whose four grandparents all came from one country and thinned out positions that travel together along the chromosome, so that each column says something new.</p>
+  <p>PCA looks for the directions in which the cloud is most spread out. The spread along each direction is its <strong>eigenvalue</strong> (<a href="svd.html">page 40</a>). If the cloud were truly a featureless ball, every direction would have about the same spread. Here are the top 20 of the 1,386:</p>
+  <div class="widget">
+    <p class="widget-title">How spread out the cloud is along each direction</p>
+    <canvas id="scCv" style="height:230px" role="img" aria-label="Bar chart of the top 20 eigenvalues: 4.09 and 2.04 stand out, and the rest sit on a flat floor near 1.3"></canvas>
+    <div class="readout" id="scRead" style="margin-top:8px" aria-live="polite"></div>
+  </div>
+  <p>Two directions stand out; the rest form a flat floor, the chance spread that every direction has. And they stand out only a little. The first component holds <b>0.30%</b> of all the variation between these people and the second <b>0.15%</b>. Whatever picture they draw comes from less than half of one percent of the differences in the table, so it is not obvious that it will be worth looking at.</p>
+</section>
+
+<!-- 2 -->
+<section id="reveal">
+  <div class="secnum">02</div>
+  <h2>The reveal</h2>
+  <p>The top of the page drew each person at their scores on the two components, with PC1 running up the page and PC2 across, as in the paper. A component’s sign is arbitrary (<a href="pca.html">page 41</a>), so we chose the signs that make the picture easiest to compare with a map. Now colour the dots by where each person’s grandparents came from and lay a map of Europe underneath. The two pictures don’t line up yet: nothing told PCA which way is north. Turn the cloud until they do.</p>
+
+  <div class="widget">
+    <p class="widget-title">★ Genes to map</p>
+    <canvas id="gmCv" style="height:500px" role="img" aria-label="The 1,387 people coloured by country on top of a map of Europe; the cloud turns with the dial"></canvas>
+    <div class="controls">
+      <label class="ctrl">turn <input type="range" id="gmT" min="-180" max="180" step="1" value="0" aria-label="Turn of the PCA picture, in degrees"><output id="gmTOut"></output></label>
+      <button class="btn primary" id="gmAlign">Find the best turn</button>
+      <button class="btn" id="gmBack">Back to 0°</button>
+    </div>
+    <p class="mcap" style="margin-top:6px">how well the cloud fits the map at each turn</p>
+    <canvas id="gmCurve" style="height:120px" role="img" aria-label="Fit to the map against the angle of turn: a single peak near 16 degrees"></canvas>
+    <div class="controls">
+      <button class="btn on" id="gmMap" aria-pressed="true">map</button>
+      <button class="btn" id="gmPins" aria-pressed="false">each country’s centre</button>
+      <button class="btn" id="gmClear" hidden>clear highlights</button>
+    </div>
+    <p class="mcap" style="margin-top:6px">click countries to pick them out</p>
+    <div class="chips" id="gmChips"></div>
+    <div class="legend"><span><i class="sw dot" style="background:var(--ink-3)"></i><span>a person, coloured by the country their grandparents came from (the country centres show the key)</span></span><span id="gmLegG" hidden><i class="sw" style="background:var(--gold)"></i><span>your labels from the top of the page</span></span></div>
+    <div class="readout" id="gmRead" style="margin-top:8px" aria-live="polite"></div>
+  </div>
+  <p>At a turn of about <b>16°</b> the cloud lies on the map: Iberia in the south-west, Italy running down to the south-east, the Balkans east of it, the British Isles north-west, Poland and Russia north-east. The method is the <strong>Procrustes</strong> fit from <a href="pcoa.html">page 42</a>, a turn and a resize with no stretching, and the paper chose the same 16° by making the two components agree as well as possible with latitude and longitude. Before the turn, PC1 alone explains 71% of the variation in latitude and PC2 72% of longitude; after it, 77% and 78%.</p>
+  <p>Look closely and finer things show. Ireland sits apart from Britain. Switzerland’s French, German and Italian speakers each lean towards France, Germany and Italy. And half the people land within about <span id="gmKm">340 km</span> of the centre of their grandparents’ country. With a method fitted for the purpose, the paper placed half within 310 km and 90% within 700 km, counting countries with more than six people.</p>
+  <p>Not everything matches. The single Slovak in the sample lands among the Italians: with one person, chance decides. And a large country gets a single point (for Russia, Moscow) for people who may come from anywhere in it. Pick out a few countries above to see how far their people spread around that point.</p>
+</section>
+
+<!-- 3 -->
+<section id="why">
+  <div class="secnum">03</div>
+  <h2>Why it happens</h2>
+  <p>For most of history most people had children with someone from nearby. Every generation, the share of each DNA version in a village drifts a little by chance, because only some people have children and each child gets a random half of each parent’s DNA. Partners from neighbouring villages carry those drifts across, so nearby villages drift together and distant ones drift apart. After enough generations genetic similarity fades smoothly with distance: the DNA has become a slightly blurred copy of the map.</p>
+  <p>Here is a toy world to test that on: 96 villages on a 12 × 8 grid. Each generation, a tenth of each village’s DNA comes from partners elsewhere, and the rest drifts at random as in a village of 20 people. Every DNA position starts at the same share in every village. Then two people are sampled from each village, their 0, 1 and 2 counts at up to 1,000 positions are made into a table, and PCA is run on it, live.</p>
+
+  <div class="widget">
+    <p class="widget-title">A world of villages</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Where partners come from">
+        <span class="ctrl" style="margin-right:4px">partners come from</span>
+        <button class="btn on" data-vp="near" aria-pressed="true">next door</button>
+        <button class="btn" data-vp="mid" aria-pressed="false">a few villages away</button>
+        <button class="btn" data-vp="any" aria-pressed="false">anywhere</button>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="DNA positions used">
+        <span class="ctrl" style="margin-right:4px">positions</span>
+        <button class="btn" data-vl="30" aria-pressed="false">30</button>
+        <button class="btn" data-vl="300" aria-pressed="false">300</button>
+        <button class="btn on" data-vl="1000" aria-pressed="true">1,000</button>
+      </div>
+      <button class="btn primary" id="vgRun">Run 200 generations again</button>
+    </div>
+    <div class="side">
+      <div>
+        <p class="mcap">the villages</p><canvas id="vgMap" style="height:170px" role="img" aria-label="The 12 by 8 grid of villages, each coloured by where it is"></canvas>
+        <p class="mcap" style="margin-top:8px" id="vgLocCap">one position: how common one version is</p><canvas id="vgLoc" style="height:170px" role="img" aria-label="How common one DNA version is in each village: smooth patches"></canvas>
+        <div class="controls"><button class="btn" id="vgNext">Another position</button></div>
+      </div>
+      <div><p class="mcap">PCA of 192 people, turned to fit the grid</p><canvas id="vgPca" style="height:300px" role="img" aria-label="The sampled people placed by PCA, coloured by their village"></canvas></div>
+    </div>
+    <div class="readout" id="vgRead" style="margin-top:8px" aria-live="polite"></div>
+  </div>
+  <p>With partners from next door, the grid comes back: PCA has never seen the village coordinates, yet it lays the people out in their villages’ order, because the two directions of greatest spread in the table are the two directions of the world. Each single position is mostly noise, a few smooth patches that could be anything, and with 30 positions the picture is mush. With hundreds the noise averages away and what all the positions share, the geography, adds up. With partners from anywhere, villages still drift apart, but no more from far villages than near ones, and there is no map to find.</p>
+  <p>Europe’s map came out for the same reason. Two components suffice because the world is two-dimensional, and because, in these samples, similarity fades with distance more than with anything else.</p>
+</section>
+
+<!-- 4 -->
+<section id="waves">
+  <div class="secnum">04</div>
+  <h2>⚠ Waves without history</h2>
+  <p>Long before genome chips, Luca Cavalli-Sforza, Paolo Menozzi and Alberto Piazza ran PCA on the frequencies of blood groups and proteins across Europe and drew each component as a map. The first sloped from the south-east to the north-west, and they read it as the trace of farmers spreading from the Near East thousands of years ago. Later components were read as other migrations.</p>
+  <p>In 2008 John Novembre and Matthew Stephens asked what such maps look like when there was no migration at all. Draw each component of the village world as a map: the value of the component, averaged over each village’s people.</p>
+
+  <div class="widget">
+    <p class="widget-title">Each component drawn on the grid</p>
+    <div class="waves4" id="wvSim"></div>
+    <p class="mcap" style="margin-top:12px">the vibration patterns of a 12 × 8 rectangle</p>
+    <div class="waves4" id="wvPure"></div>
+    <div class="legend"><span><i class="sw" style="background:var(--axis-1)"></i><span>above average</span></span><span><i class="sw" style="background:var(--axis-2)"></i><span>below average</span></span></div>
+    <div class="readout" id="wvRead" style="margin-top:8px" aria-live="polite"></div>
+  </div>
+  <p>The village world has no history: no farmers spreading, no invasions, the same rule in every generation. Yet its first component is a smooth slope from one side to the other, the second a slope at right angles, the third a saddle, the fourth a U. These are the shapes a rectangle vibrates in, like a drumskin, and they appear whenever similarity fades smoothly with distance. They come from the shape of the world, not from its past. (They come from the simulation above; change its settings and they redraw. With partners from anywhere, they dissolve into noise.)</p>
+  <p>So a slope in PC1 is not, on its own, evidence of a migration along it. It is what spatial data gives anyway. That doesn’t mean there were no migrations: ancient DNA has since shown that early farmers really did move into Europe from Anatolia. It means the component maps could not have told us, and a pattern that any history would produce cannot be evidence for one history in particular.</p>
+</section>
+
+<!-- 5 -->
+<section id="sampled">
+  <div class="secnum">05</div>
+  <h2>Who’s sampled shapes the axes</h2>
+  <p>PCA finds the directions in which <em>these</em> people differ most, so the axes depend on who the people are. The paper says so itself: the direction and strength of the axes “are affected by factors such as the spatial distribution of samples”. The people here come from two medical studies, one in London and one in Lausanne, which is why the sample is heavy with British and Swiss people (the authors kept a random 200 British and 125 French-speaking Swiss to even it out) and has a single Slovak, Ukrainian, Latvian, Finn and Dane. Change who is sampled and watch the picture change.</p>
+
+  <div class="widget">
+    <p class="widget-title">Choose who’s sampled</p>
+    <div class="side">
+      <div>
+        <p class="mcap">Europe</p>
+        <div class="seg" role="group" aria-label="Which Europeans">
+          <button class="btn on" data-se="all" aria-pressed="true">as sampled</button>
+          <button class="btn" data-se="iberia" aria-pressed="false">no Spain or Portugal</button>
+          <button class="btn" data-se="italy" aria-pressed="false">no Italy</button>
+          <button class="btn" data-se="two" aria-pressed="false">only UK and Italy</button>
+        </div>
+        <canvas id="smEu" style="height:300px;margin-top:8px" role="img" aria-label="PCA of the chosen Europeans, turned to fit the map"></canvas>
+        <div class="readout" id="smEuRead" aria-live="polite"></div>
+      </div>
+      <div>
+        <p class="mcap">villages (partners next door)</p>
+        <div class="seg" role="group" aria-label="Which villagers">
+          <button class="btn on" data-sv="even" aria-pressed="true">2 per village</button>
+          <button class="btn" data-sv="one" aria-pressed="false">+ 60 from one village</button>
+          <button class="btn" data-sv="two" aria-pressed="false">+ 60 from two villages</button>
+        </div>
+        <canvas id="smVg" style="height:300px;margin-top:8px" role="img" aria-label="PCA of the chosen villagers, turned to fit the grid"></canvas>
+        <div class="readout" id="smVgRead" aria-live="polite"></div>
+      </div>
+    </div>
+    <p class="mcap" style="margin-top:10px;text-transform:none;letter-spacing:0;font-weight:400">Europe: PCA redone on the chosen people using the top 10 components the authors published, which keeps the strongest patterns but not every faint one. Villages: PCA redone from the simulated DNA.</p>
+  </div>
+  <p>Take away a corner of Europe and the map loses that corner but keeps its shape. Sample two countries only and PC1 becomes “Britain or Italy”, a line between two clusters, and PC2 is left to noise. Over-sample one village and it takes PC1 for itself: the biggest difference in the table is now “this village or the rest”, and the map of everyone else is squeezed into what remains. This is <a href="../statistics/selection-bias.html">Who’s missing?</a> again: the picture describes the sample, and it describes the population only as far as the sample does.</p>
+  <p>It is also why a dot is not a person’s identity. It says where their DNA resembles that of the other people sampled, and nothing about language, citizenship or belonging. The people in this study were chosen to have all four grandparents from one country; anyone with grandparents from two places, which in today’s Europe is common, was left out, and the paper notes that such people land between their grandparents’ countries. The map is clean partly because the sample was.</p>
+</section>
+
+<!-- 6 -->
+<section id="lessons">
+  <div class="secnum">06</div>
+  <h2>What it teaches</h2>
+  <p>The result needed every page of this series:</p>
+  <div class="table-wrap">
+    <table class="summary">
+      <thead><tr><th>Idea</th><th>In this study</th></tr></thead>
+      <tbody>
+        <tr><td><a href="transformations.html">Matrices as transformations</a></td><td>Projecting 197,146 numbers onto two is one big matrix; the final 16° turn is a 2 × 2 rotation.</td></tr>
+        <tr><td><a href="covariance.html">Projections and covariance</a></td><td>PC1 and PC2 are the directions in which the people × positions cloud is most spread out.</td></tr>
+        <tr><td><a href="svd.html">Eigenvectors and SVD</a></td><td>Two eigenvalues, 4.09 and 2.04, stand above a floor near 1.3; that gap is the whole signal.</td></tr>
+        <tr><td><a href="pca.html">PCA</a></td><td>Two components summarise the table, with signs that are arbitrary and axes that are not north.</td></tr>
+        <tr><td><a href="pcoa.html">PCoA and Procrustes</a></td><td>A turn and a resize, with no stretching, lays the cloud on the map.</td></tr>
+        <tr><td><a href="curse-of-dimensionality.html">The curse of dimensionality</a></td><td>Each position is nearly all chance; a faint pattern shared by thousands of positions still adds up.</td></tr>
+        <tr><td><a href="tsne-umap.html">t-SNE and UMAP</a></td><td>PCA is a straight projection, so distances across the whole picture mean something; on a t-SNE map of the same people they would not.</td></tr>
+        <tr><td><a href="nmf-ica.html">NMF and ICA</a></td><td>Ancestry programs such as STRUCTURE write each person as non-negative shares of a few source populations, a factorisation in the same spirit; on a smooth gradient like Europe’s, those sources are a convenient fiction.</td></tr>
+        <tr><td><a href="../statistics/selection-bias.html">Who’s missing?</a></td><td>The axes describe who was sampled: two clinics’ patients, chosen for unmixed grandparents.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>The same picture has practical uses. Genetic studies of disease run PCA first and adjust for the top components, because a DNA variant that is commoner in the north will seem to “cause” any illness that is too; the paper’s simulations showed that this adjustment works for European samples. Ancestry-testing companies use the same signal to say which region a customer’s DNA resembles, and the warnings above apply to them too.</p>
+
+  <h3>Check yourself</h3>
+  <div class="widget">
+    <div class="quiz" id="quiz"></div>
+    <div class="readout" id="quizScore" style="margin-top:10px" aria-live="polite"></div>
+  </div>
+
+  <p>Sources: J. Novembre, T. Johnson, K. Bryc, Z. Kutalik, A. R. Boyko, A. Auton, A. Indap, K. S. King, S. Bergmann, M. R. Nelson, M. Stephens and C. D. Bustamante, “Genes mirror geography within Europe”, <i>Nature</i> 456: 98–101 (2008), with the principal components the authors published in <a href="https://github.com/NovembreLab/Novembre_etal_2008_misc">their GitHub repository</a> (the genotypes are part of POPRES, M. R. Nelson et al., <i>American Journal of Human Genetics</i> 83 (2008), and are controlled-access); J. Novembre and M. Stephens, “Interpreting principal component analyses of spatial population genetic variation”, <i>Nature Genetics</i> 40: 646–649 (2008); L. L. Cavalli-Sforza, P. Menozzi and A. Piazza, <i>The History and Geography of Human Genes</i> (Princeton, 1994); J. K. Pritchard, M. Stephens and P. Donnelly, “Inference of population structure using multilocus genotype data”, <i>Genetics</i> 155 (2000). Map: Natural Earth, public domain. The village world is a simple stepping-stone model simulated in your browser.</p>
+  <p>This is the last page of the dimensionality reduction series. It began with <a href="transformations.html"><strong>Matrices as transformations</strong></a>, four numbers that move a plane, and ended with 197,146 numbers per person that draw a continent.</p>
+</section>
+</main>
+
+<script src="../assets/explainer.js"></script>
+<script src="../assets/europe-genes.js"></script>
+<script src="../assets/linalg.js"></script>
+<script src="../assets/stage.js"></script>
+<script>
+(function(){
+'use strict';
+const {$, $$, C, MONO, TAU, RM, fit, redraws, setH, cax, dot, comma, clamp, pickBtns} = XP.lib;
+const {nextFrame, ease} = XP.stage;
+const eigSym = XP.linalg.eigSym;
+
+/* ---------- helpers ---------- */
+function tween(ms, f, done){
+  let stop = false;
+  if (RM) { f(1); const t = setTimeout(() => { if (done) done(); }); return () => clearTimeout(t); }
+  const t0 = performance.now();
+  const step = () => { if (stop) return; const u = Math.min(1, (performance.now() - t0) / ms); f(u); if (u < 1) nextFrame(step); else if (done) done(); };
+  nextFrame(step);
+  return () => { stop = true; };
+}
+function rng(seed){
+  let s = seed >>> 0;
+  return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+const DEG = Math.PI / 180;
+const pct = (x, d) => (100 * x).toFixed(d == null ? 0 : d) + '%';
+const pending = [];
+function lazy(el, init){
+  let done = false; const go = () => { if (!done) { done = true; init(); } };
+  pending.push(go);
+  if ('IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); go(); } }, {rootMargin: '600px 0px'}); io.observe(el); }
+  else go();
+}
+window.addEventListener('load', () => { let i = 0; const next = () => { if (i < pending.length) { pending[i++](); setTimeout(next, 250); } }; setTimeout(next, 1500); });
+function median(a){ const s = Float64Array.from(a).sort(); const n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : 0; }
+function quantile(s, q){ const i = q * (s.length - 1), lo = Math.floor(i); return s[lo] + (s[Math.min(s.length - 1, lo + 1)] - s[lo]) * (i - lo); }
+function isDark(){ const m = /^#?([0-9a-f]{6})$/i.exec(C('--bg')); if (!m) return false; const v = parseInt(m[1], 16); return ((v >> 16) & 255) * .3 + ((v >> 8) & 255) * .59 + (v & 255) * .11 < 128; }
+/* colour = where someone comes from: the direction from the middle sets the hue, the distance the strength; hues near gold are skipped (gold is the reader's) */
+function placeCol(dx, dy, rMax, dk){ let h = (Math.atan2(dy, dx) / DEG - 25 + 720) % 360 * 320 / 360; if (h >= 25) h += 40; const r = Math.min(1, Math.hypot(dx, dy) / rMax); return `hsl(${h.toFixed(0)},${(22 + 63 * r).toFixed(0)}%,${dk ? 64 : 43}%)`; }
+function arrowPx(ctx, x0, y0, x1, y1, color, lw){
+  const dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy); if (d < 3) return; const ux = dx / d, uy = dy / d, hh = Math.min(9, d * .35);
+  ctx.save(); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw || 1.5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - ux * hh * .8, y1 - uy * hh * .8); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - ux * hh - uy * hh * .5, y1 - uy * hh + ux * hh * .5); ctx.lineTo(x1 - ux * hh + uy * hh * .5, y1 - uy * hh - ux * hh * .5); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+function pill(ctx, text, x, y, o){
+  ctx.font = '600 12px ' + MONO; const tw = ctx.measureText(text).width, w = tw + 14, h = 20;
+  ctx.save(); ctx.globalAlpha = o.alpha == null ? 1 : o.alpha;
+  ctx.fillStyle = C('--surface'); ctx.strokeStyle = o.stroke; ctx.lineWidth = o.lw || 1.5;
+  ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x - w / 2, y - h / 2, w, h, 10); else ctx.rect(x - w / 2, y - h / 2, w, h); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = o.color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, x, y + .5);
+  ctx.restore();
+  return {x0: x - w / 2, x1: x + w / 2, y0: y - h / 2, y1: y + h / 2};
+}
+/* best turn (and flip if allowed) and size carrying 2-D points onto targets: the Procrustes fit of page 42 */
+function procrustes(P, Q, flip){
+  const n = P.length; let mx = 0, my = 0, gx = 0, gy = 0;
+  P.forEach((p, i) => { mx += p[0] / n; my += p[1] / n; gx += Q[i][0] / n; gy += Q[i][1] / n; });
+  let a = 0, b = 0, a2 = 0, b2 = 0, pp = 0, gg = 0;
+  P.forEach((p, i) => { const x = p[0] - mx, y = p[1] - my, u = Q[i][0] - gx, v = Q[i][1] - gy; a += x * u + y * v; b += x * v - y * u; a2 += x * u - y * v; b2 += x * v + y * u; pp += x * x + y * y; gg += u * u + v * v; });
+  const f = flip && Math.hypot(a2, b2) > Math.hypot(a, b) + 1e-12, A = f ? a2 : a, B = f ? b2 : b, th = Math.atan2(B, A), s = pp > 0 ? Math.hypot(A, B) / pp : 0;
+  const c = Math.cos(th), sn = Math.sin(th);
+  return {flip: f, th, s, r2: pp > 0 && gg > 0 ? (A * A + B * B) / (pp * gg) : 0,
+    map: p => { const x = p[0] - mx, y = (p[1] - my) * (f ? -1 : 1); return [gx + s * (c * x - sn * y), gy + s * (sn * x + c * y)]; }};
+}
+
+/* ---------- Europe: the published components ---------- */
+const E = XP.data.EUROPE, NP = E.n, KK = E.k, CT = E.countries, COS = Math.cos(48 * DEG);
+/* as in the paper, PC1 runs up the page and PC2 across (its sign flipped, in europe-genes.js) */
+const PX = new Float64Array(NP), PY = new Float64Array(NP), GX = new Float64Array(NP), GY = new Float64Array(NP), WHO = E.who;
+for (let i = 0; i < NP; i++) { PX[i] = E.pcs[i * KK + 1]; PY[i] = E.pcs[i * KK]; GX[i] = CT[WHO[i]].lon * COS; GY[i] = CT[WHO[i]].lat; }
+const ALL = Array.from({length: NP}, (_, i) => i);
+const byC = CT.map(() => []); ALL.forEach(i => byC[WHO[i]].push(i));
+const MED = byC.map(ix => [median(ix.map(i => PX[i])), median(ix.map(i => PY[i]))]);
+const CIDX = nm => CT.findIndex(c => c.name === nm);
+/* the fit of the whole cloud onto the map: turn θ about the cloud's middle, one size, no flip */
+const FIT = (function(){
+  let mx = 0, my = 0, gx = 0, gy = 0; ALL.forEach(i => { mx += PX[i] / NP; my += PY[i] / NP; gx += GX[i] / NP; gy += GY[i] / NP; });
+  let a = 0, b = 0, pp = 0, gg = 0;
+  ALL.forEach(i => { const x = PX[i] - mx, y = PY[i] - my, u = GX[i] - gx, v = GY[i] - gy; a += x * u + y * v; b += x * v - y * u; pp += x * x + y * y; gg += u * u + v * v; });
+  const th = Math.atan2(b, a), s = Math.hypot(a, b) / pp;
+  return {mx, my, gx, gy, th, s,
+    r2: t => { const v = Math.cos(t) * a + Math.sin(t) * b; return v > 0 ? v * v / (pp * gg) : 0; },
+    at: (x, y, t) => { const c = Math.cos(t), sn = Math.sin(t), X = x - mx, Y = y - my; return [gx + s * (c * X - sn * Y), gy + s * (sn * X + c * Y)]; },
+    back: (wx, wy) => [(wx - gx) / s + mx, (wy - gy) / s + my]};
+})();
+const BEST = FIT.th / DEG;
+function hav(lon1, lat1, lon2, lat2){ const p1 = lat1 * DEG, p2 = lat2 * DEG, dp = p2 - p1, dl = (lon2 - lon1) * DEG; return 2 * 6371 * Math.asin(Math.sqrt(Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2)); }
+function distances(t){
+  const d = new Float64Array(NP);
+  for (let i = 0; i < NP; i++) { const q = FIT.at(PX[i], PY[i], t), c = CT[WHO[i]]; d[i] = hav(q[0] / COS, q[1], c.lon, c.lat); }
+  d.sort(); return {m: quantile(d, .5), q9: quantile(d, .9)};
+}
+let CC = [];
+function colours(){ const dk = isDark(); CC = CT.map(c => placeCol((c.lon - 10) * COS, c.lat - 48, 13, dk)); }
+colours();
+/* the map: a view that fits a box of (longitude × cos 48°, latitude) into a canvas */
+const EU_BOX = [-11 * COS, 34, 40 * COS, 62.5];
+function view(x0, y0, w, h, box){
+  const k = Math.min(w / (box[2] - box[0]), h / (box[3] - box[1])), ox = x0 + (w - k * (box[2] - box[0])) / 2, oy = y0 + (h - k * (box[3] - box[1])) / 2;
+  return {k, sx: x => ox + (x - box[0]) * k, sy: y => oy + (box[3] - y) * k, ix: px => box[0] + (px - ox) / k, iy: py => box[3] - (py - oy) / k};
+}
+function drawLand(ctx, V, alpha){
+  if (alpha <= 0) return;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.lineJoin = 'round';
+  ctx.fillStyle = C('--surface-2'); ctx.strokeStyle = C('--ink-3'); ctx.lineWidth = .8;
+  E.land.forEach(poly => { ctx.beginPath(); poly.forEach((p, j) => { const x = V.sx(p[0] * COS), y = V.sy(p[1]); if (j) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); ctx.closePath(); ctx.fill(); ctx.stroke(); });
+  ctx.strokeStyle = C('--line'); ctx.lineWidth = .8;
+  ctx.beginPath(); E.borders.forEach(line => line.forEach((p, j) => { const x = V.sx(p[0] * COS), y = V.sy(p[1]); if (j) ctx.lineTo(x, y); else ctx.moveTo(x, y); })); ctx.stroke();
+  ctx.restore();
+}
+const SHARED = {reader: null, on: []};
+
+/* ---------- hero: six labels to place ---------- */
+(function(){
+  const cv = $('#hpCv'), SIX = ['UK', 'Spain', 'Italy', 'Germany', 'Poland', 'Romania'].map(CIDX), hint = $('#heroHint');
+  const L = SIX.map(c => ({c, name: CT[c].name, x: null, y: null}));
+  const LANG = {UK: [.64, .3], Germany: [.76, .42], Poland: [.72, .7], Spain: [.22, .5], Italy: [.32, .66], Romania: [.38, .44]};
+  let phase = 0, col = 0, th = 0, mapA = 0, glide = 0, al = null, drag = null, preset = null, moved = false, stop = null, lay = null, scores = null;
+  function layout(){
+    const r = cv.getBoundingClientRect(), w = r.width; let h = r.height;
+    const ctx = cv.getContext('2d'); ctx.font = '600 12px ' + MONO;
+    const ws = L.map(l => ctx.measureText(l.name).width + 14), tot = ws.reduce((s, v) => s + v + 8, 0), rows = tot > w - 16 ? 2 : 1, TR = phase ? 0 : (rows === 2 ? 64 : 40);
+    const V = view(6, 6, w - 12, h - TR - 12, EU_BOX);
+    /* tray slots */
+    const per = rows === 2 ? 3 : 6, slots = [];
+    for (let rI = 0; rI < rows; rI++) { const ids = L.map((_, k) => k).slice(rI * per, rI * per + per), rw = ids.reduce((s, k) => s + ws[k] + 8, -8); let x = (w - rw) / 2;
+      ids.forEach(k => { slots[k] = [x + ws[k] / 2, h - TR + 10 + rI * 26 + 10]; x += ws[k] + 8; }); }
+    return {w, h, TR, V, slots};
+  }
+  function draw(){
+    setH(cv, 470, 390); colours();
+    const {ctx, w, h} = fit(cv); lay = layout(); const {V, TR, slots} = lay;
+    drawLand(ctx, V, mapA * .9);
+    /* the cloud */
+    const R = w < 560 ? 1.7 : 2.1, t = th * DEG, g = C('--ink-3');
+    for (let i = 0; i < NP; i++) {
+      const q = FIT.at(PX[i], PY[i], t), x = V.sx(q[0]), y = V.sy(q[1]);
+      if (col < 1) { ctx.globalAlpha = .55 * (1 - col); ctx.fillStyle = g; dot(ctx, x, y, R); }
+      if (col > 0) { ctx.globalAlpha = .85 * col; ctx.fillStyle = CC[WHO[i]]; dot(ctx, x, y, R); }
+    }
+    ctx.globalAlpha = 1;
+    /* the component axes, turning with the cloud */
+    if (mapA < 1) {
+      const c0 = FIT.at(FIT.mx, FIT.my, t), ox = V.sx(c0[0]), oy = V.sy(c0[1]), len = Math.min(w, h - TR) * .2, ink = C('--ink-2');
+      ctx.globalAlpha = 1 - mapA;
+      [[1, 0, 'PC2'], [0, 1, 'PC1']].forEach(([ax, ay, nm]) => {
+        const dx = Math.cos(t) * ax - Math.sin(t) * ay, dy = Math.sin(t) * ax + Math.cos(t) * ay, ex = ox + dx * len, ey = oy - dy * len;
+        arrowPx(ctx, ox, oy, ex, ey, ink, 1.4); ctx.fillStyle = ink; ctx.font = '600 11px ' + MONO; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(nm, ex + dx * 16, ey - dy * 14);
+      });
+      ctx.globalAlpha = 1;
+    }
+    /* the truth: where each country's people sit (median) */
+    if (phase >= 1) {
+      L.forEach(l => { const q = FIT.at(MED[l.c][0], MED[l.c][1], t), x = V.sx(q[0]), y = V.sy(q[1]);
+        if (al && al[l.c] && glide > 0) { const a = al[l.c], qa = FIT.at(a[0], a[1], t); ctx.save(); ctx.globalAlpha = glide * .9; ctx.strokeStyle = C('--gold'); ctx.setLineDash([4, 3]); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(V.sx(qa[0]), V.sy(qa[1])); ctx.lineTo(x, y); ctx.stroke(); ctx.restore(); }
+        pill(ctx, l.name, x, y, {stroke: CC[l.c], color: C('--ink'), alpha: col, lw: 2.5}); });
+    }
+    /* the reader's labels */
+    if (phase === 0) {
+      ctx.save(); ctx.strokeStyle = C('--line'); ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(8, h - TR + 2.5); ctx.lineTo(w - 8, h - TR + 2.5); ctx.stroke(); ctx.restore();
+      if (L.every(l => l.x != null) === false) { ctx.fillStyle = C('--ink-3'); ctx.font = '11px ' + MONO; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText('drag up onto the cloud ↑', 10, h - TR - 3); }
+    }
+    L.forEach((l, k) => {
+      let x, y;
+      if (phase === 0) { if (l.x == null) [x, y] = slots[k]; else { x = l.x; y = l.y; } }
+      else { if (!al || !al[l.c]) return; const a = al[l.c], qa = FIT.at(a[0], a[1], t), x1 = V.sx(qa[0]), y1 = V.sy(qa[1]); x = l.x + (x1 - l.x) * ease(glide); y = l.y + (y1 - l.y) * ease(glide); }
+      l.box = pill(ctx, l.name, x, y, {stroke: C('--gold'), color: C('--gold'), lw: 2});
+    });
+  }
+  const placed = () => L.filter(l => l.x != null);
+  function upd(){ $('#heroGo').disabled = placed().length < 3; }
+  /* dragging */
+  function hit(e){ const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; for (let k = L.length - 1; k >= 0; k--) { const b = L[k].box; if (b && x >= b.x0 - 4 && x <= b.x1 + 4 && y >= b.y0 - 4 && y <= b.y1 + 4) return {k, x, y}; } return null; }
+  cv.addEventListener('pointerdown', e => {
+    if (phase !== 0) return; const hh = hit(e); if (!hh) return;
+    if (stop) { stop(); stop = null; }
+    const l = L[hh.k], b = l.box; drag = {k: hh.k, dx: (b.x0 + b.x1) / 2 - hh.x, dy: (b.y0 + b.y1) / 2 - hh.y};
+    try { cv.setPointerCapture(e.pointerId); } catch (er) {} cv.style.cursor = 'grabbing'; e.preventDefault();
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!drag) { if (phase === 0) cv.style.cursor = hit(e) ? 'grab' : 'default'; return; }
+    const r = cv.getBoundingClientRect(), l = L[drag.k];
+    l.x = clamp(e.clientX - r.left + drag.dx, 30, r.width - 30); l.y = clamp(e.clientY - r.top + drag.dy, 12, r.height - 12); moved = true; draw();
+  });
+  const end = () => { if (!drag) return; const l = L[drag.k]; if (l.y > lay.h - lay.TR - 6) { l.x = null; l.y = null; } drag = null; cv.style.cursor = 'grab'; upd(); draw(); };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  /* ready-made layouts */
+  function target(kind, l){
+    const {V, w, TR, h} = lay, H = h - TR;
+    if (kind === 'map') return [V.sx(CT[l.c].lon * COS), V.sy(CT[l.c].lat)];
+    if (kind === 'lang') { const f = LANG[l.name]; return [w * f[0], H * f[1]]; }
+    const k = L.indexOf(l); return [w / 2 + 16 * Math.cos(k * TAU / 6), H / 2 + 10 * Math.sin(k * TAU / 6)];
+  }
+  pickBtns('hl', v => {
+    if (phase !== 0) return; preset = v; moved = false;
+    lay = layout(); const from = L.map((l, k) => l.x == null ? lay.slots[k] : [l.x, l.y]), to = L.map(l => target(v, l));
+    if (stop) stop();
+    stop = tween(700, u => { const e = ease(u); L.forEach((l, k) => { l.x = from[k][0] + (to[k][0] - from[k][0]) * e; l.y = from[k][1] + (to[k][1] - from[k][1]) * e; }); draw(); }, () => { stop = null; upd(); draw(); });
+    upd();
+  });
+  /* scores: the reader's layout and the ready-made ones, each turned/flipped/resized onto the truth */
+  function score(pts){ const P = [], Q = []; L.forEach((l, k) => { if (pts[k]) { const w = [lay.V.ix(pts[k][0]), lay.V.iy(pts[k][1])]; P.push(FIT.back(w[0], w[1])); Q.push(MED[l.c]); } }); return P.length >= 3 ? procrustes(P, Q, true) : null; }
+  function reveal(skip){
+    if (stop) { stop(); stop = null; }
+    $$('[data-hl]').forEach(b => { b.disabled = true; });
+    $('#heroSkip').hidden = true; $('#heroGo').hidden = true;
+    lay = layout();
+    if (!skip && placed().length >= 3) {
+      const pts = L.map(l => l.x == null ? null : [l.x, l.y]), fitR = score(pts);
+      al = {}; const P = [], cs = [];
+      L.forEach((l, k) => { if (pts[k]) { P.push(FIT.back(lay.V.ix(pts[k][0]), lay.V.iy(pts[k][1]))); cs.push(l.c); } });
+      P.map(fitR.map).forEach((p, j) => { al[cs[j]] = p; });
+      SHARED.reader = Object.assign({}, al);
+      scores = {me: fitR.r2, map: score(L.map(l => target('map', l))).r2, lang: score(L.map(l => target('lang', l))).r2};
+    } else { L.forEach(l => { l.x = null; }); al = null; }
+    phase = 1; draw();
+    stop = tween(900, u => { col = u; draw(); }, () => {
+      const then = () => {
+        stop = null; $('#heroTurn').hidden = false;
+        if (scores) {
+          const none = preset === 'none' && !moved;
+          hint.innerHTML = none ? `With no pattern all six would sit together in the middle, as you laid them out. Instead each country has its own patch, in an order you may recognise. Now turn it.`
+            : `Your labels, turned, flipped if that helps and resized to fit best, match where those countries’ people landed with a fit of <b class="gd">${pct(scores.me)}</b> (100% is perfect). Laid out like a map they would score ${pct(scores.map)}; by language family, ${pct(scores.lang)}. Now turn it.`;
+        } else hint.textContent = 'Each colour is a country, and each country’s people sit in their own patch, in an order you may recognise. Now turn it.';
+        if (SHARED.onReader) SHARED.onReader();
+      };
+      if (al) stop = tween(1200, u => { glide = u; draw(); }, then); else then();
+    });
+  }
+  $('#heroGo').addEventListener('click', () => reveal(false));
+  $('#heroSkip').addEventListener('click', () => reveal(true));
+  $('#heroTurn').addEventListener('click', () => {
+    if (stop) stop(); col = 1; glide = al ? 1 : 0; $('#heroTurn').disabled = true;
+    stop = tween(1800, u => { const e = ease(u); th = BEST * e; mapA = e; draw(); }, () => {
+      stop = null; const d = distances(BEST * DEG);
+      hint.innerHTML = `Turned by <b class="ac">${BEST.toFixed(0)}°</b>, the cloud lies on the map of Europe. Half the people land within ${Math.round(d.m / 10) * 10} km of the middle of their grandparents’ country. Section 2 lets you turn it yourself.`;
+    });
+  });
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- section 1: the table and the eigenvalues ---------- */
+(function(){
+  const r = rng(46), cols = 8, rows = 6, ps = Array.from({length: cols}, () => .05 + .5 * r());
+  let s = '<thead><tr><th></th>' + ps.map((_, j) => `<th>pos ${j + 1}</th>`).join('') + '<th>…</th></tr></thead><tbody>';
+  for (let i = 0; i < rows; i++) { s += `<tr><td>person ${i + 1}</td>`; ps.forEach(p => { const g = (r() < p) + (r() < p); s += `<td class="v${g}">${g}</td>`; }); s += `<td class="more">${i ? '' : '197,138 more'}</td></tr>`; }
+  s += `<tr><td class="more">1,381 more</td>${'<td></td>'.repeat(cols + 1)}</tr></tbody>`;
+  $('#genoTab').innerHTML = s;
+})();
+lazy($('#scCv'), function(){
+  const cv = $('#scCv'), ev = E.eval, floor = ev.slice(2).reduce((a, b) => a + b, 0) / (ev.length - 2);
+  function draw(){
+    const {ctx, w, h} = fit(cv), A = cax(ctx, w, h, {xmin: .5, xmax: ev.length + .5, ymax: 4.5, left: 36, bottom: 30, xlabels: false, yticks: [0, 1, 2, 3, 4]});
+    const bw = (A.X1 - A.X0) / ev.length * .7;
+    ev.forEach((v, k) => { const x = A.xs(k + 1); ctx.fillStyle = k < 2 ? C('--accent') : C('--ink-3'); ctx.globalAlpha = k < 2 ? 1 : .6; ctx.fillRect(x - bw / 2, A.ys(v), bw, A.Y0 - A.ys(v)); ctx.globalAlpha = 1;
+      if (k < 2 || k === 4 || k === 9 || k === 19) { ctx.fillStyle = C('--ink-3'); ctx.font = '11px ' + MONO; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(k < 2 ? 'PC' + (k + 1) : String(k + 1), x, A.Y0 + 6); } });
+    ctx.save(); ctx.strokeStyle = C('--ink-2'); ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(A.xs(2.5), A.ys(floor)); ctx.lineTo(A.X1, A.ys(floor)); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = C('--ink-2'); ctx.font = '11px ' + MONO; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.fillText('the floor: chance spread', A.X1, A.ys(floor) - 4);
+    ctx.textAlign = 'left'; [0, 1].forEach(k => ctx.fillText(ev[k].toFixed(2), A.xs(k + 1) + bw / 2 + 3, A.ys(ev[k]) + 12));
+  }
+  $('#scRead').innerHTML = `PC1 <b>${ev[0].toFixed(2)}</b> · PC2 <b>${ev[1].toFixed(2)}</b> · the next 18 between ${Math.min(...ev.slice(2)).toFixed(2)} and ${ev[2].toFixed(2)} · all 1,386 add up to ${comma(Math.round(E.total))}, so PC1 holds <b>${pct(ev[0] / E.total, 2)}</b> and PC2 <b>${pct(ev[1] / E.total, 2)}</b>`;
+  draw(); redraws.push(draw);
+});
+
+/* ---------- section 2: ★ genes to map ---------- */
+lazy($('#gmCv'), function(){
+  const cv = $('#gmCv'), cu = $('#gmCurve'), sl = $('#gmT');
+  let th = 0, stop = null, showMap = true, pins = false;
+  const sel = new Set();
+  const groups = CT.map((c, k) => k).filter(k => CT[k].n >= 8).map(k => ({name: CT[k].name, n: CT[k].n, cs: [k]}));
+  const small = CT.map((c, k) => k).filter(k => CT[k].n < 8); groups.push({name: 'smaller samples', n: small.reduce((s, k) => s + CT[k].n, 0), cs: small});
+  $('#gmChips').innerHTML = groups.map((g, j) => `<button class="btn" data-gc="${j}" aria-pressed="false"><i></i>${g.name} <small>${g.n}</small></button>`).join('');
+  const chips = $$('[data-gc]');
+  function chipCols(){ chips.forEach((b, j) => { const g = groups[j]; b.querySelector('i').style.background = g.cs.length === 1 ? CC[g.cs[0]] : C('--ink-3'); }); }
+  chips.forEach((b, j) => b.addEventListener('click', () => {
+    const on = !b.classList.contains('on'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+    groups[j].cs.forEach(c => on ? sel.add(c) : sel.delete(c)); $('#gmClear').hidden = sel.size === 0; draw();
+  }));
+  $('#gmClear').addEventListener('click', () => { sel.clear(); chips.forEach(b => { b.classList.remove('on'); b.setAttribute('aria-pressed', false); }); $('#gmClear').hidden = true; draw(); });
+  function tog(id, f){ const b = $(id); b.addEventListener('click', () => { const on = f(); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); draw(); }); }
+  tog('#gmMap', () => (showMap = !showMap)); tog('#gmPins', () => (pins = !pins));
+  function draw(){
+    setH(cv, 500, 380); colours(); chipCols();
+    const {ctx, w, h} = fit(cv), V = view(6, 6, w - 12, h - 12, EU_BOX), t = th * DEG, R = w < 560 ? 1.7 : 2.1;
+    if (showMap) drawLand(ctx, V, .9);
+    const on = c => !sel.size || sel.has(c), pos = new Float64Array(2 * NP);
+    for (let i = 0; i < NP; i++) { const q = FIT.at(PX[i], PY[i], t); pos[2 * i] = V.sx(q[0]); pos[2 * i + 1] = V.sy(q[1]); }
+    /* lines from the picked-out people to their country's centre */
+    if (sel.size) { ctx.save(); ctx.lineWidth = .7; ctx.globalAlpha = .35;
+      for (let i = 0; i < NP; i++) if (sel.has(WHO[i])) { const c = CT[WHO[i]]; ctx.strokeStyle = CC[WHO[i]]; ctx.beginPath(); ctx.moveTo(pos[2 * i], pos[2 * i + 1]); ctx.lineTo(V.sx(c.lon * COS), V.sy(c.lat)); ctx.stroke(); }
+      ctx.restore(); }
+    for (let pass = 0; pass < 2; pass++) for (let i = 0; i < NP; i++) {
+      const c = WHO[i], hi = on(c); if (hi !== !!pass) continue;
+      ctx.globalAlpha = hi ? .9 : .18; ctx.fillStyle = hi ? CC[c] : C('--ink-3'); dot(ctx, pos[2 * i], pos[2 * i + 1], hi && sel.size ? R + .6 : R);
+    }
+    ctx.globalAlpha = 1;
+    /* country centres */
+    if (pins || sel.size) CT.forEach((c, k) => {
+      if (!pins && !sel.has(k)) return;
+      const x = V.sx(c.lon * COS), y = V.sy(c.lat); ctx.save(); ctx.strokeStyle = C('--ink'); ctx.fillStyle = CC[k]; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, 5, 0, TAU); ctx.fill(); ctx.stroke(); ctx.restore();
+      if (sel.has(k) || (pins && c.n >= 40)) { ctx.font = '600 11px ' + MONO; ctx.fillStyle = C('--ink'); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(c.name, x + 8, y); }
+    });
+    /* the component axes */
+    const c0 = FIT.at(FIT.mx, FIT.my, t), ox = V.sx(c0[0]), oy = V.sy(c0[1]), len = Math.min(w, h) * .14, ink = C('--ink-2');
+    [[1, 0, 'PC2'], [0, 1, 'PC1']].forEach(([ax, ay, nm]) => { const dx = Math.cos(t) * ax - Math.sin(t) * ay, dy = Math.sin(t) * ax + Math.cos(t) * ay, ex = ox + dx * len, ey = oy - dy * len;
+      arrowPx(ctx, ox, oy, ex, ey, ink, 1.4); ctx.fillStyle = ink; ctx.font = '600 11px ' + MONO; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(nm, ex + dx * 16, ey - dy * 14); });
+    /* the reader's labels */
+    if (SHARED.reader) { $('#gmLegG').hidden = false; Object.keys(SHARED.reader).forEach(k => { const a = SHARED.reader[k], q = FIT.at(a[0], a[1], t); pill(ctx, CT[k].name, V.sx(q[0]), V.sy(q[1]), {stroke: C('--gold'), color: C('--gold'), lw: 2}); }); }
+    curve();
+    const d = distances(t);
+    $('#gmTOut').textContent = th.toFixed(0) + '°';
+    $('#gmRead').innerHTML = `turn <b>${th.toFixed(0)}°</b> · fit to the map <b>${pct(FIT.r2(t))}</b> · half the people within <b>${comma(Math.round(d.m / 10) * 10)} km</b> of their country’s centre, 90% within ${comma(Math.round(d.q9 / 10) * 10)} km` + (Math.abs(th - BEST) < .6 ? ' · <span class="ok">the best turn</span>' : '');
+  }
+  function curve(){
+    const {ctx, w, h} = fit(cu), A = cax(ctx, w, h, {xmin: -180, xmax: 180, ymax: 1, left: 40, bottom: 24, yticks: [0, .5, 1], yfmt: v => pct(v), xfmt: v => v + '°', xgap: 80});
+    ctx.beginPath(); for (let a = -180; a <= 180; a += 2) { const x = A.xs(a), y = A.ys(FIT.r2(a * DEG)); if (a > -180) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+    ctx.strokeStyle = C('--accent'); ctx.lineWidth = 2; ctx.stroke();
+    ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = C('--ink-3'); ctx.beginPath(); ctx.moveTo(A.xs(BEST), A.Y1); ctx.lineTo(A.xs(BEST), A.Y0); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = C('--accent'); dot(ctx, A.xs(th), A.ys(FIT.r2(th * DEG)), 5);
+  }
+  function go(to){ if (stop) stop(); const from = th; stop = tween(1400, u => { th = from + (to - from) * ease(u); sl.value = Math.round(th); draw(); }, () => { stop = null; th = to; draw(); }); }
+  sl.addEventListener('input', () => { if (stop) { stop(); stop = null; } th = +sl.value; draw(); });
+  $('#gmAlign').addEventListener('click', () => go(BEST));
+  $('#gmBack').addEventListener('click', () => go(0));
+  const dd = distances(BEST * DEG); $('#gmKm').textContent = comma(Math.round(dd.m / 10) * 10) + ' km';
+  SHARED.onReader = draw;
+  draw(); redraws.push(draw);
+});
+
+/* ---------- the village world: a stepping-stone model ---------- */
+const VX = 12, VY = 8, NV = VX * VY, VL = 1000, VN = 20, VMIG = .1, VT = 200;
+const SPREAD = {near: .6, mid: 2, any: 0};
+function vcol(v, dk){ const gx = v % VX, gy = Math.floor(v / VX); return placeCol((gx - 5.5) / 5.5 * 12, (gy - 3.5) / 3.5 * 8, 12, dk); }
+function World(mode, seed){
+  const r = rng(seed), p = new Float32Array(NV * VL), t1 = new Float32Array(NV * VL), t2 = new Float32Array(NV * VL), sd = SPREAD[mode];
+  for (let l = 0; l < VL; l++) { const b = .1 + .8 * r(); for (let v = 0; v < NV; v++) p[v * VL + l] = b; }
+  const rad = sd ? Math.max(1, Math.ceil(2.5 * sd)) : 0, w = []; let ws = 0;
+  for (let d = -rad; d <= rad; d++) { const v = Math.exp(-.5 * (d / (sd || 1)) ** 2); w.push(v); ws += v; }
+  for (let k = 0; k < w.length; k++) w[k] /= ws;
+  const self = sd ? w[rad] * w[rad] : 1 / NV, refl = (i, n) => i < 0 ? -i - 1 : i >= n ? 2 * n - i - 1 : i;
+  const W = {p, gen: 0, mode};
+  W.step = function(){
+    if (sd) {
+      t1.fill(0); t2.fill(0);
+      for (let gy = 0; gy < VY; gy++) for (let gx = 0; gx < VX; gx++) { const o = (gy * VX + gx) * VL; for (let d = -rad; d <= rad; d++) { const s = (gy * VX + refl(gx + d, VX)) * VL, wd = w[d + rad]; for (let l = 0; l < VL; l++) t1[o + l] += wd * p[s + l]; } }
+      for (let gy = 0; gy < VY; gy++) for (let gx = 0; gx < VX; gx++) { const o = (gy * VX + gx) * VL; for (let d = -rad; d <= rad; d++) { const s = (refl(gy + d, VY) * VX + gx) * VL, wd = w[d + rad]; for (let l = 0; l < VL; l++) t2[o + l] += wd * t1[s + l]; } }
+    } else {
+      t1.fill(0); for (let v = 0; v < NV; v++) for (let l = 0; l < VL; l++) t1[l] += p[v * VL + l] / NV;
+      for (let v = 0; v < NV; v++) for (let l = 0; l < VL; l++) t2[v * VL + l] = t1[l];
+    }
+    /* a tenth of each village's DNA comes from partners elsewhere; then chance drift, as in a village of 20 */
+    for (let i = 0; i < NV * VL; i++) {
+      const mig = (t2[i] - self * p[i]) / (1 - self); let q = (1 - VMIG) * p[i] + VMIG * mig;
+      const z = (r() + r() + r() + r() - 2) * 1.7320508; q += Math.sqrt(Math.max(0, q * (1 - q)) / (2 * VN)) * z;
+      p[i] = q < 0 ? 0 : q > 1 ? 1 : q;
+    }
+    W.gen++;
+  };
+  return W;
+}
+/* people: a village each, and fixed random draws, so their genotypes change smoothly as the world drifts */
+function People(counts, seed){
+  const vil = []; counts.forEach((c, v) => { for (let j = 0; j < c; j++) vil.push(v); });
+  const r = rng(seed), n = vil.length, U = new Float32Array(n * VL * 2); for (let i = 0; i < U.length; i++) U[i] = r();
+  return {vil, n, U};
+}
+/* PCA of the people's 0/1/2 counts at the first L positions: top 4 components of the n × n table of similarities */
+/* as a generator that pauses now and then, so a long PCA can be spread over several frames */
+function* pcaSteps(W, P, L, warm){
+  const n = P.n, Z = new Float32Array(n * L), G = new Float64Array(n * n), g = new Uint8Array(n);
+  for (let l = 0; l < L; l++) {
+    let s = 0; for (let i = 0; i < n; i++) { const pv = W.p[P.vil[i] * VL + l], o = (i * VL + l) * 2; g[i] = (P.U[o] < pv) + (P.U[o + 1] < pv); s += g[i]; }
+    const f = s / (2 * n); if (f <= 0 || f >= 1) continue; const sc = 1 / Math.sqrt(2 * f * (1 - f));
+    for (let i = 0; i < n; i++) Z[i * L + l] = (g[i] - 2 * f) * sc;
+    if (l % 250 === 249) yield;
+  }
+  let tr = 0;
+  for (let i = 0; i < n; i++) { const zi = i * L; for (let j = i; j < n; j++) { const zj = j * L; let s = 0; for (let l = 0; l < L; l++) s += Z[zi + l] * Z[zj + l]; G[i * n + j] = s; G[j * n + i] = s; } tr += G[i * n + i]; if ((i & 3) === 3) yield; }
+  /* subspace iteration, then the small eigenproblem to sort out the directions */
+  const k = 6; let Q = warm && warm.length === n * k ? Float64Array.from(warm) : (() => { const r = rng(9); return Float64Array.from({length: n * k}, () => r() - .5); })();
+  const Y = new Float64Array(n * k), orth = M => { for (let a = 0; a < k; a++) { for (let b = 0; b < a; b++) { let d = 0; for (let i = 0; i < n; i++) d += M[i * k + a] * M[i * k + b]; for (let i = 0; i < n; i++) M[i * k + a] -= d * M[i * k + b]; } let s = 0; for (let i = 0; i < n; i++) s += M[i * k + a] ** 2; s = Math.sqrt(s) || 1; for (let i = 0; i < n; i++) M[i * k + a] /= s; } };
+  orth(Q);
+  for (let it = 0; it < (warm ? 14 : 50); it++) { Y.fill(0); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const gij = G[i * n + j]; if (!gij) continue; for (let a = 0; a < k; a++) Y[i * k + a] += gij * Q[j * k + a]; } Q.set(Y); orth(Q); yield; }
+  Y.fill(0); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const gij = G[i * n + j]; for (let a = 0; a < k; a++) Y[i * k + a] += gij * Q[j * k + a]; }
+  const T = Array.from({length: k}, (_, a) => Array.from({length: k}, (_, b) => { let s = 0; for (let i = 0; i < n; i++) s += Q[i * k + a] * Y[i * k + b]; return s; }));
+  const es = eigSym(T), vals = es.values.slice(0, 4), vec = [0, 1, 2, 3].map(c => { const u = new Float64Array(n); for (let i = 0; i < n; i++) { let s = 0; for (let a = 0; a < k; a++) s += Q[i * k + a] * es.vectors[a][c]; u[i] = s; } return u; });
+  const Qn = new Float64Array(n * k); for (let i = 0; i < n; i++) for (let c = 0; c < k; c++) { let s = 0; for (let a = 0; a < k; a++) s += Q[i * k + a] * es.vectors[a][c]; Qn[i * k + c] = s; }
+  return {vec, share: vals.map(v => v / tr), scores: vec.map((u, c) => u.map(x => x * Math.sqrt(Math.max(0, vals[c])))), warm: Qn};
+}
+function villagePCA(W, P, L, warm){ const g = pcaSteps(W, P, L, warm); let r; while (!(r = g.next()).done); return r.value; }
+/* run a generator in slices of about 10 ms between other work */
+function runJob(gen, done){ const tick = () => { const t0 = performance.now(); let r; while (!(r = gen.next()).done) if (performance.now() - t0 > 10) { setTimeout(tick, 0); return; } done(r.value); }; setTimeout(tick, 0); }
+const GRID = v => [v % VX + .5, Math.floor(v / VX) + .5];
+const GBOX = [-.6, -.6, VX + .6, VY + .6];
+function gridView(x0, y0, w, h, box){ return view(x0, y0, w, h, box || GBOX); }
+/* a box holding the grid and every point, so people PCA throws far out stay in view */
+function boxOf(pts){ const b = GBOX.slice(); pts.forEach(q => { b[0] = Math.min(b[0], q[0] - .4); b[1] = Math.min(b[1], q[1] - .4); b[2] = Math.max(b[2], q[0] + .4); b[3] = Math.max(b[3], q[1] + .4); }); return b; }
+const lerpBox = (a, b, e) => a.map((v, k) => v + (b[k] - v) * e);
+function drawGridFrame(ctx, V){ ctx.save(); ctx.strokeStyle = C('--line'); ctx.lineWidth = 1; ctx.strokeRect(V.sx(0), V.sy(VY), V.sx(VX) - V.sx(0), V.sy(0) - V.sy(VY)); ctx.restore(); }
+/* the pure waves: vibration patterns of the 12 × 8 rectangle, in order */
+const MODES = [[1, 0, 'a slope across'], [0, 1, 'a slope up'], [1, 1, 'a saddle'], [2, 0, 'a U']];
+const wave = (m, v) => Math.cos(Math.PI * m[0] * (v % VX + .5) / VX) * Math.cos(Math.PI * m[1] * (Math.floor(v / VX) + .5) / VY);
+function heat(cv, vals){
+  const {ctx, w} = fit(cv), cw = w / VX, h = cw * VY; cv.style.height = Math.round(h) + 'px';
+  const {ctx: c2} = fit(cv); let mx = 1e-12; vals.forEach(v => { mx = Math.max(mx, Math.abs(v)); });
+  const a1 = C('--axis-1'), a2 = C('--axis-2');
+  vals.forEach((v, k) => { const gx = k % VX, gy = Math.floor(k / VX); c2.globalAlpha = Math.min(1, Math.abs(v) / mx); c2.fillStyle = v >= 0 ? a1 : a2; c2.fillRect(gx * cw, (VY - 1 - gy) * cw, cw + .5, cw + .5); });
+  c2.globalAlpha = 1; c2.strokeStyle = C('--line'); c2.strokeRect(.5, .5, w - 1, h - 1);
+}
+
+/* ---------- section 3: a world of villages ---------- */
+const VG = {listeners: []};
+lazy($('#vgPca'), function(){
+  const P = People(Array(NV).fill(2), 77);
+  let mode = 'near', L = 1000, W = null, pca = null, seed = 1, loc = 0, run = 0, pos = null;
+  function apply(res){
+    pca = res;
+    const pts = P.vil.map((v, i) => [pca.scores[0][i], pca.scores[1][i]]), tg = P.vil.map(GRID), f = procrustes(pts, tg, true);
+    pos = pts.map(f.map); pca.r2 = f.r2;
+    VG.state = {pca, P, mode, gen: W.gen}; VG.listeners.forEach(fn => fn());
+  }
+  function draw(){
+    const dk = isDark();
+    { const cv = $('#vgMap'), {ctx, w, h} = fit(cv), V = gridView(4, 4, w - 8, h - 8);
+      for (let v = 0; v < NV; v++) { const [x, y] = GRID(v); ctx.fillStyle = vcol(v, dk); ctx.fillRect(V.sx(x - .46), V.sy(y + .46), .92 * V.k, .92 * V.k); } }
+    { const cv = $('#vgLoc'), {ctx, w, h} = fit(cv), V = gridView(4, 4, w - 8, h - 8), ac = C('--accent');
+      for (let v = 0; v < NV; v++) { const [x, y] = GRID(v), q = W ? W.p[v * VL + loc] : 0; ctx.fillStyle = C('--surface-2'); ctx.fillRect(V.sx(x - .46), V.sy(y + .46), .92 * V.k, .92 * V.k); ctx.globalAlpha = q; ctx.fillStyle = ac; ctx.fillRect(V.sx(x - .46), V.sy(y + .46), .92 * V.k, .92 * V.k); ctx.globalAlpha = 1; } }
+    { const cv = $('#vgPca'); setH(cv, 300, 260); const {ctx, w, h} = fit(cv), V = gridView(8, 8, w - 16, h - 16, pos ? boxOf(pos) : null);
+      drawGridFrame(ctx, V);
+      if (pos) pos.forEach((q, i) => { ctx.fillStyle = vcol(P.vil[i], dk); dot(ctx, V.sx(q[0]), V.sy(q[1]), 3); }); }
+    if (pca) $('#vgRead').innerHTML = `generation <b>${W.gen}</b> · ${comma(L)} positions · fit to the grid <b>${pct(pca.r2)}</b> · PC1 holds ${pct(pca.share[0], 1)} of the variation, PC2 ${pct(pca.share[1], 1)}` + (W.gen === 0 ? ' · every village still the same: only chance differences between people' : '');
+  }
+  const CHECK = g => g % 20 === 0 || g === 5 || g === 10;
+  let job = null, busy = false;
+  function start(){
+    const me = ++run; W = World(mode, seed++); pca = null; pos = null; job = pcaSteps(W, P, L, null); busy = true;
+    $('#vgRun').disabled = true; draw();
+    let dirty = false;
+    const loop = () => {
+      if (me !== run) return;
+      const t0 = performance.now();
+      while (performance.now() - t0 < 12) {
+        if (job) { const r = job.next(); if (r.done) { job = null; apply(r.value); dirty = true; } continue; }
+        if (W.gen >= VT) break;
+        W.step(); dirty = true;
+        if (CHECK(W.gen)) job = pcaSteps(W, P, L, pca && pca.warm);
+      }
+      const end = W.gen >= VT && !job;
+      if (dirty && (!RM || end)) { draw(); dirty = false; }
+      if (!end) nextFrame(loop); else { busy = false; $('#vgRun').disabled = false; }
+    };
+    nextFrame(loop);
+  }
+  pickBtns('vp', v => { mode = v; start(); });
+  pickBtns('vl', v => { L = +v; if (W && !busy) { const me = run; runJob(pcaSteps(W, P, L, null), res => { if (me === run && !busy) { apply(res); draw(); } }); } });
+  $('#vgRun').addEventListener('click', start);
+  $('#vgNext').addEventListener('click', () => { loc = (loc + 1 + Math.floor(Math.random() * 50)) % VL; draw(); });
+  start(); redraws.push(draw);
+});
+
+/* ---------- section 4: each component as a map ---------- */
+lazy($('#wvSim'), function(){
+  $('#wvSim').innerHTML = [0, 1, 2, 3].map(k => `<div><p class="mcap">PC${k + 1}</p><canvas aria-label="PC${k + 1} averaged over each village"></canvas></div>`).join('');
+  $('#wvPure').innerHTML = MODES.map(m => `<div><p class="mcap">${m[2]}</p><canvas aria-label="${m[2]}"></canvas></div>`).join('');
+  const sims = $$('#wvSim canvas'), pures = $$('#wvPure canvas');
+  function draw(){
+    pures.forEach((cv, k) => heat(cv, Array.from({length: NV}, (_, v) => wave(MODES[k], v))));
+    const S = VG.state; if (!S) return;
+    const out = [];
+    for (let c = 0; c < 4; c++) {
+      const m = new Float64Array(NV), cnt = new Float64Array(NV); S.P.vil.forEach((v, i) => { m[v] += S.pca.vec[c][i]; cnt[v]++; });
+      for (let v = 0; v < NV; v++) m[v] /= cnt[v] || 1;
+      /* which pure wave it resembles most, and the sign that matches it */
+      let best = 0, bc = 0; MODES.forEach((md, j) => { let s = 0, a = 0, b = 0; for (let v = 0; v < NV; v++) { const q = wave(md, v); s += m[v] * q; a += m[v] * m[v]; b += q * q; } const r = s / Math.sqrt(a * b || 1); if (Math.abs(r) > Math.abs(bc)) { bc = r; best = j; } });
+      if (bc < 0) for (let v = 0; v < NV; v++) m[v] = -m[v];
+      heat(sims[c], Array.from(m)); out.push(Math.abs(bc) >= .5 ? `PC${c + 1} ≈ ${MODES[best][2]} (correlation ${Math.abs(bc).toFixed(2)})` : `PC${c + 1} matches none of them (best ${Math.abs(bc).toFixed(2)})`);
+    }
+    $('#wvRead').innerHTML = `generation ${S.gen}, partners ${({near: 'from next door', mid: 'from a few villages away', any: 'from anywhere'})[S.mode]} · ` + out.join(' · ');
+  }
+  VG.listeners.push(draw); draw(); redraws.push(draw);
+});
+
+/* ---------- section 5: who's sampled ---------- */
+lazy($('#smEu'), function(){
+  /* Europe: PCA redone in the space of the 10 published components, each stretched by its spread */
+  const SD = E.eval.slice(0, KK).map(Math.sqrt), EV = E.eval.slice(0, KK);
+  const SETS = {all: () => ALL, iberia: () => ALL.filter(i => !['Spain', 'Portugal'].includes(CT[WHO[i]].name)), italy: () => ALL.filter(i => CT[WHO[i]].name !== 'Italy'), two: () => ALL.filter(i => ['UK', 'Italy'].includes(CT[WHO[i]].name))};
+  function euPCA(ix){
+    const n = ix.length, mu = new Float64Array(KK); ix.forEach(i => { for (let a = 0; a < KK; a++) mu[a] += E.pcs[i * KK + a] * SD[a] / n; });
+    const S = Array.from({length: KK}, () => new Float64Array(KK));
+    ix.forEach(i => { for (let a = 0; a < KK; a++) { const xa = E.pcs[i * KK + a] * SD[a] - mu[a]; for (let b = a; b < KK; b++) S[a][b] += xa * (E.pcs[i * KK + b] * SD[b] - mu[b]); } });
+    for (let a = 0; a < KK; a++) for (let b = 0; b < a; b++) S[a][b] = S[b][a];
+    const es = eigSym(S.map(r => Array.from(r)));
+    const sc = [0, 1].map(c => { const u = ix.map(i => { let s = 0; for (let a = 0; a < KK; a++) s += (E.pcs[i * KK + a] * SD[a] - mu[a]) * es.vectors[a][c]; return s; }); const nn = Math.sqrt(u.reduce((s, v) => s + v * v, 0)); return u.map(v => v / nn); });
+    const pts = ix.map((_, j) => [sc[0][j], sc[1][j]]), f = procrustes(pts, ix.map(i => [GX[i], GY[i]]), true);
+    const pos = new Map(); pts.forEach((p, j) => pos.set(ix[j], f.map(p)));
+    return {pos, r2: f.r2, n, ratio: es.values[0] / es.values[1]};
+  }
+  const EU = {}; Object.keys(SETS).forEach(k => { EU[k] = euPCA(SETS[k]()); });
+  let eu = 'all', euFrom = null, euU = 1, stopE = null;
+  function drawEu(){
+    setH($('#smEu'), 300, 270); colours();
+    const cv = $('#smEu'), {ctx, w, h} = fit(cv), V = view(4, 4, w - 8, h - 8, EU_BOX), R = 1.7, cur = EU[eu], e = ease(euU);
+    drawLand(ctx, V, .8);
+    for (let i = 0; i < NP; i++) {
+      const a = euFrom && euFrom.pos.get(i), b = cur.pos.get(i); if (!a && !b) continue;
+      let q, al = .85;
+      if (a && b) q = [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e]; else if (b) { q = b; al *= euFrom ? e : 1; } else { q = a; al *= 1 - e; }
+      ctx.globalAlpha = al; ctx.fillStyle = CC[WHO[i]]; dot(ctx, V.sx(q[0]), V.sy(q[1]), R);
+    }
+    ctx.globalAlpha = 1;
+    $('#smEuRead').innerHTML = `${comma(cur.n)} people · turned to fit the map: <b>${pct(cur.r2)}</b>`;
+  }
+  pickBtns('se', v => { if (stopE) stopE(); euFrom = EU[eu]; eu = v; euU = 0; stopE = tween(1000, u => { euU = u; drawEu(); }, () => { stopE = null; euFrom = null; euU = 1; drawEu(); }); });
+  drawEu(); redraws.push(drawEu);
+
+  /* villages: one fixed world, partners next door, three ways of sampling it */
+  const W = World('near', 4646), VS = {};
+  const COUNTS = {even: Array(NV).fill(2), one: Array.from({length: NV}, (_, v) => v === 0 ? 62 : 2), two: Array.from({length: NV}, (_, v) => v === 0 || v === NV - 1 ? 62 : 2)};
+  let vs = 'even', vsFrom = null, vsU = 1, stopV = null, ready = false;
+  function analyseV(k, pca, P){
+    const pts = P.vil.map((v, i) => [pca.scores[0][i], pca.scores[1][i]]);
+    /* fit the turn using two people per village only, so the extra 60 can't steer it */
+    const seen = {}, base = []; P.vil.forEach((v, i) => { seen[v] = (seen[v] || 0) + 1; if (seen[v] <= 2) base.push(i); });
+    const f = procrustes(base.map(i => pts[i]), base.map(i => GRID(P.vil[i])), true);
+    /* person keys: village and how many before them there, so the same people morph between samplings */
+    const cnt = {}, pos = new Map(); P.vil.forEach((v, i) => { cnt[v] = (cnt[v] || 0) + 1; pos.set(v * 100 + cnt[v], f.map(pts[i])); });
+    VS[k] = {pos, r2: f.r2, share: pca.share, n: P.n, box: boxOf([...pos.values()])};
+  }
+  function drawV(){
+    const cv = $('#smVg'); setH(cv, 300, 270); const {ctx, w, h} = fit(cv), dk = isDark();
+    const V = gridView(8, 8, w - 16, h - 16, ready ? (vsFrom ? lerpBox(vsFrom.box, VS[vs].box, ease(vsU)) : VS[vs].box) : null);
+    drawGridFrame(ctx, V);
+    if (!ready) { ctx.fillStyle = C('--ink-3'); ctx.font = '13px ' + MONO; ctx.textAlign = 'center'; ctx.fillText(`running 200 generations… ${W.gen}`, w / 2, h / 2); return; }
+    const cur = VS[vs], e = ease(vsU), keys = new Set([...cur.pos.keys(), ...(vsFrom ? vsFrom.pos.keys() : [])]);
+    keys.forEach(key => {
+      const a = vsFrom && vsFrom.pos.get(key), b = cur.pos.get(key), v = Math.floor(key / 100); let q, al = .9;
+      if (a && b) q = [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e]; else if (b) { q = b; al *= vsFrom ? e : 1; } else { q = a; al *= 1 - e; }
+      ctx.globalAlpha = al; ctx.fillStyle = vcol(v, dk); dot(ctx, V.sx(q[0]), V.sy(q[1]), 2.8);
+      if (key % 100 > 2) { ctx.strokeStyle = C('--ink'); ctx.lineWidth = .7; ctx.beginPath(); ctx.arc(V.sx(q[0]), V.sy(q[1]), 2.8, 0, TAU); ctx.stroke(); }
+    });
+    ctx.globalAlpha = 1;
+    $('#smVgRead').innerHTML = `${cur.n} people · PC1 holds <b>${pct(cur.share[0], 1)}</b> of the variation · the 192 evenly sampled people fit the grid <b>${pct(cur.r2)}</b>`;
+  }
+  pickBtns('sv', v => { if (!ready) { vs = v; return; } if (stopV) stopV(); vsFrom = VS[vs]; vs = v; vsU = 0; stopV = tween(1000, u => { vsU = u; drawV(); }, () => { stopV = null; vsFrom = null; vsU = 1; drawV(); }); });
+  const loop = () => {
+    const t0 = performance.now(); while (W.gen < VT && performance.now() - t0 < 12) W.step();
+    if (W.gen < VT) { drawV(); setTimeout(loop, 0); return; }
+    const ks = Object.keys(COUNTS); let j = 0;
+    const next = () => { if (j < ks.length) { const k = ks[j++], P = People(COUNTS[k], 505); runJob(pcaSteps(W, P, VL, null), res => { analyseV(k, res, P); next(); }); } else { ready = true; drawV(); } };
+    next();
+  };
+  drawV(); setTimeout(loop, 0); redraws.push(drawV);
+});
+
+/* ---------- quiz ---------- */
+XP.quiz([
+  {s: 'Predict: people live along a 1,000 km coast and almost everyone has children with someone from nearby. You sample them evenly along it and run PCA on their DNA. Plotted against position along the coast, PC1 is…', o: ['a smooth slope from one end to the other', 'two separate clusters', 'a random scatter', 'a single spike in the middle'], a: 0,
+   e: 'Similarity fades smoothly with distance, so the biggest difference in the table is “which end of the coast”. It is the one-dimensional version of the village world.'},
+  {s: 'How much of the variation between the 1,387 Europeans does PC1 hold?', o: ['About 30%', 'About 3%', 'About 0.3%', 'Exactly half'], a: 2,
+   e: 'Its eigenvalue is 4.09 out of a total of 1,386: 0.30%. The map comes from a faint pattern shared by a great many positions.'},
+  {s: 'Why did the PCA picture need a turn of about 16° to match the map?', o: ['PCA’s axes point along the directions of greatest spread, which need not be north and east', 'The data were stored at an angle', 'Europe’s maps are tilted', 'PCA always turns its output by 16°'], a: 0,
+   e: 'Nothing tells PCA where north is. Its first axis follows the biggest difference in the sample, which here runs roughly north-northwest to south-southeast.'},
+  {s: 'In the village world with partners from anywhere, what does PCA find?', o: ['The grid, more sharply than before', 'No map: villages still differ, but no more so when they are far apart', 'Two clusters', 'The same picture as with partners next door'], a: 1,
+   e: 'Drift still makes villages differ, but the differences have nothing to do with distance, so there is no geography to recover.'},
+  {s: 'Which reading of a component map is <em>wrong</em>?', o: ['A slope in PC1 is what any data with similarity fading over distance produces', 'On a two-dimensional habitat, PC3 often comes out as a saddle', 'A smooth slope in PC1 across Europe proves an ancient migration along that direction', 'Evidence for migrations has to come from elsewhere, such as ancient DNA'], a: 2,
+   e: 'Novembre and Stephens showed that slopes, saddles and waves appear with no migrations at all. A pattern any history would produce can’t pick out one history.'},
+  {s: 'A study samples 2 people from every village and 60 from one of them. What happens to PC1?', o: ['It separates that one village from everyone else', 'Nothing changes', 'It turns north–south', 'It disappears'], a: 0,
+   e: 'The biggest difference in the table is now “this village or the rest”, so PC1 takes it, and the map of everyone else is squeezed into the later components.'},
+  {s: 'Why did using about 197,000 positions help rather than hurt?', o: ['More dimensions always make every method better', 'Each position is mostly chance, but the faint geographic pattern is shared by all of them, so it adds up while the chance averages away', 'The positions were chosen because they track geography', 'PCA ignores most of them'], a: 1,
+   e: 'In the village world, 30 positions give mush and 1,000 give the grid. Noise in different positions cancels; a pattern they share does not.'},
+  {s: 'Someone’s dot lands between Italy and Switzerland. What can you say?', o: ['They are Swiss-Italian', 'Their DNA most resembles that of the sampled people from around there, and that says nothing about their nationality or identity', 'One grandparent was from each country', 'The test failed'], a: 1,
+   e: 'A dot describes similarity to the other people sampled. Different possibilities, from mixed grandparents to an under-sampled region, put people in the same place.'}
+]);
+})();
+</script>
+</body>
+</html>

@@ -79,7 +79,7 @@ See [Dimensionality reduction: how these pages work](#dimred-conventions) first.
 - [x] [43. ⚠ The curse of dimensionality](https://nishs1729.github.io/explainers/data-science/curse-of-dimensionality.html)
 - [x] [44. ⚠ t-SNE and UMAP](https://nishs1729.github.io/explainers/data-science/tsne-umap.html)
 - [x] [45. NMF and ICA](https://nishs1729.github.io/explainers/data-science/nmf-ica.html)
-- [ ] [46. 📖 Genes mirror geography](#genes-mirror-geography)
+- [x] [46. 📖 Genes mirror geography](https://nishs1729.github.io/explainers/data-science/genes-mirror-geography.html)
 
 ---
 

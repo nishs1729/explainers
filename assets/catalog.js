@@ -325,8 +325,8 @@ window.EXPLAINERS = {
         {
           "id": "dimensionality-reduction",
           "title": "Dimensionality reduction",
-          "blurb": "The geometry needed to see high-dimensional data (matrices as motions, covariance as a shape, SVD as rotate-stretch-rotate), then the main ways of flattening a cloud into a picture: PCA, PCoA, t-SNE and UMAP, NMF and ICA.",
-          "topics": ["transformations", "covariance", "svd", "pca", "pcoa", "curse-of-dimensionality", "tsne-umap", "nmf-ica"]
+          "blurb": "The geometry needed to see high-dimensional data (matrices as motions, covariance as a shape, SVD as rotate-stretch-rotate), then the main ways of flattening a cloud into a picture: PCA, PCoA, t-SNE and UMAP, NMF and ICA, ending with DNA that draws the map of Europe.",
+          "topics": ["transformations", "covariance", "svd", "pca", "pcoa", "curse-of-dimensionality", "tsne-umap", "nmf-ica", "genes-mirror-geography"]
         }
       ],
       "topics": [
@@ -401,6 +401,15 @@ window.EXPLAINERS = {
           "summary": "Pull two voices apart from two microphone mixes, and find the strokes handwritten digits are built from: recipes and ingredients, parts that only add, the mixing matrix as a slanted square, whitening and one last turn, and why mixing makes things normal.",
           "tags": ["NMF", "ICA", "blind source separation", "cocktail party", "kurtosis"],
           "preview": { "select": "#heroPlay", "click": ["#heroSkip"] }
+        },
+        {
+          "id": "genes-mirror-geography",
+          "title": "Genes Mirror Geography",
+          "short": "Genes mirror geography",
+          "path": "data-science/genes-mirror-geography.html",
+          "summary": "PCA of 1,387 Europeans’ DNA draws the map of Europe. A case study: turn the components onto the map, grow the pattern in a world of villages, see why component maps show waves without any history, and how the choice of who is sampled moves the axes.",
+          "tags": ["PCA", "population genetics", "Procrustes", "isolation by distance", "sampling", "case study"],
+          "preview": { "select": "#heroPlay", "click": ["#heroSkip", "#heroTurn"] }
         }
       ]
     }

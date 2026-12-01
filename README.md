@@ -23,6 +23,7 @@ assets/
   digit-maps.js         precomputed t-SNE and UMAP maps of the digits, made by tools/maps.py
   digit-parts.js        precomputed NMF parts of the digits, made by tools/parts.py
   voices.js             two public-domain speech clips (LibriVox), made by tools/voices.py
+  europe-genes.js       principal components of 1,387 Europeans (Novembre et al. 2008) and a map outline, made by tools/europe.py
   quotes.js             the footer's random quotes (each with a traceable source)
   home.js               renders the home page from the catalog
   thumbs/               card images, <id>-light.png and <id>-dark.png
@@ -38,6 +39,7 @@ tools/
   maps.py               rebuilds assets/digit-maps.js (needs scikit-learn and umap-learn)
   parts.py              rebuilds assets/digit-parts.js (needs scikit-learn)
   voices.py             rebuilds assets/voices.js from the LibriVox recordings (needs ffmpeg)
+  europe.py             rebuilds assets/europe-genes.js from the authors' published PCA files and Natural Earth
 ```
 
 Each explainer is a self-contained HTML page with only its page-specific styles
