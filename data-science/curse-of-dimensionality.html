@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The curse of dimensionality — a visual introduction</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script>try{var t=localStorage.getItem('xp-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/explainer.css">
+<style>
+/* page 43 */
+.a1{color:var(--axis-1)}.a2{color:var(--axis-2)}.gd{color:var(--gold)}.ac{color:var(--accent)}
+b.a1,b.a2,b.ac{font-weight:650}
+.hero-play{max-width:720px}
+.tex{overflow-x:auto;overflow-y:hidden}
+.meterrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-family:var(--mono);font-size:14px;color:var(--ink-2);margin-top:10px}
+.meterrow b{color:var(--ink)}
+.meter{position:relative;height:14px;border-radius:7px;background:var(--surface-2);border:1px solid var(--line);overflow:visible;flex:1 1 200px;max-width:340px}
+.meter i{position:absolute;inset:0 auto 0 0;background:var(--ink-3);border-radius:7px 0 0 7px;max-width:100%}
+.meter .mk{position:absolute;top:-5px;bottom:-5px;width:3px;margin-left:-1.5px;border-radius:2px}
+.meter .mk[hidden]{display:none}
+.mk.gd{background:var(--gold)}.mk.dg{background:var(--accent)}.mk.sh{background:var(--ink-2)}
+#heroBar{background:var(--accent)}
+.hero .meterrow{justify-content:center}
+.side{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.side.wide{grid-template-columns:2fr 3fr}
+@media (max-width:680px){.side,.side.wide{grid-template-columns:1fr}}
+.btn.tog[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.pix{display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap;margin:6px 0 4px}
+.pix canvas{image-rendering:pixelated;border-radius:4px}
+</style>
+<script src="../assets/catalog.js" defer></script>
+<script src="../assets/site.js" defer></script>
+</head>
+<body>
+<main>
+
+<header class="hero">
+  <p class="kicker">A visual introduction</p>
+  <h1>The Curse of Dimensionality</h1>
+  <p class="lede">Give each data point more numbers and the space it lives in grows in ways that two and three dimensions never prepare you for. Almost all of it is edge and corner, and every point ends up about as far from every other, so “nearest” stops meaning much. Real data escapes, mostly, because it never fills that space.</p>
+  <div class="hero-play" id="heroPlay">
+    <p class="ask">An orange’s peel is the outer tenth of its radius. In our three dimensions the peel is 27% of the orange. Now picture the same orange in 10 dimensions. What share of it is peel?</p>
+    <div class="controls" style="justify-content:center">
+      <label class="ctrl">your guess <input type="range" id="heroG" min="0" max="100" step="1" value="30" aria-label="Your guess of the share of a 10-dimensional orange that is peel, in percent"><output id="heroGOut" class="gd" style="min-width:6.5em"></output></label>
+    </div>
+    <canvas id="heroCv" role="img" aria-label="A slice through an orange, each ring shaded by how much of the orange lies at that distance from the centre, beside a curve of the same; the outer tenth, the peel, is highlighted"></canvas>
+    <div class="meterrow"><span>peel</span><div class="meter"><i id="heroBar"></i><span class="mk gd" id="heroMark" hidden></span></div><span id="heroVal"></span></div>
+    <div class="controls" style="justify-content:center">
+      <button class="btn primary" id="heroGo" disabled>Peel the 10-D orange</button>
+      <button class="linkbtn" id="heroSkip">skip the guess</button>
+      <label class="ctrl" id="heroDWrap" hidden>dimensions <input type="range" id="heroD" min="0" max="1000" step="1" value="0" aria-label="Number of dimensions"><output id="heroDOut"></output></label>
+      <button class="linkbtn" id="hero100" hidden>try 100 dimensions</button>
+    </div>
+    <p class="hint" id="heroHint" aria-live="polite">Move the slider to your guess.</p>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#peel">All peel</a></li>
+    <li><a href="#corners">All corners</a></li>
+    <li><a href="#far">⚠ Everyone is equally far away</a></li>
+    <li><a href="#explode">Data needs explode</a></li>
+    <li><a href="#rescued">Why real data is rescued</a></li>
+    <li><a href="#squash">Random flattening works anyway</a></li>
+    <li><a href="#uses">Where you will meet it</a></li>
+  </ol>
+</nav>
+
+<!-- 1 -->
+<section id="peel">
+  <div class="secnum">01</div>
+  <h2>All peel</h2>
+  <p>Double the radius of a disc and its area grows 4 times; double the radius of a ball and its volume grows 8 times. In <i>d</i> dimensions volume grows like the radius to the power <i>d</i>. So the pulp, a ball with 90% of the orange’s radius, holds 0.9 × 0.9 × … = 0.9<sup><i>d</i></sup> of the volume, and the peel holds the rest.</p>
+  <div class="tex" id="tex1"></div>
+  <p>In 3-D the pulp keeps 73%. In 10-D it keeps 35%, and in 100-D it keeps 0.003%: the orange is all peel. Nothing about oranges is special here. Any shape in many dimensions has almost all of its volume close to its surface.</p>
+  <p>Clouds of data behave the same way. Take the friendliest cloud there is: each of <i>d</i> measurements drawn independently from the standard bell curve. In every direction the bell is tallest at the centre, so it is natural to expect most points near the centre. Add dimensions and watch where they really are.</p>
+
+  <div class="widget">
+    <p class="widget-title">Where the points are</p>
+    <div class="controls">
+      <label class="ctrl">dimensions <i>d</i> <input type="range" id="rdD" min="0" max="1000" step="1" value="333" aria-label="Number of dimensions, from 1 to 1,000"><output id="rdDOut"></output></label>
+      <button class="btn primary" id="rdPlay">Play 1 → 1,000</button>
+    </div>
+    <canvas id="rdCv" style="height:280px" role="img" aria-label="Histogram of how far 2,000 points of a bell-shaped cloud lie from its centre, with the formula's curve; as dimensions are added the hump moves out to the square root of d and keeps the same width"></canvas>
+    <div class="legend"><span><i class="sw" style="background:var(--ink-3)"></i><span>2,000 simulated points</span></span><span><i class="sw line"></i><span>formula (the chi distribution)</span></span><span><i class="sw dash" style="border-color:var(--ink-2)"></i><span>√d</span></span></div>
+    <div class="readout" id="rdRead" style="margin-top:8px" aria-live="polite"></div>
+  </div>
+  <p>A point’s squared distance from the centre is the sum of its <i>d</i> squared measurements. Each squared measurement averages 1, so the sum averages <i>d</i> and the distance is close to <b>√<i>d</i></b>. By the <a href="../probability/normal.html#sqrtn">square-root law</a>, a sum of <i>d</i> independent pieces wobbles by only about √<i>d</i> times one piece’s wobble, and after taking the square root that leaves the distance wobbling by about 0.71 whatever <i>d</i> is. In 1,000 dimensions almost every point lies between 29.5 and 33.7 from the centre: a thin shell, and nothing inside it.</p>
+  <p>The centre is still the single most likely spot, but there is almost no room there. In 10 dimensions only about 2 points in 10,000 lie within 1 of the centre. The shell at √<i>d</i> has vastly more room, and that is where the points end up.</p>
+</section>
+
+<!-- 2 -->
+<section id="corners">
+  <div class="secnum">02</div>
+  <h2>All corners</h2>
+  <p>Put a ball inside a box so that it touches every face. In 2-D the circle fills 79% of the square; in 3-D the ball fills 52% of the cube. What is missing lies out in the corners, and every extra dimension doubles the number of corners: a 10-D box has 2<sup>10</sup> = 1,024. Throw darts at the box, uniformly, and count how many land inside the ball.</p>
+
+  <div class="widget">
+    <p class="widget-title">The dart board</p>
+    <div class="controls">
+      <label class="ctrl">dimensions <i>d</i> <input type="range" id="dbD" min="2" max="20" step="1" value="2" aria-label="Number of dimensions, from 2 to 20"><output id="dbDOut"></output></label>
+      <button class="btn primary" id="db100">Throw 100 darts</button>
+      <button class="btn" id="db1000">Throw 1,000</button>
+      <button class="btn" id="dbClear">Clear</button>
+    </div>
+    <div class="side">
+      <div><p class="mcap">the board: where each dart’s shadow lands on the first two axes</p><canvas id="dbBoard" role="img" aria-label="A square board with a circle touching its sides; darts land as dots, colored by whether the dart is inside the d-dimensional ball"></canvas></div>
+      <div><p class="mcap">how far each dart is from the centre</p><canvas id="dbStrip" role="img" aria-label="The darts stacked along a line by their distance from the centre, with the edge of the ball at 1 and the corners at the square root of d"></canvas></div>
+    </div>
+    <div class="legend"><span><i class="sw dot" style="background:var(--accent)"></i><span>inside the ball</span></span><span><i class="sw dot" style="background:var(--ink-3)"></i><span>outside, towards a corner</span></span></div>
+    <div class="readout" id="dbRead" style="margin-top:8px" aria-live="polite"></div>
+  </div>
+  <p>Throw some darts in 2-D, then slide <i>d</i> up. The darts are the same throughout: each has 20 coordinates, and <i>d</i> decides how many of them count. Their shadows on the board never move, yet one by one they turn gray, because the coordinates you cannot see are carrying them out of the ball. A dart’s shadow can sit in the middle of the circle while the dart itself is far outside.</p>
+  <div class="tex" id="tex2"></div>
+  <p>The ball’s share of the box falls from 79% in 2-D to 0.25% in 10-D, about 1 dart in 400, and to 1 in 41 million in 20-D. The middle of each face is 1 from the centre, but a corner is √<i>d</i> away, and a typical dart sits about √(<i>d</i>/3) away: 1.8 in 10-D, well outside the ball. In many dimensions a box is mostly corners.</p>
+</section>
+
+<!-- 3 -->
+<section id="far">
+  <div class="secnum">03</div>
+  <h2>⚠ Everyone is equally far away</h2>
+  <p>Nearest-neighbour methods, clustering and the distance maps of the <a href="pcoa.html">PCoA page</a> all assume that distance means something: close points are alike, distant ones are different. Scatter 200 points at random in a <i>d</i>-dimensional box and look at all 19,900 distances between them. Each distance is divided by their average, so 1 means “an average distance”.</p>
+
+  <div class="widget">
+    <p class="widget-title">★ How far is everyone?</p>
+    <div class="controls">
+      <label class="ctrl">dimensions <i>d</i> <input type="range" id="edD" min="0" max="1000" step="1" value="0" aria-label="Number of dimensions, from 1 to 1,000"><output id="edDOut"></output></label>
+      <button class="btn primary" id="edPlay">Play 1 → 1,000</button>
+      <button class="btn" id="edNew">New random points</button>
+    </div>
+    <div class="controls">
+      <button class="btn tog" id="edDig" aria-pressed="false">Overlay the digits (64 numbers)</button>
+      <button class="btn tog" id="edShuf" aria-pressed="false">…with their pixels shuffled</button>
+    </div>
+    <canvas id="edCv" style="height:300px" role="img" aria-label="Histogram of the distances between 200 random points divided by their average; as dimensions are added it narrows into a spike at 1. The handwritten digits' histogram can be overlaid and stays wide"></canvas>
+    <div class="legend"><span><i class="sw" style="background:var(--ink-3)"></i><span>random points in <i>d</i> dimensions</span></span><span id="edLegD" hidden><i class="sw line" style="border-color:var(--accent)"></i><span>200 handwritten digits</span></span><span id="edLegS" hidden><i class="sw dash" style="border-color:var(--ink-2)"></i><span>the same digits, pixels shuffled</span></span></div>
+    <div class="meterrow"><span>nearest ÷ farthest</span><div class="meter"><i id="edBar"></i><span class="mk dg" id="edMkD" hidden></span><span class="mk sh" id="edMkS" hidden></span></div><span id="edVal"></span></div>
+    <div class="readout" id="edRead" style="margin-top:8px" aria-live="polite"></div>
+  </div>
+  <p>In one dimension the distances run from almost 0 to three times the average, and a point’s nearest neighbour is hundreds of times closer than its farthest. By 1,000 dimensions every distance is within a few percent of the average, and the nearest neighbour is about 90% as far away as the farthest. Asking for the nearest point is like asking which of 199 identical twins is tallest.</p>
+  <p>The reason is the square-root law once more. A squared distance adds up <i>d</i> independent squared differences, one per coordinate, so it grows like <i>d</i> while its wobble grows only like √<i>d</i>. Relative to the average, the spread of the distances shrinks like 1/√<i>d</i>:</p>
+  <div class="tex" id="tex3"></div>
+  <p>Kevin Beyer and colleagues showed in 1999 that this happens for a wide range of random data, not just points in a box, and warned that nearest-neighbour search can become meaningless beyond 10 to 15 dimensions. Now overlay the handwritten digits. They have 64 numbers each, yet their distances stay spread out like random points in about 10 dimensions. Shuffle every pixel among the digits (each pixel keeps exactly its own values, but the strokes are destroyed) and the histogram narrows towards the random one. What kept the digits’ distances meaningful was their structure, the subject of section 5.</p>
+</section>
+
+<!-- 4 -->
+<section id="explode">
+  <div class="secnum">04</div>
+  <h2>Data needs explode</h2>
+  <p>Richard Bellman named the curse of dimensionality in 1957, writing about planning problems whose state has many variables. To tabulate something at 10 values of one variable takes 10 entries; at 10 values of each of two variables, 100; of <i>d</i> variables, 10<sup><i>d</i></sup>. Data has the same problem. To have examples near every possible point, you need them spread over the whole space, and the space grows exponentially. Turn it around: with the data you have, how big must a neighbourhood be to hold the nearest 1% of the points?</p>
+
+  <div class="widget">
+    <p class="widget-title">How big is a neighbourhood?</p>
+    <div class="controls">
+      <label class="ctrl">dimensions <i>d</i> <input type="range" id="nbD" min="0" max="1000" step="1" value="500" aria-label="Number of dimensions, from 1 to 100"><output id="nbDOut"></output></label>
+    </div>
+    <canvas id="nbCv" style="height:330px" role="img" aria-label="Each axis drawn as a line over the full range of the data, with the stretch covered by a box holding the nearest 1% of the points"></canvas>
+    <div class="readout" id="nbRead" style="margin-top:8px" aria-live="polite"></div>
+  </div>
+  <p>With points spread evenly over a box, a smaller box holding 1% of them must have sides 0.01<sup>1/<i>d</i></sup> of the full range. On a line that is 1% of the range; on a square, 10% of each side; in 10-D, 63% of every axis; in 100-D, 95%. Such a “neighbourhood” covers most of the range of every measurement, so it is not local at all (Hastie, Tibshirani and Friedman use this example in <i>The Elements of Statistical Learning</i>). Methods that predict from nearby examples, like nearest neighbours and smoothing, need neighbourhoods that are both small and full of data, and in many dimensions they can’t be both.</p>
+</section>
+
+<!-- 5 -->
+<section id="rescued">
+  <div class="secnum">05</div>
+  <h2>Why real data is rescued</h2>
+  <p>If that were the whole story, the earlier pages could not have worked. The digits have 64 numbers each, yet PCA drew them sensibly and their distances meant something. The rescue is that real data does not fill its space. A digit is a few pen strokes. Making a 3 slanted, wider or bolder moves many pixels together, and almost all of the 17<sup>64</sup> possible patterns of 64 counts from 0 to 16 never show up. The digits vary along far fewer than 64 directions, and the <a href="pca.html#three">scree plot</a> from PCA can count them.</p>
+
+  <div class="widget">
+    <p class="widget-title">Strokes, not noise</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Data">
+        <button class="btn on" data-rs="real" aria-pressed="true">real digits</button>
+        <button class="btn" data-rs="shuf" aria-pressed="false">pixels shuffled</button>
+      </div>
+    </div>
+    <canvas id="rsImg" style="height:84px" role="img" aria-label="Twelve handwritten digits as 8 by 8 grids of gray squares; with pixels shuffled they become gray noise"></canvas>
+    <canvas id="rsCv" style="height:260px" role="img" aria-label="Share of the spread kept against the number of principal directions, for real digits, shuffled digits and random numbers; the real digits reach 90% with far fewer directions"></canvas>
+    <div class="legend"><span><i class="sw line" style="border-color:var(--accent)"></i><span>real digits</span></span><span><i class="sw dash" style="border-color:var(--ink-2)"></i><span>pixels shuffled</span></span><span><i class="sw line" style="border-color:var(--ink-3)"></i><span>random numbers</span></span></div>
+    <div class="readout" id="rsRead" style="margin-top:8px" aria-live="polite"></div>
+  </div>
+  <p>Shuffling keeps every pixel’s own values but scatters them among the digits, so no digit has strokes any more. The spread then needs many more directions (36 for 90%), and random numbers need 56 of the 64. Real data typically lies close to a thin, curved surface inside its big space (mathematicians call it a <strong>manifold</strong>), with only a few directions along it. Distances along that surface behave like distances in a few dimensions, which is why the digits’ histogram in section 3 stayed wide. That is also why flattening works. PCA, PCoA and, on the next page, t-SNE and UMAP all look for those few directions and throw the rest away.</p>
+</section>
+
+<!-- 6 -->
+<section id="squash">
+  <div class="secnum">06</div>
+  <h2>Random flattening works anyway</h2>
+  <p>One more surprise, and this one is a gift. Forget looking for the best directions: pick <i>k</i> directions completely at random and record each point’s shadow on them. That is, multiply every point by a <i>k</i> × <i>d</i> matrix of numbers drawn from a bell curve, and divide by √<i>k</i>. Shadows on random directions sound useless. Here they are applied to the first 300 digits, either as the 8 × 8 grids used so far or as the 32 × 32 black-and-white scans they were made from (each 8 × 8 number counts the ink in a 4 × 4 block of the scan).</p>
+  <div class="pix" aria-hidden="true"><canvas id="sqPix" style="width:230px;height:104px"></canvas></div>
+
+  <div class="widget">
+    <p class="widget-title">Random squash</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Digits as">
+        <button class="btn" data-sq="s8" aria-pressed="false">8 × 8 (64 numbers)</button>
+        <button class="btn on" data-sq="s32" aria-pressed="true">32 × 32 (1,024 numbers)</button>
+      </div>
+    </div>
+    <div class="controls">
+      <label class="ctrl">random directions <i>k</i> <input type="range" id="sqK" min="0" max="1000" step="1" value="500" aria-label="Number of random directions, from 1 to 512"><output id="sqKOut"></output></label>
+      <button class="btn primary" id="sqPlay">Play 1 → 512</button>
+      <button class="btn" id="sqNew">New random matrix</button>
+    </div>
+    <canvas id="sqCv" style="height:400px" role="img" aria-label="Scatter of the distance between pairs of digits before and after the random squash, both divided by the average distance; as k grows the dots close in on the diagonal"></canvas>
+    <div class="legend"><span><i class="sw dot" style="background:var(--accent)"></i><span>a pair of digits (3,000 of the 44,850 pairs shown)</span></span><span><i class="sw line"></i><span>distance kept exactly</span></span><span><i class="sw dash" style="border-color:var(--ink-3)"></i><span>±10%</span></span></div>
+    <div class="readout" id="sqRead" style="margin-top:8px" aria-live="polite"></div>
+  </div>
+  <p>With a handful of directions the distances are badly bent, but they close in on the diagonal as <i>k</i> grows. The typical error is about 1/√(2<i>k</i>): 7% with 100 directions, 3% with 500. Now switch between the two versions of the digits. The 32 × 32 scans have 16 times as many numbers, but at the same <i>k</i> the error is the same. It depends on <i>k</i>, not on <i>d</i>.</p>
+  <p>William Johnson and Joram Lindenstrauss proved in 1984 that a random flattening to</p>
+  <div class="tex" id="tex4"></div>
+  <p>dimensions keeps every distance among <i>n</i> points within a factor 1 ± <i>ε</i> with high probability, however many dimensions the points started in. The reason is the concentration from section 3, put to good use. Each squashed squared distance is an average of <i>k</i> independent random shadows, so it settles near the true value, with a wobble that shrinks like 1/√<i>k</i>. The worst of the 44,850 pairs is always worse than the typical one, and keeping it in line is what costs the log <i>n</i>.</p>
+</section>
+
+<!-- 7 -->
+<section id="uses">
+  <div class="secnum">07</div>
+  <h2>Where you will meet it</h2>
+  <div class="cards">
+    <div class="card"><h4>Search by similarity</h4><p>Text, images and songs are turned into lists of hundreds of numbers (embeddings), and search means finding the nearest ones. The index structures that speed this up in 2-D lose their edge in many dimensions, so large systems use approximate nearest-neighbour search.</p></div>
+    <div class="card"><h4>Integrals by simulation</h4><p>Pricing an option on many assets or a particle-physics calculation means averaging over many variables. A grid needs 10<sup><i>d</i></sup> points, but the error of Monte Carlo sampling shrinks like 1/√<i>n</i> whatever <i>d</i> is.</p></div>
+    <div class="card"><h4>Planning</h4><p>Bellman met the curse in dynamic programming: a robot or an inventory policy whose state has many variables cannot be tabulated on a grid, which is why reinforcement learning approximates instead.</p></div>
+    <div class="card"><h4>Useless columns</h4><p>Add 50 noise columns to a nearest-neighbour model and the distances drown in noise: every case is about equally far from every other. Choosing or reducing features first matters more as the columns pile up.</p></div>
+    <div class="card"><h4>Sketching big data</h4><p>Random projections shrink huge datasets before clustering or regression, and find near-duplicate documents, with the distortion fixed by <i>k</i> alone. Compressed sensing uses the same random-matrix ideas.</p></div>
+    <div class="card"><h4>Genomics</h4><p>A study may measure 20,000 genes on 100 patients: far more dimensions than points. The patients sit at the corners of a nearly empty space, and the signal is found only after reducing the genes to a few directions.</p></div>
+  </div>
+
+  <h3>Check yourself</h3>
+  <div class="widget">
+    <div class="quiz" id="quiz"></div>
+    <div class="readout" id="quizScore" style="margin-top:10px" aria-live="polite"></div>
+  </div>
+
+  <p>Sources: R. Bellman, <i>Dynamic Programming</i>, Princeton University Press (1957); K. Beyer, J. Goldstein, R. Ramakrishnan and U. Shaft, “When is ‘nearest neighbor’ meaningful?”, <i>ICDT</i> (1999); W. B. Johnson and J. Lindenstrauss, “Extensions of Lipschitz mappings into a Hilbert space”, <i>Contemporary Mathematics</i> 26 (1984); T. Hastie, R. Tibshirani and J. Friedman, <i>The Elements of Statistical Learning</i>, 2nd ed., Springer (2009), section 2.5. Digits: the test set of the UCI “Optical Recognition of Handwritten Digits” data, E. Alpaydin and C. Kaynak (1998), CC BY 4.0, as 8 × 8 counts and as the original 32 × 32 bitmaps.</p>
+  <p>Next: flattening that keeps each point’s neighbours instead of its distances, <strong>t-SNE and UMAP</strong> (coming soon).</p>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="../assets/explainer.js"></script>
+<script src="../assets/digits.js"></script>
+<script src="../assets/digits32.js"></script>
+<script src="../assets/linalg.js"></script>
+<script src="../assets/stage.js"></script>
+<script>
+(function(){
+'use strict';
+const {$, $$, C, MONO, TAU, RM, fit, redraws, markAllOverflow, setH, cax, clipTo, pathFn, fillFn, vline, dot, tag, tagAt, comma, clamp, lgam, gammaP, pickBtns} = XP.lib;
+const {nextFrame, ease} = XP.stage;
+
+/* ---------- small helpers ---------- */
+function tex(el, s){
+  if (!el) return;
+  if (window.katex) { try { katex.render(s, el, {displayMode: true, throwOnError: false}); markAllOverflow(); return; } catch (e) {} }
+  el.textContent = s;
+}
+function tween(ms, f, done){
+  let stop = false;
+  if (RM) { f(1); const t = setTimeout(() => { if (done) done(); }); return () => clearTimeout(t); }
+  const t0 = performance.now();
+  const step = () => { if (stop) return; const u = Math.min(1, (performance.now() - t0) / ms); f(u); if (u < 1) nextFrame(step); else if (done) done(); };
+  nextFrame(step);
+  return () => { stop = true; };
+}
+/* seeded random numbers, so the numbers in the text match what the page shows */
+function rng(seed){
+  let s = seed >>> 0;
+  return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function gaussR(r){ let u = 0; while (u === 0) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * r()); }
+/* a gamma(a) draw (Marsaglia and Tsang); 2 × gamma(m/2) is a sum of m squared bell-curve draws */
+function gammaR(r, a){
+  if (a < 1) { let u = 0; while (u === 0) u = r(); return gammaR(r, a + 1) * Math.pow(u, 1 / a); }
+  const dd = a - 1 / 3, cc = 1 / Math.sqrt(9 * dd);
+  for (;;) {
+    let x, v; do { x = gaussR(r); v = 1 + cc * x; } while (v <= 0);
+    v = v * v * v; const u = r();
+    if (u < 1 - .0331 * x * x * x * x || Math.log(u) < .5 * x * x + dd * (1 - v + Math.log(v))) return dd * v;
+  }
+}
+/* a range input (0..1000) on a log scale from lo to hi */
+function logSlider(input, lo, hi){
+  const a = Math.log(lo), b = Math.log(hi);
+  return {get: () => Math.exp(a + (b - a) * input.value / 1000), set: v => { input.value = Math.round(1000 * (Math.log(v) - a) / (b - a)); }};
+}
+/* glide a log-scale quantity from x0 to x1 */
+const logLerp = (x0, x1, u) => Math.exp(Math.log(x0) + (Math.log(x1) - Math.log(x0)) * u);
+/* the dimensions at which running sums are stored: every d to 20, then about 8% apart */
+function levels(max){
+  const L = []; for (let d = 1; d <= Math.min(20, max); d++) L.push(d);
+  let x = 20; while (x < max) { x = Math.min(max, Math.max(x + 1, Math.round(x * 1.08))); L.push(x); }
+  return L;
+}
+function at(L, d){
+  d = clamp(d, L[0], L[L.length - 1]); let i = 0;
+  while (i < L.length - 2 && L[i + 1] <= d) i++;
+  return [i, (d - L[i]) / (L[i + 1] - L[i])];
+}
+const dLab = d => comma(Math.round(d));
+/* a share as words: 79%, 8.1%, 0.25%, 1 in 40,631,627 */
+function pc(x){
+  const p = 100 * x;
+  if (p >= 99.5) return (p >= 99.995 ? p.toFixed(3) : p >= 99.95 ? p.toFixed(2) : p.toFixed(1)) + '%';
+  if (p >= 10) return p.toFixed(0) + '%';
+  if (p >= 1) return p.toFixed(1) + '%';
+  if (p >= 1e-3) return (+p.toPrecision(2)) + '%';
+  if (x > 1e-15) return '1 in ' + comma(+(1 / x).toPrecision(2));
+  return 'less than 1 in a million billion';
+}
+const ballShare = d => Math.exp(d / 2 * Math.log(Math.PI) - lgam(d / 2 + 1) - d * Math.LN2);
+/* heavy widgets start when they come near the screen (and, after load, one by one in any case) */
+const pending = [];
+function lazy(el, init){
+  let done = false; const go = () => { if (!done) { done = true; init(); } };
+  pending.push(go);
+  if ('IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); go(); } }, {rootMargin: '700px 0px'}); io.observe(el); }
+  else go();
+}
+window.addEventListener('load', () => { let i = 0; const next = () => { if (i < pending.length) { pending[i++](); setTimeout(next, 150); } }; setTimeout(next, 1200); });
+function axisTitle(ctx, w, h, text){ ctx.fillStyle = C('--ink-3'); ctx.font = '11px ' + MONO; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(text, w / 2, h - 2); }
+
+/* ---------- shared data: the digits, and the same digits with each pixel shuffled ---------- */
+const DIG = XP.data.DIGITS;
+const SHUF = (function(){
+  const r = rng(3), n = DIG.n, S = new Uint8Array(DIG.X);
+  for (let j = 0; j < 64; j++) for (let i = n - 1; i > 0; i--) { const k = Math.floor(r() * (i + 1)), a = S[i * 64 + j]; S[i * 64 + j] = S[k * 64 + j]; S[k * 64 + j] = a; }
+  return S;
+})();
+/* all distances among the first n rows; their average, relative spread and the average nearest ÷ farthest */
+function pairStats(X, dim, n){
+  const P = n * (n - 1) / 2, D = new Float64Array(P), mn = new Float64Array(n).fill(Infinity), mx = new Float64Array(n);
+  let p = 0, s = 0, s2 = 0;
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++, p++) {
+    let q = 0; for (let c = 0; c < dim; c++) { const a = X[i * dim + c] - X[j * dim + c]; q += a * a; }
+    const v = Math.sqrt(q); D[p] = v; s += v; s2 += v * v;
+    if (v < mn[i]) mn[i] = v; if (v < mn[j]) mn[j] = v; if (v > mx[i]) mx[i] = v; if (v > mx[j]) mx[j] = v;
+  }
+  const m = s / P; let rt = 0; for (let i = 0; i < n; i++) rt += mn[i] / mx[i];
+  return {D, mean: m, rel: Math.sqrt(Math.max(0, s2 / P - m * m)) / m, ratio: rt / n};
+}
+
+/* ---------- KaTeX ---------- */
+tex($('#tex1'), String.raw`\text{share in the peel} \;=\; 1 - 0.9^{\,d} \qquad d=3:\ 27\%,\quad d=10:\ 65\%,\quad d=100:\ 99.997\%`);
+tex($('#tex2'), String.raw`\frac{\text{ball}}{\text{box}} \;=\; \frac{\pi^{d/2}}{\Gamma\!\left(\tfrac d2+1\right)\,2^{d}} \qquad 79\%,\ 52\%,\ 31\%,\ 16\%,\ \dots,\ 0.25\%\ \text{at}\ d=10`);
+tex($('#tex3'), String.raw`\frac{\text{spread of the distances}}{\text{average distance}} \;\approx\; \frac{0.59}{\sqrt d}\qquad\text{(points spread evenly in a box, large } d\text{)}`);
+tex($('#tex4'), String.raw`k \;\approx\; \frac{C\,\log n}{\varepsilon^{2}}`);
+
+/* ---------- hero: the orange ---------- */
+(function(){
+  const cv = $('#heroCv'), gs = $('#heroG'), ds = $('#heroD'), hint = $('#heroHint'), DS = logSlider(ds, 2, 100);
+  let d = 3, guess = null, shown = false, stop = null;
+  const peel = x => 1 - Math.pow(.9, x);
+  function draw(){
+    setH(cv, 280, 240);
+    const {ctx, w, h} = fit(cv), R = Math.min(h * .4, w * .2), cx = R + 14, cy = h / 2 + 6, N = 50;
+    /* the slice: ring k shaded by how much of the d-dimensional orange lies at that distance (per unit of drawn area) */
+    for (let k = N - 1; k >= 0; k--) {
+      const r0 = k / N, r1 = (k + 1) / N, rm = (r0 + r1) / 2;
+      ctx.globalAlpha = .07 + .86 * Math.pow(rm, Math.max(0, d - 2));
+      ctx.fillStyle = C(rm > .9 ? '--accent' : '--ink-3');
+      ctx.beginPath(); ctx.arc(cx, cy, R * r1, 0, TAU); ctx.arc(cx, cy, R * r0, 0, TAU, true); ctx.fill();
+    }
+    ctx.globalAlpha = 1; ctx.strokeStyle = C('--ink-2'); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.stroke();
+    ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = C('--ink-3'); ctx.beginPath(); ctx.arc(cx, cy, R * .9, 0, TAU); ctx.stroke(); ctx.restore();
+    tag(ctx, `${dLab(d)} dimensions`, 6, 4, C('--ink'));
+    /* the curve: share of volume at each distance, d·r^(d−1), scaled to its peak */
+    const X0 = cx + R + 34;
+    if (w - X0 < 110) return;
+    const A = cax(ctx, w, h, {left: X0, right: 12, top: 44, bottom: 34, xmin: 0, xmax: 1, ymax: 1.12, ygrid: false, xgap: 46});
+    const f = x => Math.pow(x, d - 1);
+    ctx.save(); clipTo(ctx, A);
+    ctx.globalAlpha = .3; fillFn(ctx, A, f, 0, .9, C('--ink-3'), 180);
+    ctx.globalAlpha = .55; fillFn(ctx, A, f, .9, 1, C('--accent'), 40);
+    ctx.globalAlpha = 1; ctx.strokeStyle = C('--ink'); ctx.lineWidth = 1.6; pathFn(ctx, A, f, 0, 1, 240); ctx.stroke();
+    ctx.restore();
+    vline(ctx, A.xs(.9), A.Y1, A.Y0, C('--ink-3'), [3, 3], 1);
+    tagAt(ctx, `peel ${pc(peel(d))}`, A.xs(.9), A.Y1 - 20, C('--accent'), A.X0, A.X1 + 8);
+    ctx.fillStyle = C('--ink-3'); ctx.font = '11px ' + MONO; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    ctx.fillText(w - X0 > 240 ? 'how much lies at each distance' : 'how much lies at', X0, 4); if (w - X0 <= 240) ctx.fillText('each distance', X0, 17);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText('distance from the centre', (A.X0 + A.X1) / 2, h - 2);
+  }
+  function meter(){
+    $('#heroBar').style.width = (100 * peel(d)) + '%';
+    $('#heroVal').innerHTML = `<b>${pc(peel(d))}</b> in ${dLab(d)}-D`;
+    const m = $('#heroMark'); m.hidden = guess == null; if (guess != null) m.style.left = (100 * guess) + '%';
+  }
+  function render(){ draw(); meter(); if (shown) $('#heroDOut').textContent = dLab(d); }
+  function glide(to, ms, then){
+    if (stop) stop(); const from = d;
+    stop = tween(ms, u => { d = logLerp(from, to, ease(u)); DS.set(d); render(); }, () => { stop = null; d = to; DS.set(d); render(); if (then) then(); });
+  }
+  gs.addEventListener('input', () => {
+    guess = +gs.value / 100; $('#heroGOut').textContent = gs.value + '%';
+    $('#heroGo').disabled = false; meter();
+  });
+  function reveal(){
+    shown = true; $('#heroSkip').hidden = true; $('#heroGo').hidden = true;
+    gs.disabled = true; $('#heroDWrap').hidden = false;
+    glide(10, 1800, () => {
+      $('#hero100').hidden = false;
+      const t = peel(10);
+      let s = `In 10 dimensions <b class="ac">65%</b> of the orange is peel. The pulp, a ball with 90% of the radius, holds only 0.9<sup>10</sup> = 35% of the volume.`;
+      if (guess != null) s = `You guessed <b class="gd">${Math.round(100 * guess)}%</b>. ` + s + (Math.abs(guess - t) < .05 ? ' You saw it coming.' : guess < t ? ' If that surprises you, it is because our sense of volume was built in three dimensions.' : '');
+      hint.innerHTML = s + ' Slide the dimensions on.';
+    });
+  }
+  $('#heroGo').addEventListener('click', reveal);
+  $('#heroSkip').addEventListener('click', () => { guess = null; $('#heroGOut').textContent = '(skipped)'; reveal(); });
+  $('#hero100').addEventListener('click', () => glide(100, 1600, () => { hint.innerHTML = 'In 100 dimensions the pulp holds 0.9<sup>100</sup>, about 0.003% of the orange: <b class="ac">99.997%</b> is peel.'; }));
+  ds.addEventListener('input', () => { if (stop) { stop(); stop = null; } d = Math.round(DS.get()); render(); });
+  $('#heroGOut').textContent = '← move me';
+  render(); redraws.push(draw);
+})();
+
+/* ---------- 1. where the points of a bell-shaped cloud are ---------- */
+lazy($('#rdCv'), function(){
+  const N = 2000, L = levels(1000), R2 = new Float32Array(L.length * N), r = rng(7);
+  /* each point's squared distance, one level of dimensions at a time: the m new coordinates add a sum of m squared bell-curve draws */
+  for (let i = 0; i < N; i++) { let s = 0; for (let li = 0; li < L.length; li++) { s += 2 * gammaR(r, (L[li] - (li ? L[li - 1] : 0)) / 2); R2[li * N + i] = s; } }
+  const cv = $('#rdCv'), sl = $('#rdD'), S = logSlider(sl, 1, 1000);
+  let d = 10, stop = null;
+  const chi = (x, k) => x <= 0 ? (k < 1.0001 ? Math.sqrt(2 / Math.PI) : 0) : Math.exp((k - 1) * Math.log(x) - x * x / 2 - (k / 2 - 1) * Math.LN2 - lgam(k / 2));
+  function radii(){
+    const [i, f] = at(L, d), out = new Float64Array(N);
+    for (let k = 0; k < N; k++) { const a = R2[i * N + k], b = R2[(i + 1) * N + k]; out[k] = Math.sqrt(a + (b - a) * f); }
+    return out;
+  }
+  function draw(){
+    setH(cv, 280, 240);
+    const {ctx, w, h} = fit(cv), rr = radii(), sd = Math.sqrt(d), xmax = sd + 3.6, ymax = .9;
+    const A = cax(ctx, w, h, {left: 14, right: 14, top: 26, bottom: 38, xmin: 0, xmax, ymax, ygrid: false});
+    const nb = 64, bw = xmax / nb, cnt = new Array(nb).fill(0);
+    rr.forEach(v => { const b = Math.floor(v / bw); if (b < nb) cnt[b]++; });
+    ctx.fillStyle = C('--ink-3'); ctx.globalAlpha = .7;
+    cnt.forEach((c, b) => { if (!c) return; const x0 = A.xs(b * bw), x1 = A.xs((b + 1) * bw), y = A.ys(Math.min(ymax, c / (N * bw))); ctx.fillRect(x0 + .5, y, Math.max(1, x1 - x0 - 1), A.Y0 - y); });
+    ctx.globalAlpha = 1;
+    ctx.save(); clipTo(ctx, A); ctx.strokeStyle = C('--ink'); ctx.lineWidth = 1.8; pathFn(ctx, A, x => chi(x, d), 0, xmax, 320); ctx.stroke(); ctx.restore();
+    const sx = A.xs(sd); vline(ctx, sx, A.Y1 - 4, A.Y0, C('--ink-2'), [4, 4], 1.2);
+    tagAt(ctx, `√d = ${sd.toFixed(2)}`, sx, A.Y1 - 22, C('--ink'), A.X0, A.X1);
+    tag(ctx, 'centre', A.X0 - 2, A.Y0 - 18, C('--ink-3'));
+    axisTitle(ctx, w, h, 'distance from the centre');
+    /* readout */
+    let m = 0; rr.forEach(v => m += v / N); let v2 = 0; rr.forEach(v => v2 += (v - m) * (v - m) / N);
+    const inside = rr.reduce((a, v) => a + (v < 1), 0), th = gammaP(d / 2, .5);
+    $('#rdDOut').textContent = dLab(d);
+    $('#rdRead').innerHTML = `<b>${dLab(d)}</b> dimension${Math.round(d) > 1 ? 's' : ''} · average distance from the centre <b>${m.toFixed(2)}</b> (√d = ${sd.toFixed(2)}) · wobble ±<b>${Math.sqrt(v2).toFixed(2)}</b> · within 1 of the centre: <b>${comma(inside)}</b> of 2,000 (formula: ${pc(th)})`;
+  }
+  sl.addEventListener('input', () => { if (stop) { stop(); stop = null; $('#rdPlay').textContent = 'Play 1 → 1,000'; } d = Math.round(S.get()); draw(); });
+  $('#rdPlay').addEventListener('click', () => {
+    const b = $('#rdPlay');
+    if (stop) { stop(); stop = null; b.textContent = 'Play 1 → 1,000'; return; }
+    const from = d >= 999 ? 1 : d; b.textContent = '❚❚ Pause';
+    stop = tween(5000 * (1 - Math.log(from) / Math.log(1000)), u => { d = logLerp(from, 1000, u); S.set(d); draw(); }, () => { stop = null; b.textContent = 'Play 1 → 1,000'; });
+  });
+  S.set(d); draw(); redraws.push(draw);
+});
+
+/* ---------- 2. the dart board ---------- */
+(function(){
+  const cvB = $('#dbBoard'), cvS = $('#dbStrip'), sl = $('#dbD'), r = rng(11), DMAX = 20, XMAX = 4.6;
+  let darts = [], d = 2, dShow = 2, stopD = null, looping = false;
+  const dist = (dt, k) => { const K = Math.floor(k), f = k - K; return Math.sqrt(dt.c[K - 1] + (K < DMAX ? f * dt.p[K] * dt.p[K] : 0)); };
+  function throwN(n){
+    const t0 = performance.now();
+    for (let i = 0; i < n; i++) {
+      const p = new Float32Array(DMAX), c = new Float32Array(DMAX); let s = 0;
+      for (let j = 0; j < DMAX; j++) { p[j] = 2 * r() - 1; s += p[j] * p[j]; c[j] = s; }
+      darts.push({p, c, t: t0 + (RM ? -1e4 : i * Math.min(10, 1100 / n))});
+    }
+    loop();
+  }
+  function loop(){
+    if (looping) return; looping = true;
+    const step = () => { draw(); const now = performance.now(); if (darts.some(dt => now - dt.t < 420)) nextFrame(step); else { looping = false; draw(); } };
+    nextFrame(step);
+  }
+  function draw(){
+    const now = performance.now(), live = darts.filter(dt => now >= dt.t);
+    /* board */
+    setH(cvB, 300, 280);
+    let {ctx, w, h} = fit(cvB);
+    const side = Math.min(w, h) - 16, s = side / 2, cx = w / 2, cy = h / 2;
+    ctx.strokeStyle = C('--line'); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx - s, cy + .5); ctx.lineTo(cx + s, cy + .5); ctx.moveTo(cx + .5, cy - s); ctx.lineTo(cx + .5, cy + s); ctx.stroke();
+    ctx.strokeStyle = C('--ink-3'); ctx.strokeRect(cx - s + .5, cy - s + .5, side, side);
+    ctx.strokeStyle = C('--accent'); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx, cy, s, 0, TAU); ctx.stroke();
+    const rad = live.length > 300 ? 1.7 : 2.6;
+    live.forEach(dt => {
+      const x = cx + dt.p[0] * s, y = cy - dt.p[1] * s, inn = dist(dt, dShow) < 1, age = now - dt.t;
+      ctx.fillStyle = C(inn ? '--accent' : '--ink-3'); ctx.globalAlpha = inn ? .95 : .6; dot(ctx, x, y, rad);
+      if (age < 420) { ctx.globalAlpha = 1 - age / 420; ctx.strokeStyle = C('--ink'); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, rad + 9 * (1 - age / 420), 0, TAU); ctx.stroke(); }
+    });
+    ctx.globalAlpha = 1;
+    /* strip: darts stacked by distance from the centre */
+    setH(cvS, 300, 220);
+    ({ctx, w, h} = fit(cvS));
+    const A = cax(ctx, w, h, {left: 12, right: 14, top: 34, bottom: 38, xmin: 0, xmax: XMAX, ymax: 1, ygrid: false});
+    const bwPx = rad * 2 + 1, nb = Math.ceil((A.X1 - A.X0) / bwPx), bins = new Array(nb).fill(0), pos = [];
+    live.forEach(dt => { const v = dist(dt, dShow), b = Math.min(nb - 1, Math.floor((A.xs(v) - A.X0) / bwPx)); pos.push([dt, v, b, bins[b]++]); });
+    const top = Math.max(1, ...bins), stepY = Math.min(bwPx, (A.Y0 - A.Y1 - 4) / top);
+    pos.forEach(([dt, v, b, k]) => { const inn = v < 1; ctx.fillStyle = C(inn ? '--accent' : '--ink-3'); ctx.globalAlpha = inn ? .95 : .6; dot(ctx, A.X0 + (b + .5) * bwPx, A.Y0 - 2 - rad - k * stepY, rad); });
+    ctx.globalAlpha = 1;
+    vline(ctx, A.xs(1), A.Y1 - 6, A.Y0, C('--accent'), null, 1.5);
+    tagAt(ctx, 'edge of the ball', A.xs(1), A.Y1 - 26, C('--accent'), A.X0, A.X1);
+    const xc = A.xs(Math.sqrt(dShow)); vline(ctx, xc, A.Y1 - 6, A.Y0, C('--ink-2'), [4, 4], 1.2);
+    tagAt(ctx, `corner √${Math.round(dShow)}`, xc, A.Y1 - 6, C('--ink'), A.X0, A.X1);
+    axisTitle(ctx, w, h, 'distance from the centre');
+    /* readout */
+    $('#dbDOut').textContent = Math.round(dShow);
+    const k = Math.round(dShow), ex = ballShare(k);
+    if (!live.length) { $('#dbRead').innerHTML = `<b>${k}</b> dimensions · the ball fills <b>${pc(ex)}</b> of the box · throw some darts`; return; }
+    const inn = live.reduce((a, dt) => a + (dist(dt, dShow) < 1), 0);
+    $('#dbRead').innerHTML = `<b>${k}</b> dimensions · inside the ball: <b>${comma(inn)}</b> of ${comma(live.length)} darts (<b>${inn ? pc(inn / live.length) : '0%'}</b>) · exact share ${pc(ex)} · a corner is √${k} = ${Math.sqrt(k).toFixed(2)} from the centre, the middle of a face 1`;
+  }
+  $('#db100').addEventListener('click', () => throwN(100));
+  $('#db1000').addEventListener('click', () => throwN(1000));
+  $('#dbClear').addEventListener('click', () => { darts = []; draw(); });
+  sl.addEventListener('input', () => {
+    const to = +sl.value, from = dShow; d = to;
+    if (stopD) stopD();
+    stopD = tween(700, u => { dShow = from + (to - from) * ease(u); draw(); }, () => { stopD = null; dShow = to; draw(); });
+  });
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- 3. ★ how far is everyone ---------- */
+lazy($('#edCv'), function(){
+  const n = 200, DM = 1000, L = levels(DM), P = n * (n - 1) / 2, PI = new Uint16Array(P), PJ = new Uint16Array(P);
+  { let p = 0; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++, p++) { PI[p] = i; PJ[p] = j; } }
+  const Dc = new Float32Array(L.length * P);
+  let seed = 21;
+  function build(){
+    const r = rng(seed), X = new Float32Array(n), s = new Float64Array(P); let li = 0;
+    for (let c = 1; c <= DM; c++) {
+      for (let i = 0; i < n; i++) X[i] = r();
+      for (let p = 0; p < P; p++) { const a = X[PI[p]] - X[PJ[p]]; s[p] += a * a; }
+      if (L[li] === c) { Dc.set(s, li * P); li++; }
+    }
+  }
+  build();
+  const dig = pairStats(DIG.X, 64, n), shu = pairStats(SHUF, 64, n);
+  const cv = $('#edCv'), sl = $('#edD'), S = logSlider(sl, 1, DM), XM = 3, NB = 100, BW = XM / NB;
+  let d = 1, stop = null, showD = false, showS = false;
+  function current(){
+    const [i, f] = at(L, d), D = new Float64Array(P), mn = new Float64Array(n).fill(Infinity), mx = new Float64Array(n);
+    let s = 0, s2 = 0;
+    for (let p = 0; p < P; p++) {
+      const a = Dc[i * P + p], b = Dc[(i + 1) * P + p], v = Math.sqrt(a + (b - a) * f); D[p] = v; s += v; s2 += v * v;
+      const x = PI[p], y = PJ[p];
+      if (v < mn[x]) mn[x] = v; if (v < mn[y]) mn[y] = v; if (v > mx[x]) mx[x] = v; if (v > mx[y]) mx[y] = v;
+    }
+    const m = s / P; let rt = 0; for (let k = 0; k < n; k++) rt += mn[k] / mx[k];
+    return {D, mean: m, rel: Math.sqrt(Math.max(0, s2 / P - m * m)) / m, ratio: rt / n};
+  }
+  function hist(st){
+    const c = new Float64Array(NB); st.D.forEach(v => { const b = Math.floor(v / st.mean / BW); if (b < NB) c[b]++; });
+    const top = Math.max(...c); return c.map(v => v / top);
+  }
+  function step(ctx, A, hgt, color, lw, dash){
+    ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lw; if (dash) ctx.setLineDash(dash); ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(A.xs(0), A.Y0);
+    hgt.forEach((v, b) => { ctx.lineTo(A.xs(b * BW), A.ys(v)); ctx.lineTo(A.xs((b + 1) * BW), A.ys(v)); });
+    ctx.lineTo(A.xs(XM), A.Y0); ctx.stroke(); ctx.restore();
+  }
+  function draw(){
+    setH(cv, 300, 250);
+    const {ctx, w, h} = fit(cv), st = current(), hg = hist(st);
+    const A = cax(ctx, w, h, {left: 14, right: 14, top: 16, bottom: 38, xmin: 0, xmax: XM, ymax: 1.08, ygrid: false});
+    ctx.fillStyle = C('--ink-3'); ctx.globalAlpha = .65;
+    hg.forEach((v, b) => { if (!v) return; const x0 = A.xs(b * BW), x1 = A.xs((b + 1) * BW), y = A.ys(v); ctx.fillRect(x0 + .3, y, Math.max(1, x1 - x0 - .6), A.Y0 - y); });
+    ctx.globalAlpha = 1;
+    vline(ctx, A.xs(1), A.Y1, A.Y0, C('--ink-2'), [2, 4], 1);
+    if (showS) step(ctx, A, hist(shu), C('--ink-2'), 1.8, [5, 4]);
+    if (showD) step(ctx, A, hist(dig), C('--accent'), 2.2);
+    tagAt(ctx, 'the average', A.xs(1), A.Y1, C('--ink-3'), A.X0, A.X1);
+    axisTitle(ctx, w, h, 'distance ÷ the average distance');
+    /* meter and readout */
+    $('#edDOut').textContent = dLab(d);
+    $('#edBar').style.width = (100 * st.ratio) + '%';
+    $('#edVal').innerHTML = `<b>${st.ratio.toFixed(2)}</b>`;
+    const mD = $('#edMkD'), mS = $('#edMkS'); mD.hidden = !showD; mS.hidden = !showS; mD.style.left = (100 * dig.ratio) + '%'; mS.style.left = (100 * shu.ratio) + '%';
+    let t = `<b>${dLab(d)}</b> dimension${Math.round(d) > 1 ? 's' : ''} · 19,900 distances among 200 random points · their spread is ±<b>${(100 * st.rel).toFixed(st.rel < .1 ? 1 : 0)}%</b> of the average` +
+      (d >= 20 ? ` (0.59/√d = ${(59 / Math.sqrt(d)).toFixed(1)}%)` : '') + ` · a point’s nearest neighbour is on average <b>${st.ratio.toFixed(2)}</b> × as far as its farthest`;
+    if (showD) t += `<br><span class="ac">Digits (64 numbers): spread ±<b>${(100 * dig.rel).toFixed(0)}%</b>, nearest ÷ farthest <b>${dig.ratio.toFixed(2)}</b></span>`;
+    if (showS) t += `<br>Pixels shuffled: spread ±<b>${(100 * shu.rel).toFixed(0)}%</b>, nearest ÷ farthest <b>${shu.ratio.toFixed(2)}</b>`;
+    $('#edRead').innerHTML = t;
+  }
+  const playLab = () => { $('#edPlay').textContent = stop ? '❚❚ Pause' : 'Play 1 → 1,000'; };
+  function glide(to, ms){
+    if (stop) stop(); const from = d;
+    stop = tween(ms, u => { d = logLerp(from, to, ms > 2000 ? u : ease(u)); S.set(d); draw(); }, () => { stop = null; d = to; S.set(d); draw(); playLab(); });
+    playLab();
+  }
+  sl.addEventListener('input', () => { if (stop) { stop(); stop = null; playLab(); } d = Math.round(S.get()); draw(); });
+  $('#edPlay').addEventListener('click', () => {
+    if (stop) { stop(); stop = null; playLab(); return; }
+    if (d >= 999) { d = 1; }
+    glide(DM, 6000 * (1 - Math.log(d) / Math.log(DM)));
+  });
+  $('#edNew').addEventListener('click', () => { seed++; build(); draw(); });
+  function toggle(btn, on){ btn.setAttribute('aria-pressed', on); }
+  $('#edDig').addEventListener('click', () => {
+    showD = !showD; toggle($('#edDig'), showD); $('#edLegD').hidden = !showD;
+    if (showD && Math.abs(Math.log(d / 64)) > .05) glide(64, 1200); else draw();
+  });
+  $('#edShuf').addEventListener('click', () => {
+    showS = !showS; toggle($('#edShuf'), showS); $('#edLegS').hidden = !showS;
+    if (showS && Math.abs(Math.log(d / 64)) > .05) glide(64, 1200); else draw();
+  });
+  S.set(d); draw(); redraws.push(draw);
+});
+
+/* ---------- 4. how big is a neighbourhood ---------- */
+(function(){
+  const cv = $('#nbCv'), sl = $('#nbD'), S = logSlider(sl, 1, 100), r = rng(5), U = Array.from({length: 10}, () => r());
+  let d = 10;
+  function tenTo(k){
+    if (k <= 6) return comma(Math.pow(10, k));
+    const names = {7: 'ten million', 8: 'a hundred million', 9: 'a billion', 10: 'ten billion', 12: 'a trillion', 15: 'a quadrillion', 18: 'a quintillion'};
+    let s = `10<sup>${k}</sup>`; if (names[k]) s += ` (${names[k]})`;
+    return s;
+  }
+  function draw(){
+    setH(cv, 330, 330);
+    const {ctx, w, h} = fit(cv), e = Math.pow(.01, 1 / d), X0 = 62, X1 = w - 54, rows = Math.min(10, Math.ceil(d - 1e-9)), gap = 26, Y0 = 30;
+    ctx.font = '11px ' + MONO; ctx.fillStyle = C('--ink-3'); ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    const ttl = 'each line is one axis, over the full range of the data'; ctx.fillText(ctx.measureText(ttl).width < w - X0 - 4 ? ttl : 'one line per axis, full range', X0, 4);
+    for (let k = 0; k < rows; k++) {
+      const y = Y0 + 10 + k * gap, fade = k === rows - 1 && d < 10 && d % 1 > 1e-9 ? d % 1 : 1;
+      const c = e / 2 + U[k] * (1 - e), a = X0 + (c - e / 2) * (X1 - X0), b = X0 + (c + e / 2) * (X1 - X0);
+      ctx.globalAlpha = fade;
+      ctx.strokeStyle = C('--ink-3'); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X0, y + .5); ctx.lineTo(X1, y + .5); ctx.stroke();
+      ctx.fillStyle = C('--accent'); ctx.globalAlpha = .3 * fade; ctx.fillRect(a, y - 7, Math.max(1.5, b - a), 14);
+      ctx.globalAlpha = fade; ctx.strokeStyle = C('--accent'); ctx.lineWidth = 1.5; ctx.strokeRect(a, y - 7, Math.max(1.5, b - a), 14);
+      ctx.fillStyle = C('--ink'); dot(ctx, X0 + c * (X1 - X0), y, 3);
+      ctx.fillStyle = C('--ink-3'); ctx.font = '11px ' + MONO; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(`axis ${k + 1}`, X0 - 8, y);
+      ctx.fillStyle = C('--accent'); ctx.textAlign = 'left'; ctx.fillText(pc(e).replace('.0%', '%'), X1 + 8, y);
+    }
+    ctx.globalAlpha = 1;
+    if (d > 10.5) { ctx.fillStyle = C('--ink-2'); ctx.font = '12px ' + MONO; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(`… and ${comma(Math.round(d) - 10)} more axes, each the same`, X0, Y0 + 10 + 10 * gap - 8); }
+    $('#nbDOut').textContent = dLab(d);
+    const k = Math.round(d);
+    $('#nbRead').innerHTML = `<b>${k}</b> dimension${k > 1 ? 's' : ''} · to hold the nearest 1% of evenly spread points, a box must span <b class="ac">${pc(Math.pow(.01, 1 / k)).replace('.0%', '%')}</b> of every axis · ten values per axis needs <b>${tenTo(k)}</b> points` + (k >= 80 ? ', more than the number of atoms in the observable universe' : '');
+  }
+  sl.addEventListener('input', () => { d = Math.round(S.get()); draw(); });
+  S.set(d); draw(); redraws.push(draw);
+})();
+
+/* ---------- 5. strokes, not noise ---------- */
+lazy($('#rsCv'), function(){
+  const n = DIG.n;
+  function cum(get){
+    const m = new Float64Array(64), S = Array.from({length: 64}, () => new Float64Array(64));
+    for (let i = 0; i < n; i++) for (let j = 0; j < 64; j++) m[j] += get(i, j) / n;
+    const row = new Float64Array(64);
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < 64; j++) row[j] = get(i, j) - m[j];
+      for (let a = 0; a < 64; a++) { const ra = row[a]; if (!ra) continue; const Sa = S[a]; for (let b = a; b < 64; b++) Sa[b] += ra * row[b]; }
+    }
+    for (let a = 0; a < 64; a++) for (let b = 0; b < a; b++) S[a][b] = S[b][a];
+    const vals = XP.linalg.eigSym(S.map(r => Array.from(r))).values.map(v => Math.max(0, v)), tot = vals.reduce((a, v) => a + v, 0), c = [0];
+    vals.forEach(v => c.push(c[c.length - 1] + v / tot));
+    return c;
+  }
+  const rr = rng(9), RND = new Float64Array(n * 64).map(() => 16 * rr());
+  const CUM = {real: cum((i, j) => DIG.X[i * 64 + j]), shuf: cum((i, j) => SHUF[i * 64 + j]), rand: cum((i, j) => RND[i * 64 + j])};
+  const k90 = c => c.findIndex(v => v >= .9);
+  const K = {real: k90(CUM.real), shuf: k90(CUM.shuf), rand: k90(CUM.rand)};
+  const img = $('#rsImg'), cv = $('#rsCv');
+  let t = 0, mode = 'real', stop = null;
+  function drawImgs(){
+    const {ctx, w, h} = fit(img), m = Math.min(12, Math.floor((w + 6) / 46)), sz = Math.min(h - 4, (w - 6 * (m - 1)) / m), px = sz / 8, x0 = (w - m * sz - (m - 1) * 6) / 2;
+    const ink = C('--ink');
+    for (let q = 0; q < m; q++) {
+      ctx.fillStyle = C('--surface-2'); ctx.fillRect(x0 + q * (sz + 6), 2, sz, sz);
+      for (let j = 0; j < 64; j++) {
+        const v = ((1 - t) * DIG.X[q * 64 + j] + t * SHUF[q * 64 + j]) / 16; if (v <= 0) continue;
+        ctx.globalAlpha = v; ctx.fillStyle = ink; ctx.fillRect(x0 + q * (sz + 6) + (j % 8) * px, 2 + Math.floor(j / 8) * px, px + .3, px + .3);
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+  function draw(){
+    drawImgs();
+    setH(cv, 260, 230);
+    const {ctx, w, h} = fit(cv);
+    const A = cax(ctx, w, h, {left: 46, right: 16, top: 14, bottom: 38, xmin: 0, xmax: 64, ymax: 1, yticks: [0, .25, .5, .75, 1], yfmt: v => Math.round(100 * v) + '%', xgap: 50});
+    ctx.save(); ctx.setLineDash([3, 4]); ctx.strokeStyle = C('--ink-3'); ctx.beginPath(); ctx.moveTo(A.X0, A.ys(.9) + .5); ctx.lineTo(A.X1, A.ys(.9) + .5); ctx.stroke(); ctx.restore();
+    const line = (c, color, lw, dash, alpha) => {
+      ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.globalAlpha = alpha; if (dash) ctx.setLineDash(dash);
+      ctx.beginPath(); c.forEach((v, k) => k ? ctx.lineTo(A.xs(k), A.ys(v)) : ctx.moveTo(A.xs(0), A.ys(0))); ctx.stroke(); ctx.restore();
+    };
+    line(CUM.rand, C('--ink-3'), 1.5, null, .9);
+    line(CUM.shuf, C('--ink-2'), 1.5 + 1.2 * t, [5, 4], .55 + .45 * t);
+    line(CUM.real, C('--accent'), 1.5 + 1.2 * (1 - t), null, .55 + .45 * (1 - t));
+    [['real', '--accent'], ['shuf', '--ink-2'], ['rand', '--ink-3']].forEach(([key, col], q) => {
+      const x = A.xs(K[key]), y = A.ys(.9); ctx.fillStyle = C(col); dot(ctx, x, y, 4);
+      ctx.font = '600 11px ' + MONO; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(K[key], x, y + 7 + (q === 2 ? 0 : 0));
+    });
+    tag(ctx, '90% of the spread', A.xs(1), A.ys(.9) - 18, C('--ink-3'));
+    axisTitle(ctx, w, h, 'number of directions kept (principal components)');
+    $('#rsRead').innerHTML = mode === 'real'
+      ? `<span class="ac">Real digits: <b>${K.real}</b> of the 64 directions hold 90% of the spread.</span> Shuffled pixels need ${K.shuf}, random numbers ${K.rand}.`
+      : `Pixels shuffled: every pixel keeps its own values, but <b>${K.shuf}</b> directions are now needed for 90% (real digits: ${K.real}; random numbers: ${K.rand}).`;
+  }
+  pickBtns('rs', v => {
+    mode = v; if (stop) stop(); const from = t, to = v === 'shuf' ? 1 : 0;
+    stop = tween(1000, u => { t = from + (to - from) * ease(u); draw(); }, () => { stop = null; t = to; draw(); });
+  });
+  draw(); redraws.push(draw);
+});
+
+/* ---------- 6. random squash ---------- */
+lazy($('#sqPix'), function(){
+  const D32 = XP.data.DIGITS32, n = D32.n, KM = 512, P = n * (n - 1) / 2, PI = new Uint16Array(P), PJ = new Uint16Array(P);
+  { let p = 0; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++, p++) { PI[p] = i; PJ[p] = j; } }
+  /* the 8 × 8 counts: ink in each 4 × 4 block of the scan */
+  const X8 = new Uint8Array(n * 64);
+  for (let i = 0; i < n; i++) for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) X8[i * 64 + (y >> 2) * 8 + (x >> 2)] += D32.X[i * 1024 + y * 32 + x];
+  const SETS = {s8: {X: X8, d: 64}, s32: {X: D32.X, d: 1024}};
+  { const st = pairStats(X8, 64, n); SETS.s8.D0 = st.D; SETS.s8.m0 = st.mean; }
+  { /* the scans are 0/1, so a squared distance is the number of pixels that differ */
+    const B = new Uint32Array(n * 32), D = new Float64Array(P), pop = x => { x -= (x >>> 1) & 0x55555555; x = (x & 0x33333333) + ((x >>> 2) & 0x33333333); return Math.imul((x + (x >>> 4)) & 0x0F0F0F0F, 0x01010101) >>> 24; };
+    for (let i = 0; i < n; i++) for (let q = 0; q < 1024; q++) if (D32.X[i * 1024 + q]) B[i * 32 + (q >> 5)] |= 1 << (q & 31);
+    let s = 0; for (let p = 0; p < P; p++) { const a = PI[p] * 32, b = PJ[p] * 32; let c = 0; for (let q = 0; q < 32; q++) c += pop(B[a + q] ^ B[b + q]); D[p] = Math.sqrt(c); s += D[p]; }
+    SETS.s32.D0 = D; SETS.s32.m0 = s / P; }
+  const rs = rng(17), SAMP = Array.from({length: 3000}, () => Math.floor(rs() * P));
+  let seed = 31, cur = 's32', k = 40, Y = null, Ssum = new Float64Array(P), K = 0, stop = null, from = null, mix = 1;
+  /* the shadows Y = X R, worked out 64 random directions at a time, as they are needed */
+  const cache = {}, BL = 64;
+  let Yb = null;
+  function project(){
+    const key = cur + seed; Ssum.fill(0); K = 0;
+    if (!cache[key]) cache[key] = {Y: new Float64Array(n * KM), done: new Uint8Array(KM / BL)};
+    Y = cache[key].Y; Yb = cache[key].done;
+  }
+  function ensure(upto){
+    const s = SETS[cur];
+    for (let b = 0; b * BL < Math.min(KM, upto); b++) {
+      if (Yb[b]) continue;
+      const r = rng(seed * 7919 + s.d * 13 + b), R = new Float32Array(s.d * BL);
+      for (let q = 0; q < R.length; q++) R[q] = gaussR(r);
+      for (let i = 0; i < n; i++) for (let j = 0; j < s.d; j++) {
+        const x = s.X[i * s.d + j]; if (!x) continue;
+        const o = j * BL, yo = i * KM + b * BL; for (let c = 0; c < BL; c++) Y[yo + c] += x * R[o + c];
+      }
+      Yb[b] = 1;
+    }
+  }
+  function addCol(c, sg){ for (let p = 0; p < P; p++) { const a = Y[PI[p] * KM + c] - Y[PJ[p] * KM + c]; Ssum[p] += sg * a * a; } }
+  function setK(){
+    const Kt = Math.min(KM, Math.floor(k)); ensure(Kt + 1);
+    while (K < Kt) addCol(K++, 1);
+    while (K > Kt) addCol(--K, -1);
+    if (K === 0) Ssum.fill(0);
+  }
+  /* squashed distance of pair p at the current (possibly fractional) k */
+  function sq(p){
+    const f = k - K; let s = Ssum[p];
+    if (f > 1e-9 && K < KM) { const a = Y[PI[p] * KM + K] - Y[PJ[p] * KM + K]; s += f * a * a; }
+    return Math.sqrt(Math.max(0, s) / k);
+  }
+  const cv = $('#sqCv'), sl = $('#sqK'), S = logSlider(sl, 1, KM), RG = 2;
+  let last = null;
+  function positions(){ const s = SETS[cur]; return SAMP.map(p => [s.D0[p] / s.m0, sq(p) / s.m0]); }
+  function draw(){
+    setH(cv, 400, 330);
+    const {ctx, w, h} = fit(cv), side = Math.min(w - 60, h - 50), X0 = (w - side) / 2 + 14, Y0 = h - 36, X1 = X0 + side, Y1 = Y0 - side;
+    const xs = v => X0 + v / RG * side, ys = v => Y0 - v / RG * side;
+    ctx.strokeStyle = C('--line'); ctx.lineWidth = 1;
+    [.5, 1, 1.5, 2].forEach(v => { ctx.beginPath(); ctx.moveTo(xs(v) + .5, Y0); ctx.lineTo(xs(v) + .5, Y1); ctx.moveTo(X0, ys(v) + .5); ctx.lineTo(X1, ys(v) + .5); ctx.stroke(); });
+    ctx.strokeStyle = C('--ink-3'); ctx.strokeRect(X0 + .5, Y1 + .5, side, side);
+    ctx.fillStyle = C('--ink-3'); ctx.font = '11px ' + MONO; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    [0, .5, 1, 1.5, 2].forEach(v => ctx.fillText(v, xs(v) - (v === 2 ? 4 : 0), Y0 + 5));
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; [.5, 1, 1.5, 2].forEach(v => ctx.fillText(v, X0 - 5, ys(v)));
+    ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText('distance before ÷ average', (X0 + X1) / 2, h - 2);
+    ctx.save(); ctx.translate(X0 - 30, (Y0 + Y1) / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'middle'; ctx.fillText('after the squash', 0, 0); ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.rect(X0, Y1, side, side); ctx.clip();
+    ctx.setLineDash([4, 4]); ctx.strokeStyle = C('--ink-3');
+    [.9, 1.1].forEach(g => { ctx.beginPath(); ctx.moveTo(xs(0), ys(0)); ctx.lineTo(xs(RG), ys(RG * g)); ctx.stroke(); });
+    ctx.setLineDash([]);
+    const pos = positions(), show = from ? pos.map((q, i) => [from[i][0] + (q[0] - from[i][0]) * mix, from[i][1] + (q[1] - from[i][1]) * mix]) : pos;
+    last = show;
+    ctx.fillStyle = C('--accent'); ctx.globalAlpha = .28;
+    show.forEach(q => { ctx.fillRect(xs(q[0]) - 1.3, ys(q[1]) - 1.3, 2.6, 2.6); });
+    ctx.globalAlpha = 1; ctx.strokeStyle = C('--ink'); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(xs(0), ys(0)); ctx.lineTo(xs(RG), ys(RG)); ctx.stroke();
+    ctx.restore();
+    read();
+  }
+  function read(){
+    const s = SETS[cur], err = new Float32Array(P); let s2 = 0, worst = 0;
+    for (let p = 0; p < P; p++) { const e = sq(p) / s.D0[p] - 1; err[p] = Math.abs(e); s2 += e * e; if (err[p] > worst) worst = err[p]; }
+    err.sort(); const p90 = err[Math.floor(.9 * P)], kk = Math.round(k);
+    const save = kk >= s.d ? ` (no saving: ${s.d} numbers were there to start with)` : ` (${s.d / kk >= 10 ? comma(Math.round(s.d / kk)) : (s.d / kk).toFixed(1)}× fewer)`;
+    $('#sqKOut').textContent = dLab(k);
+    $('#sqRead').innerHTML = `<b>${dLab(k)}</b> random direction${kk > 1 ? 's' : ''}: each digit squashed from ${comma(s.d)} numbers to ${dLab(k)}${save} · 90% of the ${comma(P)} distances within <b>±${(100 * p90).toFixed(p90 < .1 ? 1 : 0)}%</b> · worst <b>${(100 * worst).toFixed(0)}%</b> · typical error ${(100 * Math.sqrt(s2 / P)).toFixed(1)}% (1/√(2k) = ${(100 / Math.sqrt(2 * k)).toFixed(1)}%)`;
+  }
+  function setKAndDraw(v){ k = v; setK(); draw(); }
+  const playLab = () => { $('#sqPlay').textContent = stop ? '❚❚ Pause' : 'Play 1 → 512'; };
+  sl.addEventListener('input', () => { if (stop) { stop(); stop = null; playLab(); } setKAndDraw(Math.round(S.get())); });
+  $('#sqPlay').addEventListener('click', () => {
+    if (stop) { stop(); stop = null; playLab(); return; }
+    const k0 = k >= KM - 1 ? 1 : k;
+    stop = tween(6000 * (1 - Math.log(k0) / Math.log(KM)), u => { const v = logLerp(k0, KM, u); S.set(v); setKAndDraw(v); }, () => { stop = null; playLab(); });
+    playLab();
+  });
+  /* switching data or matrix: the dots glide from where they were */
+  function morph(change){
+    const old = last; change(); setK();
+    if (!old) { draw(); return; }
+    from = old; mix = 0;
+    tween(800, u => { mix = ease(u); draw(); }, () => { from = null; mix = 1; draw(); });
+  }
+  pickBtns('sq', v => { if (v === cur) return; morph(() => { cur = v; project(); }); });
+  $('#sqNew').addEventListener('click', () => morph(() => { seed++; project(); }));
+  /* the same digit as a scan and as counts */
+  function pix(){
+    const c = $('#sqPix'), {ctx, w, h} = fit(c), i = 3, sz = 80, ink = C('--ink');
+    [[D32.X, 32, 1], [X8, 8, 16]].forEach(([X, g, mx], q) => {
+      const x0 = q * (sz + 50), px = sz / g;
+      ctx.fillStyle = C('--surface-2'); ctx.fillRect(x0, 0, sz, sz); ctx.fillStyle = ink;
+      for (let j = 0; j < g * g; j++) { const v = X[i * g * g + j] / mx; if (!v) continue; ctx.globalAlpha = v; ctx.fillRect(x0 + (j % g) * px, Math.floor(j / g) * px, px + .3, px + .3); }
+      ctx.globalAlpha = 1; ctx.fillStyle = C('--ink-3'); ctx.font = '11px ' + MONO; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.fillText(q ? '8 × 8 counts' : '32 × 32 scan', x0 + sz / 2, sz + 6);
+    });
+    ctx.fillStyle = C('--ink-3'); ctx.font = '16px ' + MONO; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('→', sz + 25, sz / 2);
+  }
+  project(); S.set(k); setK(); draw(); pix();
+  redraws.push(() => { draw(); pix(); });
+});
+
+/* ---------- quiz ---------- */
+XP.quiz([
+  {s: 'Predict: in 20 dimensions, what share of an orange is in its outer 10% (the peel)?', o: ['27%', '65%', '88%', '99.99%'], a: 2,
+   e: 'The pulp holds 0.9<sup>20</sup> ≈ 12% of the volume, so the peel holds about 88%. It was 65% in 10-D and is 99.997% in 100-D.'},
+  {s: 'A bell-shaped cloud in 100 dimensions: each coordinate drawn from the standard bell curve. Where is a typical point?', o: ['Near the centre, where the density is highest', 'About 1 from the centre', 'About 10 from the centre', 'Anywhere from 0 to 10, equally likely'], a: 2,
+   e: 'Its squared distance adds up 100 squared measurements that each average 1, so the distance is near √100 = 10, give or take about 0.7. The centre is the densest spot but has almost no room.'},
+  {s: 'A ball touches every face of a box. In 10 dimensions, what share of the box does it fill?', o: ['52%', '25%', '2.5%', '0.25%'], a: 3,
+   e: 'π<sup>5</sup>/5! ÷ 2<sup>10</sup> ≈ 0.25%, about 1 dart in 400. The rest of the box is out towards its 1,024 corners.'},
+  {s: 'Which of these readings of the distance histogram for 200 random points in 1,000 dimensions is <em>wrong</em>?', o: ['A point’s nearest neighbour is almost as far away as its farthest', 'The distances bunch up close to their average', 'The distances themselves shrink towards zero', 'Their spread, relative to the average, shrinks like 1/√d'], a: 2,
+   e: 'The distances grow, like √d. Only their spread <em>relative to the average</em> shrinks, which is why the histogram of distance ÷ average becomes a spike.'},
+  {s: 'Why do the handwritten digits’ distances stay spread out, though each digit has 64 numbers?', o: ['64 is not many dimensions', 'Their pixels are whole numbers from 0 to 16', 'Strokes move many pixels together, so they vary along only a few directions', 'They were standardised first'], a: 2,
+   e: 'Shuffling each pixel among the digits keeps all the same values but destroys the strokes, and the histogram narrows. The structure is what keeps distances meaningful.'},
+  {s: 'A nearest-neighbour model uses 50 columns, of which 45 are pure noise. What happens to its neighbours?', o: ['Nothing: the 5 real columns still decide who is near', 'The noise dominates the distances, so neighbours become close to random', 'The model gets more accurate because it has more data', 'Distances shrink, so every point becomes a neighbour'], a: 1,
+   e: 'Each noise column adds its own independent bit to every squared distance. With 45 of them, the distances bunch up and the 5 real columns barely change who is nearest.'},
+  {s: 'To keep the distances among 1,000 points within 10% after a random squash, how does the number of directions <i>k</i> depend on the original number of dimensions <i>d</i>?', o: ['k grows in proportion to d', 'k grows like √d', 'It doesn’t: k depends on the number of points and the accuracy, not on d', 'k must be at least d'], a: 2,
+   e: 'Johnson and Lindenstrauss: k of about log n / ε² is enough whatever d is. On this page the 64-number and 1,024-number digits have the same error at the same k.'},
+  {s: 'Points are spread evenly over a 10-dimensional box. A smaller box holds the nearest 1% of them to some point. How much of each axis does it span?', o: ['1%', '10%', '63%', '99%'], a: 2,
+   e: 'Its volume must be 1% of the whole, so each side is 0.01<sup>1/10</sup> ≈ 0.63 of the range. A “neighbourhood” that wide is not local.'}
+]);
+})();
+</script>
+</body>
+</html>

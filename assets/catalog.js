@@ -326,7 +326,7 @@ window.EXPLAINERS = {
           "id": "dimensionality-reduction",
           "title": "Dimensionality reduction",
           "blurb": "The geometry needed to see high-dimensional data (matrices as motions, covariance as a shape, SVD as rotate-stretch-rotate), then the main ways of flattening a cloud into a picture: PCA, PCoA, t-SNE and UMAP, NMF and ICA.",
-          "topics": ["transformations", "covariance", "svd", "pca", "pcoa"]
+          "topics": ["transformations", "covariance", "svd", "pca", "pcoa", "curse-of-dimensionality"]
         }
       ],
       "topics": [
@@ -374,6 +374,15 @@ window.EXPLAINERS = {
           "summary": "Draw a map from nothing but a table of distances: springs and stress, how double centring turns distances into coordinates, why PCoA equals PCA on straight-line distances, how the choice of distance changes the picture, why the globe can’t be laid flat, and non-metric MDS, which needs only the order.",
           "tags": ["PCoA", "multidimensional scaling", "Bray–Curtis", "Procrustes", "Shepard plot"],
           "preview": { "select": "#heroPlay", "click": ["#heroGo"] }
+        },
+        {
+          "id": "curse-of-dimensionality",
+          "title": "The Curse of Dimensionality",
+          "short": "Curse of dimensionality",
+          "path": "data-science/curse-of-dimensionality.html",
+          "summary": "An orange in 100 dimensions is almost all peel: bell-shaped clouds that live in a thin shell, boxes that are all corners, distances that bunch up until nearest means nothing, why real data like handwritten digits escapes, and random projections that keep distances anyway.",
+          "tags": ["curse of dimensionality", "nearest neighbors", "concentration of measure", "random projection", "Johnson–Lindenstrauss"],
+          "preview": { "select": "#heroPlay", "click": ["#heroSkip"] }
         }
       ]
     }
