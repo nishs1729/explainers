@@ -170,7 +170,7 @@ table.summary td:not(:first-child),table.summary th:not(:first-child){text-align
     <div class="readout" id="lfRead" style="margin-top:8px"></div>
   </div>
   <p>The center of the new belief, \((\alpha + h)/(\alpha + \beta + n)\), is a compromise between the starting guess \(\alpha/(\alpha + \beta)\) and the observed share \(h/n\), weighted by \(\alpha + \beta\) against \(n\). With few flips the starting belief matters; with many, the data swamp it and different starting beliefs end up in nearly the same place. Starting from \(\text{Beta}(1, 1)\), the chance that the next flip is heads is \((h + 1)/(n + 2)\), Laplace’s <em class="term">rule of succession</em>: even after 3 heads in 3 flips it is 4/5, not certainty.</p>
-  <p>The shaded interval is a <em class="term">credible interval</em>: given the starting belief and the flips, \(p\) lies inside it with probability 95%. That reads the way people often wrongly read a <a href="binomial.html#infer">confidence interval</a>, and with a flat start and plenty of data the two are close. This is only a preview: a later series on Bayesian inference will build these ideas properly, starting from this beta–binomial model.</p>
+  <p>The shaded interval is a <em class="term">credible interval</em>: given the starting belief and the flips, \(p\) lies inside it with probability 95%. That reads the way people often wrongly read a <a href="binomial.html#infer">confidence interval</a>, and with a flat start and plenty of data the two are close. This is only a preview: the statistics series builds these ideas properly, starting from this beta–binomial model, on <a href="../statistics/updating-beliefs.html">Updating beliefs</a>.</p>
 </section>
 
 <!-- 6 -->

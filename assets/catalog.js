@@ -168,7 +168,7 @@ window.EXPLAINERS = {
           "id": "bayesian-inference",
           "title": "Bayesian inference",
           "blurb": "Probability as a degree of belief, updated by data. It starts from likelihood, the idea the classical tests and Bayesian methods share.",
-          "topics": ["likelihood", "bayes-theorem"]
+          "topics": ["likelihood", "bayes-theorem", "updating-beliefs"]
         }
       ],
       "topics": [
@@ -322,6 +322,15 @@ window.EXPLAINERS = {
           "path": "statistics/bayes-theorem.html",
           "summary": "A 99% accurate test, a positive result, and a 2% chance you are ill. Follow 100,000 simulated people through the test, flip the conditional with a Bayes box, watch the same result change meaning from screening to clinic, and test again.",
           "tags": ["Bayes", "base rate", "conditional probability", "natural frequencies", "screening", "likelihood ratio"],
+          "preview": { "select": "#heroPlay", "click": ["#heroSkip", "#heroGo"] }
+        },
+        {
+          "id": "updating-beliefs",
+          "title": "Updating Beliefs",
+          "short": "Updating beliefs",
+          "path": "statistics/updating-beliefs.html",
+          "summary": "Belief about a rate is a curve, and data reshapes it. Paint a prior, keep the simulated cafés whose reviews match, multiply prior by likelihood one review at a time, meet the beta–binomial shortcut, and find a 91% chance the orange button is better.",
+          "tags": ["Bayesian updating", "prior", "posterior", "beta-binomial", "conjugate prior"],
           "preview": { "select": "#heroPlay", "click": ["#heroSkip", "#heroGo"] }
         }
       ]

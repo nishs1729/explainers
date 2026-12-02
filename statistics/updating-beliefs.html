@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Updating Beliefs — a visual introduction</title>
+<script>try{var t=localStorage.getItem('xp-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/explainer.css">
+<style>
+/* page 18 */
+canvas.band{cursor:ew-resize;touch-action:pan-y}
+canvas.paint{cursor:crosshair;touch-action:none}
+.eq{font-family:var(--serif);font-size:1.15rem;text-align:center;margin:14px 0;color:var(--ink);overflow-x:auto}
+</style>
+<script src="../assets/catalog.js" defer></script>
+<script src="../assets/site.js" defer></script>
+</head>
+<body>
+<main>
+
+<header class="hero">
+  <p class="kicker">A visual introduction</p>
+  <h1>Updating Beliefs</h1>
+  <p class="lede">Bayes’ theorem turned one number into another: a 1-in-1,000 chance into 2%. Most unknowns are not yes-or-no, though. A click rate, a cure rate, how often a café gets it right: belief about each is a whole curve, and every new piece of data reshapes it.</p>
+  <div class="hero-play" id="heroPlay">
+    <p class="ask">One café has 4 good reviews out of 5. Another has 400 good out of 500. For each, where do you think its true share of good reviews lies?</p>
+    <canvas id="heroChart" class="band" style="height:270px" role="img" aria-label="Two scales from 0 to 100%, one for each café, where you drag out the range you think its true share of good reviews lies in; after the reveal each shows the curve of what the reviews allow"></canvas>
+    <div class="controls">
+      <button class="btn primary" id="heroGo" disabled>Show the curves</button>
+      <button class="linkbtn" id="heroSkip">skip the guess</button>
+    </div>
+    <p class="hint" id="heroHint" aria-live="polite">Drag across each scale to mark where you think the café’s true share lies.</p>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#curve">Belief as a curve</a></li>
+    <li><a href="#worlds">Keep the worlds that fit</a></li>
+    <li><a href="#multiply">Multiply and rescale</a></li>
+    <li><a href="#beta">The beta–binomial shortcut</a></li>
+    <li><a href="#compare">Which is better?</a></li>
+    <li><a href="#assumes">What the curve takes on trust</a></li>
+    <li><a href="#uses">Where you will meet it</a></li>
+  </ol>
+</nav>
+
+<!-- 1 -->
+<section id="curve">
+  <div class="secnum">01</div>
+  <h2>Belief as a curve</h2>
+  <p>Both cafés got 80% good reviews, yet nobody would trust them equally. The number we care about is not the share in the reviews so far but the café’s <strong>true rate</strong>, written <i>p</i>: the share of good reviews it would get in the long run, from all its customers. The reviews only hint at it.</p>
+  <p>On the <a href="bayes-theorem.html">Bayes’ theorem</a> page, belief was one number: a 1-in-1,000 chance of being ill. Here the unknown can be anything from 0 to 100%, so belief has to say how plausible <em>every</em> value is. That makes it a curve over the range of <i>p</i>, high where you think <i>p</i> probably is and low where it probably isn’t, with total area 1. The area above any stretch of the axis is how sure you are that <i>p</i> lies in that stretch.</p>
+  <p>You hold such a belief before reading a single review: most cafés are decent, few are terrible, none is perfect. That starting curve is the <strong>prior</strong>. Paint yours for a café you have never heard of.</p>
+
+  <div class="widget">
+    <p class="widget-title">Paint your belief</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Start from">
+        <button class="btn" data-pa="flat">no idea: flat</button>
+        <button class="btn" data-pa="decent">most cafés are decent</button>
+        <button class="btn" data-pa="middle">somewhere in the middle</button>
+      </div>
+    </div>
+    <canvas id="paintChart" class="paint" style="height:210px" role="img" aria-label="Fifty bars over the café's true rate from 0 to 100%; drag across them to paint how plausible you find each rate"></canvas>
+    <div class="legend"><span><i class="sw" style="background:var(--gold)"></i><span>your belief before any reviews (drag to paint)</span></span></div>
+    <div class="readout" id="paintRead" style="margin-top:8px"></div>
+  </div>
+  <p>The readout turns your painting into statements: the chance the café is better than a coin flip, the chance it is excellent, its average under your belief. The rest of the page uses your painted curve wherever it offers “your painted belief”.</p>
+</section>
+
+<!-- 2 -->
+<section id="worlds">
+  <div class="secnum">02</div>
+  <h2>Keep the worlds that fit</h2>
+  <p>Now the café gets 5 reviews and 4 are good. How should the curve change? Answer it by brute force. Imagine many possible cafés, each with a true rate drawn from your prior, so that rates you find plausible turn up often. Let each one collect 5 reviews by chance. Throw away every café whose reviews did not come out 4 good, 1 bad. The cafés that are left are exactly the ones that could have produced what you saw, in the proportions they would have produced it, and their true rates are your new belief.</p>
+
+  <div class="widget">
+    <p class="widget-title">A thousand possible cafés</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Prior">
+        <button class="btn on" data-sp="0" aria-pressed="true">prior: flat</button>
+        <button class="btn" data-sp="1" aria-pressed="false">prior: your painted belief</button>
+      </div>
+      <label class="ctrl">reviews <input type="range" id="spN" min="1" max="20" step="1" value="5"><output id="spNOut"></output></label>
+      <label class="ctrl">good <input type="range" id="spK" min="0" max="5" step="1" value="4"><output id="spKOut"></output></label>
+    </div>
+    <canvas id="spChart" style="height:330px" role="img" aria-label="Top: possible cafés as dots placed by their true rate; those whose chance reviews matched the real ones are highlighted. Bottom: a histogram of the true rates of the cafés that matched, with the exact curve on top"></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--accent)"></i><span>a café whose reviews matched</span></span>
+      <span><i class="sw dot" style="background:var(--ink-3);opacity:.5"></i><span>reviews didn’t match: thrown away</span></span>
+      <span><i class="sw dash" style="border-color:var(--ink-3)"></i><span>prior</span></span>
+      <span id="spExactLeg" hidden><i class="sw line" style="border-color:var(--ink)"></i><span>exact curve (section 3)</span></span>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="spGo">Open 1,000 cafés</button>
+      <button class="btn" id="spGo10">+10,000</button>
+      <button class="btn" id="spExact" aria-pressed="false">Show the exact curve</button>
+      <button class="btn" id="spReset">Start over</button>
+    </div>
+    <div class="readout" id="spRead" aria-live="polite"></div>
+  </div>
+
+  <p>With a flat prior, about 1 café in 6 survives, and the survivors pile up around 70–80%, with a long tail toward the middle and almost none below 30%. That pile is the <strong>posterior</strong>: belief after the data. Its peak is at 80%, but its average is a little lower, about 71%: a café with a true rate of 60% still produces 4 good reviews out of 5 about a quarter of the time, and there is more room below 80% than above it.</p>
+  <p>Try it with 16 good out of 20: only about 1 café in 21 survives, and the pile is narrower. More reviews, sharper belief. For the café with 400 good out of 500, only 1 café in 501 would match exactly; you would need millions to see the shape. The next section finds it without throwing anything away.</p>
+</section>
+
+<!-- 3 -->
+<section id="multiply">
+  <div class="secnum">03</div>
+  <h2>Multiply and rescale</h2>
+  <p>Why does keeping the matches work, and what exactly does it build? Take one value of <i>p</i>, say 0.6. Cafés with that rate are drawn as often as the prior says. Each survives with probability P(4 of 5 good | <i>p</i> = 0.6), which is the <a href="likelihood.html">likelihood</a> of 0.6. So the number surviving near 0.6 is proportional to prior × likelihood at 0.6. The same holds at every <i>p</i>:</p>
+  <p class="eq">posterior(<i>p</i>) = prior(<i>p</i>) × likelihood(<i>p</i>) / (area under prior × likelihood)</p>
+  <p>Multiply the two curves point by point, then rescale so the area is 1. The rescaling number is the share of cafés that survived, the chance of the data averaged over everything you believed; it plays the part that P(positive) played on the Bayes’ theorem page. Because it is the same number at every <i>p</i>, it changes the curve’s height and not its shape, so the rule is usually written short: <strong>posterior ∝ prior × likelihood</strong> (“is proportional to”).</p>
+  <p>Below, reviews arrive one at a time. A good review multiplies the curve by <i>p</i>, which lifts high rates and pushes low ones toward zero; a bad one multiplies by 1 − <i>p</i>. Each posterior becomes the prior for the next review.</p>
+
+  <div class="widget">
+    <p class="widget-title">★ The updater</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Prior">
+        <button class="btn on" data-up="0" aria-pressed="true">prior: flat</button>
+        <button class="btn" data-up="1" aria-pressed="false">most cafés are decent</button>
+        <button class="btn" data-up="2" aria-pressed="false">your painted belief</button>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="upGood">Good review</button>
+      <button class="btn" id="upBad">Bad review</button>
+      <button class="btn" id="upSecret">10 reviews of a secret café</button>
+      <button class="btn" id="upReveal">Reveal the secret café</button>
+      <button class="btn" id="upReset">Start over</button>
+    </div>
+    <canvas id="upChart" style="height:570px" role="img" aria-label="Four stacked panels: the prior; the likelihood of the reviews so far; the posterior, prior times likelihood rescaled; and the history of the posterior's center and 95% range as reviews arrived"></canvas>
+    <div class="legend">
+      <span><i class="sw dash" style="border-color:var(--ink-3)"></i><span>prior</span></span>
+      <span><i class="sw line" style="border-color:var(--accent)"></i><span>likelihood of the reviews</span></span>
+      <span><i class="sw line" style="border-color:var(--ink)"></i><span>posterior</span></span>
+      <span id="upTrueLeg" hidden><i class="sw line" style="border-color:var(--zero)"></i><span>the secret café’s true rate</span></span>
+    </div>
+    <div class="controls">
+      <button class="btn" id="upSweep">Multiply point by point</button>
+      <button class="btn" id="upShuffle">Replay in a shuffled order</button>
+    </div>
+    <div class="readout" id="upRead" aria-live="polite"></div>
+  </div>
+
+  <p>Watch three things. The posterior always sits between the prior and the likelihood, closer to whichever is narrower. It narrows as reviews pile up, roughly like 1/√<i>n</i>, the same law as every standard error so far. And with a strong prior (“most cafés are decent”) a single bad review barely moves it, while with a flat prior it moves a lot: the prior is evidence too, and a firm one takes more data to shift.</p>
+  <p>Press “Replay in a shuffled order”. The same reviews arrive in a different order and the path through the history panel changes, but it ends at exactly the same posterior. Multiplication doesn’t care about order, so it makes no difference whether you update after every review, once a day, or once at the end with all of them: <strong>sequential and batch updating agree</strong>.</p>
+</section>
+
+<!-- 4 -->
+<section id="beta">
+  <div class="secnum">04</div>
+  <h2>The beta–binomial shortcut</h2>
+  <p>For one family of priors the multiplication can be done in your head. With <i>k</i> good and <i>m</i> bad reviews, the likelihood is <i>p</i><sup><i>k</i></sup>(1 − <i>p</i>)<sup><i>m</i></sup>. A flat prior is 1 everywhere, so the posterior has the same shape, and that shape is the <a href="../probability/beta.html">Beta distribution</a> Beta(<i>k</i> + 1, <i>m</i> + 1). If the prior is itself Beta(<i>α</i>, <i>β</i>), proportional to <i>p</i><sup><i>α</i>−1</sup>(1 − <i>p</i>)<sup><i>β</i>−1</sup>, multiplying just adds exponents:</p>
+  <p class="eq">Beta(<i>α</i>, <i>β</i>) prior + <i>k</i> good, <i>m</i> bad → Beta(<i>α</i> + <i>k</i>, <i>β</i> + <i>m</i>) posterior</p>
+  <p>Add the good reviews to <i>α</i>, the bad ones to <i>β</i>. That makes a beta prior easy to read: it counts as <i>α</i> − 1 good and <i>β</i> − 1 bad reviews you had “already seen” before the real ones. The flat prior Beta(1, 1) has seen nothing; “most cafés are decent”, Beta(8, 3), behaves as if it had already seen 7 good reviews and 2 bad.</p>
+  <table class="summary">
+    <thead><tr><th>Café</th><th>Posterior (flat prior)</th><th>Average</th><th>Middle 95%</th></tr></thead>
+    <tbody>
+      <tr><td>4 good of 5</td><td>Beta(5, 2)</td><td>71%</td><td>36% to 96%</td></tr>
+      <tr><td>400 good of 500</td><td>Beta(401, 101)</td><td>80%</td><td>76% to 83%</td></tr>
+    </tbody>
+  </table>
+  <p>The posterior average, (<i>α</i> + <i>k</i>) / (<i>α</i> + <i>β</i> + <i>n</i>), is a compromise between the prior’s average and the observed share, weighted by how many reviews each stands for. For the small café the 4 of 5 is pulled from 80% to 71%, because a flat prior adds the equivalent of one good and one bad review. For the big café the prior’s two pretend reviews are swamped by 500 real ones. This is Laplace’s rule of succession from the <a href="../probability/beta.html#learn">Beta page</a>, now with its reason.</p>
+  <p>The shortcut needs a beta prior. Your painted belief isn’t one, so for it the page simply multiplies at 1,000 points along the axis, which takes a computer no time. Both are the same rule; the beta–binomial pair is just the case where the answer has a name. The next page meets other such pairs and asks how to pick a prior.</p>
+</section>
+
+<!-- 5 -->
+<section id="compare">
+  <div class="secnum">05</div>
+  <h2>Which is better?</h2>
+  <p>A posterior answers questions directly. Is the big café better than the small one? Draw a true rate for each from its posterior, compare, and repeat: the share of draws where B comes out higher is the probability that B is better, given the data and the priors.</p>
+
+  <div class="widget">
+    <p class="widget-title">Two posteriors, side by side</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Data">
+        <button class="btn on" data-cp="0" aria-pressed="true">the two cafés</button>
+        <button class="btn" data-cp="1" aria-pressed="false">the button test</button>
+      </div>
+      <button class="btn primary" id="cpGo">Draw 1,000 pairs</button>
+      <button class="btn" id="cpReset">Clear</button>
+    </div>
+    <canvas id="cpChart" style="height:420px" role="img" aria-label="Top: the two posterior curves on one axis. Bottom: pairs of rates drawn from them as dots, the first rate across and the second up, with the diagonal where they are equal; dots above it are pairs where the second is higher"></canvas>
+    <div class="legend">
+      <span><i class="sw line" style="border-color:var(--ink-3)"></i><span id="cpLegA">A</span></span>
+      <span><i class="sw line" style="border-color:var(--accent)"></i><span id="cpLegB">B</span></span>
+      <span><i class="sw dot" style="background:var(--accent)"></i><span>a pair where B is higher</span></span>
+    </div>
+    <div class="readout" id="cpRead" aria-live="polite"></div>
+  </div>
+
+  <p>For the cafés, B is better in about 65% of draws. The small café’s curve is so wide that it might well be the better one; four good reviews out of five simply can’t rule that out.</p>
+  <p>Now the button test from the start of the series: gray A had 50 clicks from 1,000 visitors, orange B 64 from 1,000. With flat priors the posteriors are Beta(51, 951) and Beta(65, 937), and B is higher in <strong>91%</strong> of draws. Compare the <a href="p-values.html">p-value</a> for the same data, 0.21. They answer different questions. The p-value asks how often chance alone would produce a gap this big if the buttons were equal. The 91% is the probability that orange really is better, given flat priors and the data. Neither says the gain is large: B beats A by more than a full point (6% against 5%) in only about 65% of draws. Ranges and probabilities like these, read straight off a posterior, are the subject of credible intervals, two pages on.</p>
+</section>
+
+<!-- 6 -->
+<section id="assumes">
+  <div class="secnum">06</div>
+  <h2>What the curve takes on trust</h2>
+  <p>The posterior is exactly right, but only for the model it was given. The likelihood assumed that every review is an independent draw from the same true rate, and the curve cannot check that.</p>
+  <ul>
+    <li><strong>Who writes reviews.</strong> People with strong feelings post more than people who had a fine lunch. The posterior learns about the rate among reviewers, not among customers: the problem of <a href="selection-bias.html">Who’s missing?</a>. A bigger pile of reviews narrows the curve around the wrong place.</li>
+    <li><strong>Reviews that aren’t independent.</strong> Ten reviews from one office outing, or a batch of fake five-star reviews, count as ten pieces of evidence when they are closer to one. The curve gets narrower than the evidence justifies.</li>
+    <li><strong>A rate that changes.</strong> A new chef arrives. The model treats a three-year-old review as just as informative as yesterday’s, so the posterior trails behind the café as it is now.</li>
+    <li><strong>A prior that rules things out.</strong> Paint zero over part of the axis and no amount of data can bring it back, because zero times any likelihood is zero. A prior should be small where you doubt, never zero unless the value is truly impossible.</li>
+  </ul>
+  <p>A narrow posterior means the data pinned <i>p</i> down <em>if</em> the model is right. Whether the model is right is a separate question, and the narrowness gives no warning.</p>
+</section>
+
+<!-- 7 -->
+<section id="uses">
+  <div class="secnum">07</div>
+  <h2>Where you will meet it</h2>
+  <div class="cards">
+    <div class="card"><h4>Ratings and rankings</h4><p>Some sites rank items by a posterior average instead of the raw average, adding a few pretend average ratings so that one five-star review can’t top the chart.</p></div>
+    <div class="card"><h4>A/B testing tools</h4><p>Many report a “probability to beat control”, computed exactly as the button test was here: two beta posteriors and the share of draws where B wins.</p></div>
+    <div class="card"><h4>Clinical trials</h4><p>Bayesian trial designs update the posterior for a treatment’s effect as patients are followed, and can stop early when it is clearly good or clearly useless.</p></div>
+    <div class="card"><h4>Choosing while learning</h4><p>Thompson sampling shows each visitor the option whose draw from its posterior is highest, so better options win more traffic as evidence builds.</p></div>
+    <div class="card"><h4>Sports</h4><p>A batter who starts the season 4 for 5 is not a .800 hitter. Shrinking early averages toward the league’s, as the beta prior does, predicts the rest of the season better.</p></div>
+    <div class="card"><h4>Spam filters and recommenders</h4><p>Counts of how often a word appears in spam, or how often a user clicks a kind of item, are updated the same way as each new message or click arrives.</p></div>
+  </div>
+
+  <h3>Check yourself</h3>
+  <div class="widget">
+    <div class="quiz" id="quiz"></div>
+    <div class="readout" id="quizScore" style="margin-top:10px" aria-live="polite"></div>
+  </div>
+
+  <p>Sources: the button test is the running example from <a href="is-it-real.html">Is that pattern real?</a>; the beta–binomial updating rule and the rule of succession go back to P.-S. Laplace, “Mémoire sur la probabilité des causes par les événements” (1774).</p>
+  <p>Next, the prior itself: what happens when two people start from different curves, how quickly data brings them together, and why some priors can never be talked out of their mistakes. <strong>Choosing priors</strong> (coming soon).</p>
+</section>
+</main>
+
+<script src="../assets/explainer.js"></script>
+<script>
+(function(){
+'use strict';
+const {$, $$, C, clamp, comma, MONO, TAU, RM, fit, redraws, dot, vline, tag, tagAt, yGrid, roundRect, bindRange, pressSeg, shuffled, binom, lgam, gammaS} = XP.lib;
+
+/* ---------- shared: beliefs on a grid ---------- */
+const GN = 1000, GP = new Float64Array(GN), DP = 1 / GN;
+for (let i = 0; i < GN; i++) GP[i] = (i + .5) / GN;
+const betaLog = (a, b, p) => (a - 1) * Math.log(p) + (b - 1) * Math.log(1 - p) + lgam(a + b) - lgam(a) - lgam(b);
+function betaArr(a, b){ const r = new Float64Array(GN); for (let i = 0; i < GN; i++) r[i] = Math.exp(betaLog(a, b, GP[i])); return r; }
+const FLAT = new Float64Array(GN).fill(1), DECENT = betaArr(8, 3);
+function normalize(r){ let s = 0; for (let i = 0; i < GN; i++) s += r[i]; s *= DP; if (s > 0) for (let i = 0; i < GN; i++) r[i] /= s; return r; }
+function postArr(prior, k, m){
+  const r = new Float64Array(GN); let mx = -Infinity;
+  const lp = new Float64Array(GN);
+  for (let i = 0; i < GN; i++) { const v = prior[i] > 0 ? Math.log(prior[i]) + k * Math.log(GP[i]) + m * Math.log(1 - GP[i]) : -Infinity; lp[i] = v; if (v > mx) mx = v; }
+  for (let i = 0; i < GN; i++) r[i] = lp[i] === -Infinity ? 0 : Math.exp(lp[i] - mx);
+  return normalize(r);
+}
+function summary(r){
+  let m = 0, c = 0, lo = null, hi = null, med = null;
+  for (let i = 0; i < GN; i++) m += GP[i] * r[i] * DP;
+  for (let i = 0; i < GN; i++) { c += r[i] * DP; if (lo == null && c >= .025) lo = GP[i]; if (med == null && c >= .5) med = GP[i]; if (hi == null && c >= .975) hi = GP[i]; }
+  return {mean: m, lo: lo == null ? 0 : lo, hi: hi == null ? 1 : hi, med};
+}
+const above = (r, x) => { let s = 0; for (let i = 0; i < GN; i++) if (GP[i] > x) s += r[i] * DP; return s; };
+const maxOf = r => { let m = 0; for (let i = 0; i < GN; i++) if (r[i] > m) m = r[i]; return m; };
+const P0 = x => Math.round(100 * x) + '%';
+const P1 = x => (100 * x).toFixed(1) + '%';
+function txt(ctx, s, x, y, color, align, font, base){
+  ctx.font = font || '11px ' + MONO; ctx.fillStyle = color; ctx.textAlign = align || 'left'; ctx.textBaseline = base || 'top'; ctx.fillText(s, x, y);
+}
+/* a density curve on a grid, inside x-range [x0, x1] of p */
+function curve(ctx, r, xs, ys, color, opt){
+  opt = opt || {};
+  const x0 = opt.x0 != null ? opt.x0 : 0, x1 = opt.x1 != null ? opt.x1 : 1, upto = opt.upto != null ? opt.upto : 1;
+  const i0 = Math.max(0, Math.floor(x0 * GN)), i1 = Math.min(GN - 1, Math.ceil(Math.min(x1, upto) * GN) - 1);
+  if (i1 < i0) return;
+  ctx.save();
+  if (opt.fill) {
+    ctx.beginPath(); ctx.moveTo(xs(GP[i0]), ys(0));
+    for (let i = i0; i <= i1; i++) ctx.lineTo(xs(GP[i]), ys(r[i]));
+    ctx.lineTo(xs(GP[i1]), ys(0)); ctx.closePath(); ctx.fillStyle = opt.fill; ctx.fill();
+  }
+  ctx.strokeStyle = color; ctx.lineWidth = opt.lw || 2.2; ctx.lineJoin = 'round'; if (opt.dash) ctx.setLineDash(opt.dash);
+  ctx.beginPath();
+  for (let i = i0; i <= i1; i++) { const x = xs(GP[i]), y = ys(r[i]); i === i0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+  ctx.stroke(); ctx.restore();
+}
+function shade(ctx, r, xs, ys, lo, hi, color){
+  ctx.save(); ctx.beginPath();
+  const i0 = Math.floor(lo * GN), i1 = Math.min(GN - 1, Math.ceil(hi * GN));
+  ctx.moveTo(xs(GP[i0]), ys(0));
+  for (let i = i0; i <= i1; i++) ctx.lineTo(xs(GP[i]), ys(r[i]));
+  ctx.lineTo(xs(GP[i1]), ys(0)); ctx.closePath(); ctx.fillStyle = color; ctx.fill(); ctx.restore();
+}
+function pAxis(ctx, X0, X1, Y0, lo, hi, step){
+  lo = lo || 0; hi = hi == null ? 1 : hi; step = step || .25;
+  const xs = p => X0 + (p - lo) / (hi - lo) * (X1 - X0), ink3 = C('--ink-3');
+  ctx.strokeStyle = ink3; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X0, Y0 + .5); ctx.lineTo(X1, Y0 + .5); ctx.stroke();
+  for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + 1e-9; v += step) { vline(ctx, xs(v), Y0, Y0 + 4, ink3, null, 1); txt(ctx, +(100 * v).toFixed(1) + '%', xs(v), Y0 + 6, ink3, 'center'); }
+  return xs;
+}
+function panelTitle(ctx, s, x, y, color){ txt(ctx, s, x, y, color || C('--ink-2'), 'left', '600 12px ' + MONO); }
+
+/* the painted belief, shared by sections 1–3 */
+const PB = 50;
+const BELIEF = {w: new Float64Array(PB), subs: [], arr: null};
+function beliefArr(){
+  if (BELIEF.arr) return BELIEF.arr;
+  const r = new Float64Array(GN); let any = false;
+  for (let i = 0; i < GN; i++) { r[i] = BELIEF.w[Math.min(PB - 1, Math.floor(GP[i] * PB))]; if (r[i] > 0) any = true; }
+  BELIEF.arr = any ? normalize(r) : FLAT;
+  return BELIEF.arr;
+}
+function setBelief(fn){ for (let j = 0; j < PB; j++) BELIEF.w[j] = Math.max(0, fn((j + .5) / PB)); BELIEF.arr = null; BELIEF.subs.forEach(f => f()); }
+
+/* ---------- hero: two cafés ---------- */
+(function(){
+  const cv = $('#heroChart'), go = $('#heroGo'), skip = $('#heroSkip'), hint = $('#heroHint');
+  const CAFES = [{name: 'Café A', d: '4 good of 5', r: postArr(FLAT, 4, 1)}, {name: 'Café B', d: '400 good of 500', r: postArr(FLAT, 400, 100)}];
+  CAFES.forEach(c => { c.s = summary(c.r); c.mx = maxOf(c.r); });
+  const range = [null, null];
+  let drag = -1, a0 = 0, shown = 0, timer = null;
+  function geo(){ const r = cv.getBoundingClientRect(), rh = (r.height - 8) / 2; return {X0: 18, X1: r.width - 18, rows: [0, 1].map(k => ({top: 4 + k * rh, Y1: 4 + k * rh + 26, Y0: 4 + k * rh + rh - 32}))}; }
+  function draw(){
+    const {ctx} = fit(cv), G = geo(), acc = C('--accent'), gold = C('--gold');
+    CAFES.forEach((c, k) => {
+      const R = G.rows[k], xs = pAxis(ctx, G.X0, G.X1, R.Y0), ys = v => R.Y0 - v / c.mx * (R.Y0 - R.Y1) * shown;
+      panelTitle(ctx, `${c.name} · ${c.d}`, G.X0, R.top + 2, C('--ink'));
+      const g = range[k];
+      if (g) {
+        const a = Math.min(g[0], g[1]), b = Math.max(g[0], g[1]);
+        ctx.fillStyle = C('--gold-soft'); ctx.fillRect(xs(a), R.Y1, Math.max(2, xs(b) - xs(a)), R.Y0 - R.Y1);
+        vline(ctx, xs(a), R.Y1, R.Y0, gold, null, 2); vline(ctx, xs(b), R.Y1, R.Y0, gold, null, 2);
+      }
+      if (shown > 0) {
+        shade(ctx, c.r, xs, ys, c.s.lo, c.s.hi, C('--accent-soft'));
+        curve(ctx, c.r, xs, ys, acc, {lw: 2.4});
+        if (shown >= 1) tag(ctx, `middle 95%: ${P0(c.s.lo)}–${P0(c.s.hi)}`, xs(c.s.lo) - 6, R.Y1 - 2, acc, 'right');
+      }
+      ctx.fillStyle = C('--ink'); ctx.beginPath(); const x8 = xs(.8); ctx.moveTo(x8, R.Y0 + 1); ctx.lineTo(x8 - 4, R.Y0 + 8); ctx.lineTo(x8 + 4, R.Y0 + 8); ctx.closePath(); ctx.fill();
+    });
+  }
+  function fromEv(e){
+    const r = cv.getBoundingClientRect(), G = geo(), x = e.clientX - r.left, y = e.clientY - r.top;
+    return {k: y < G.rows[1].top ? 0 : 1, p: clamp((x - G.X0) / (G.X1 - G.X0), 0, 1)};
+  }
+  cv.addEventListener('pointerdown', e => {
+    const {k, p} = fromEv(e); drag = k; a0 = p; range[k] = [p, p];
+    try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+    draw();
+  });
+  cv.addEventListener('pointermove', e => { if (drag < 0) return; const {p} = fromEv(e); range[drag] = [a0, p]; draw(); });
+  const end = () => {
+    if (drag < 0) return;
+    const g = range[drag]; if (Math.abs(g[1] - g[0]) < .01) { range[drag] = [Math.max(0, g[0] - .05), Math.min(1, g[0] + .05)]; }
+    drag = -1; draw();
+    if (range[0] && range[1]) { go.disabled = false; hint.textContent = 'Now show what the reviews allow.'; }
+    else hint.textContent = 'Now mark the other café.';
+  };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  function finish(){
+    const say = k => {
+      const g = range[k], c = CAFES[k], s = c.s;
+      const theirs = g ? ` You marked <b style="color:var(--gold)">${P0(Math.min(...g))}–${P0(Math.max(...g))}</b> (${Math.round(100 * Math.abs(g[1] - g[0]))} points wide).` : '';
+      return `<b>${c.name}</b>: the reviews allow ${P0(s.lo)}–${P0(s.hi)}, ${Math.round(100 * (s.hi - s.lo))} points wide.${theirs}`;
+    };
+    hint.innerHTML = `${say(0)}<br>${say(1)}<br>Both got 80% good reviews (▲). What differs is how much the reviews pin the rate down.`;
+  }
+  go.addEventListener('click', () => {
+    if (timer) clearInterval(timer);
+    if (RM) { shown = 1; draw(); finish(); return; }
+    const t0 = performance.now();
+    timer = setInterval(() => { shown = Math.min(1, (performance.now() - t0) / 700); draw(); if (shown >= 1) { clearInterval(timer); timer = null; finish(); } }, 25);
+  });
+  skip.addEventListener('click', () => { go.disabled = false; hint.textContent = 'No guess: just show the curves.'; });
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- 1. paint your belief ---------- */
+(function(){
+  const cv = $('#paintChart');
+  let painting = false, last = null;
+  const PRE = {flat: () => 1, decent: p => Math.exp(betaLog(8, 3, p)), middle: p => Math.exp(betaLog(3, 3, p))};
+  function geo(){ const r = cv.getBoundingClientRect(); return {X0: 18, X1: r.width - 18, Y1: 14, Y0: r.height - 28}; }
+  function draw(){
+    const {ctx} = fit(cv), G = geo(), xs = pAxis(ctx, G.X0, G.X1, G.Y0);
+    let mx = 0; for (let j = 0; j < PB; j++) mx = Math.max(mx, BELIEF.w[j]);
+    const bw = (G.X1 - G.X0) / PB, gold = C('--gold');
+    for (let j = 0; j < PB; j++) {
+      const h = mx > 0 ? BELIEF.w[j] / mx * (G.Y0 - G.Y1) : 0;
+      ctx.fillStyle = gold; if (h > .5) ctx.fillRect(G.X0 + j * bw + .5, G.Y0 - h, Math.max(1, bw - 1), h);
+    }
+    if (mx === 0) txt(ctx, 'paint something: every rate is ruled out', (G.X0 + G.X1) / 2, (G.Y0 + G.Y1) / 2, C('--zero'), 'center', '13px ' + MONO, 'middle');
+    txt(ctx, 'more plausible ↑', G.X0, G.Y1 - 12, C('--ink-3'));
+    const r = beliefArr(), s = summary(r);
+    $('#paintRead').innerHTML = mx === 0 ? 'Nothing painted: the page will treat this as flat.' :
+      `chance the café is better than a coin flip (p &gt; 50%): <b>${P0(above(r, .5))}</b> · chance it is excellent (p &gt; 90%): <b>${P0(above(r, .9))}</b> · average under your belief: <b>${P0(s.mean)}</b>`;
+  }
+  function paint(e){
+    const r = cv.getBoundingClientRect(), G = geo(), x = e.clientX - r.left, y = e.clientY - r.top;
+    const j = clamp(Math.floor((x - G.X0) / (G.X1 - G.X0) * PB), 0, PB - 1);
+    let mx = 0; for (let i = 0; i < PB; i++) mx = Math.max(mx, BELIEF.w[i]);
+    if (!(mx > 0)) mx = 1;
+    const v = clamp((G.Y0 - y) / (G.Y0 - G.Y1), 0, 1) * mx;
+    if (last == null) BELIEF.w[j] = v;
+    else { const [j0, v0] = last, n = Math.abs(j - j0); for (let t = 0; t <= n; t++) { const jj = j0 + Math.sign(j - j0) * t; BELIEF.w[jj] = n ? v0 + (v - v0) * t / n : v; } }
+    last = [j, v]; BELIEF.arr = null; pressSeg('[data-pa]', 'pa', '');
+    BELIEF.subs.forEach(f => f());
+  }
+  cv.addEventListener('pointerdown', e => { painting = true; last = null; try { cv.setPointerCapture(e.pointerId); } catch (_) {} paint(e); });
+  cv.addEventListener('pointermove', e => { if (painting) paint(e); });
+  const stop = () => { painting = false; last = null; };
+  cv.addEventListener('pointerup', stop); cv.addEventListener('pointercancel', stop);
+  $$('[data-pa]').forEach(b => b.addEventListener('click', () => { pressSeg('[data-pa]', 'pa', b.dataset.pa); setBelief(PRE[b.dataset.pa]); }));
+  BELIEF.subs.push(draw);
+  pressSeg('[data-pa]', 'pa', 'decent'); setBelief(PRE.decent);
+  redraws.push(draw);
+})();
+
+/* ---------- 2. keep the worlds that fit ---------- */
+(function(){
+  const cv = $('#spChart'), NB = 40;
+  let pr = 0, n = 5, k = 4, exact = false, opened = 0, kept = 0, sumKept = 0, hist = new Float64Array(NB), dots = [], timer = null;
+  const prior = () => pr ? beliefArr() : FLAT;
+  function cdf(){ const r = prior(), c = new Float64Array(GN); let s = 0; for (let i = 0; i < GN; i++) { s += r[i] * DP; c[i] = s; } return c; }
+  let C_ = cdf();
+  function draw1(){
+    const c = C_, u = Math.random() * c[GN - 1]; let lo = 0, hi = GN - 1;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (c[mid] < u) lo = mid + 1; else hi = mid; }
+    return (lo + Math.random()) / GN;
+  }
+  function reset(){ if (timer) { clearInterval(timer); timer = null; } opened = 0; kept = 0; sumKept = 0; hist = new Float64Array(NB); dots = []; C_ = cdf(); draw(); }
+  function open(m){
+    for (let i = 0; i < m; i++) {
+      const p = draw1(), ok = binom(n, p) === k;
+      opened++; if (ok) { kept++; sumKept += p; hist[Math.min(NB - 1, Math.floor(p * NB))]++; }
+      dots.push([p, Math.random(), ok]);
+    }
+    if (dots.length > 1500) dots = dots.slice(dots.length - 1500);
+  }
+  function run(total){
+    if (timer) clearInterval(timer);
+    if (RM || total > 1000) { open(total); draw(); return; }
+    let left = total;
+    timer = setInterval(() => { const m = Math.min(50, left); open(m); left -= m; draw(); if (left <= 0) { clearInterval(timer); timer = null; } }, 25);
+  }
+  function draw(){
+    const {ctx, w, h} = fit(cv), X0 = 18, X1 = w - 18, acc = C('--accent'), ink3 = C('--ink-3');
+    const T0 = 22, T1 = 118, xs = p => X0 + p * (X1 - X0);
+    panelTitle(ctx, w < 560 ? `possible cafés: ${comma(opened)}` : `possible cafés: the latest ${comma(Math.min(dots.length, 1500))} of ${comma(opened)}`, X0, 2);
+    dots.forEach(([p, y, ok]) => { if (ok) return; ctx.globalAlpha = .28; ctx.fillStyle = ink3; dot(ctx, xs(p), T0 + 4 + y * (T1 - T0 - 8), 2); });
+    ctx.globalAlpha = 1;
+    dots.forEach(([p, y, ok]) => { if (!ok) return; ctx.fillStyle = acc; dot(ctx, xs(p), T0 + 4 + y * (T1 - T0 - 8), 2.6); });
+    const Y1 = T1 + 40, Y0 = h - 26;
+    panelTitle(ctx, w < 560 ? `rates of the ${comma(kept)} with ${k} of ${n}` : `true rates of the ${comma(kept)} cafés with exactly ${k} good of ${n}`, X0, T1 + 14);
+    pAxis(ctx, X0, X1, Y0);
+    const ex = postArr(prior(), k, n - k), bw = 1 / NB;
+    let ymax = Math.max(maxOf(ex), maxOf(prior()));
+    const dens = Array.from(hist, c => kept ? c / (kept * bw) : 0);
+    ymax = Math.max(ymax, ...dens) * 1.08;
+    const ys = v => Y0 - v / ymax * (Y0 - Y1);
+    dens.forEach((d, j) => { if (!d) return; const xa = xs(j * bw), xb = xs((j + 1) * bw); ctx.fillStyle = C('--accent-soft'); ctx.fillRect(xa + .5, ys(d), xb - xa - 1, Y0 - ys(d)); ctx.fillStyle = acc; ctx.fillRect(xa + .5, ys(d), xb - xa - 1, 2); });
+    curve(ctx, prior(), xs, ys, ink3, {dash: [5, 4], lw: 1.6});
+    if (exact) curve(ctx, ex, xs, ys, C('--ink'), {lw: 2.2});
+    if (!kept) txt(ctx, 'open some cafés', (X0 + X1) / 2, (Y0 + Y1) / 2, ink3, 'center', '13px ' + MONO, 'middle');
+    const es = summary(ex);
+    $('#spRead').innerHTML = opened ? `${comma(opened)} cafés opened · <b>${comma(kept)}</b> got exactly ${k} good of ${n}: 1 in ${kept ? (opened / kept).toFixed(1) : '—'} survived<br>` +
+      `average true rate of the survivors: <b>${kept ? P1(sumKept / kept) : '—'}</b> · exact posterior average: ${P1(es.mean)}` :
+      `Each café gets a true rate from the prior and ${n} chance reviews; only those with exactly ${k} good survive.`;
+  }
+  bindRange($('#spN'), $('#spNOut'), v => {
+    n = v; const kk = $('#spK'); kk.max = n; if (k > n) { kk.value = n; } k = +kk.value; $('#spKOut').textContent = k; reset();
+  });
+  bindRange($('#spK'), $('#spKOut'), v => { k = v; reset(); });
+  $$('[data-sp]').forEach(b => b.addEventListener('click', () => { pr = +b.dataset.sp; pressSeg('[data-sp]', 'sp', pr); reset(); }));
+  $('#spGo').addEventListener('click', () => run(1000));
+  $('#spGo10').addEventListener('click', () => run(10000));
+  $('#spReset').addEventListener('click', reset);
+  $('#spExact').addEventListener('click', () => { exact = !exact; $('#spExact').setAttribute('aria-pressed', exact); $('#spExact').classList.toggle('on', exact); $('#spExactLeg').hidden = !exact; draw(); });
+  BELIEF.subs.push(() => { if (pr) reset(); });
+  redraws.push(draw);
+})();
+
+/* ---------- 3. ★ the updater ---------- */
+(function(){
+  const cv = $('#upChart');
+  let pr = 0, seq = [], shown = 0, ghost = null, secret = null, reveal = false, timer = null, sweep = null;
+  const prior = () => pr === 0 ? FLAT : pr === 1 ? DECENT : beliefArr();
+  const counts = t => { let k = 0; for (let i = 0; i < t; i++) k += seq[i]; return [k, t - k]; };
+  function history(s){
+    const out = [], P = prior();
+    let k = 0, m = 0;
+    for (let t = 0; t <= s.length; t++) {
+      if (t > 0) { if (s[t - 1]) k++; else m++; }
+      out.push(summary(postArr(P, k, m)));
+    }
+    return out;
+  }
+  let hist = history(seq);
+  function stop(){ if (timer) { clearInterval(timer); timer = null; } sweep = null; }
+  function add(v){ stop(); ghost = null; seq.push(v); shown = seq.length; hist = history(seq); draw(); }
+  function draw(){
+    const {ctx, w, h} = fit(cv), X0 = 18, X1 = w - 18, acc = C('--accent'), ink = C('--ink'), ink3 = C('--ink-3'), zero = C('--zero');
+    const [k, m] = counts(shown), P = prior(), L = new Float64Array(GN);
+    let lmx = -Infinity;
+    for (let i = 0; i < GN; i++) { L[i] = k * Math.log(GP[i]) + m * Math.log(1 - GP[i]); if (L[i] > lmx) lmx = L[i]; }
+    for (let i = 0; i < GN; i++) L[i] = Math.exp(L[i] - lmx);
+    const post = postArr(P, k, m), s = summary(post);
+    const bands = [[20, 92], [118, 190], [216, 330], [390, h - 26]];
+    const xs = p => X0 + p * (X1 - X0);
+    /* prior */
+    let [a, b] = bands[0], pm = maxOf(P);
+    panelTitle(ctx, 'prior: belief before these reviews', X0, a - 18);
+    vline(ctx, X0, a, b, C('--line'), null, 1); ctx.strokeStyle = C('--line'); ctx.beginPath(); ctx.moveTo(X0, b + .5); ctx.lineTo(X1, b + .5); ctx.stroke();
+    curve(ctx, P, xs, v => b - v / pm * (b - a), ink3, {dash: [5, 4], lw: 2});
+    /* likelihood */
+    [a, b] = bands[1];
+    panelTitle(ctx, `× likelihood of ${k} good, ${m} bad${shown ? '' : ' (no reviews yet: flat)'}`, X0, a - 18);
+    ctx.strokeStyle = C('--line'); ctx.beginPath(); ctx.moveTo(X0, b + .5); ctx.lineTo(X1, b + .5); ctx.stroke();
+    curve(ctx, L, xs, v => b - v * (b - a), acc, {lw: 2.2});
+    /* posterior */
+    [a, b] = bands[2];
+    const qm = Math.max(maxOf(post), pm * .3);
+    const ys = v => b - v / qm * (b - a);
+    panelTitle(ctx, '= posterior, rescaled to area 1', X0, a - 18, ink);
+    pAxis(ctx, X0, X1, b);
+    curve(ctx, P, xs, ys, ink3, {dash: [5, 4], lw: 1.3});
+    const upto = sweep != null ? sweep : 1;
+    shade(ctx, post, xs, ys, s.lo, Math.min(s.hi, upto), C('--accent-soft'));
+    curve(ctx, post, xs, ys, ink, {lw: 2.5, upto});
+    if (sweep != null) {
+      const i = Math.min(GN - 1, Math.floor(upto * GN)), x = xs(GP[i]);
+      vline(ctx, x, bands[0][0], b, C('--ink-2'), [3, 3], 1);
+      ctx.fillStyle = ink3; dot(ctx, x, bands[0][1] - P[i] / pm * (bands[0][1] - bands[0][0]), 4);
+      ctx.fillStyle = acc; dot(ctx, x, bands[1][1] - L[i] * (bands[1][1] - bands[1][0]), 4);
+      ctx.fillStyle = ink; dot(ctx, x, ys(post[i]), 4.5);
+      tagAt(ctx, `p = ${P0(GP[i])}`, x, bands[1][0] - 16, C('--ink-2'), X0, X1);
+    } else tagAt(ctx, `middle 95%: ${P0(s.lo)}–${P0(s.hi)}`, xs(s.hi), a + 4, acc, X0, X1);
+    if (reveal && secret != null) [0, 1, 2].forEach(j => vline(ctx, xs(secret), bands[j][0], bands[j][1], zero, null, 2));
+    /* history */
+    [a, b] = bands[3];
+    const n = Math.max(10, seq.length), hx = t => X0 + 34 + t / n * (X1 - X0 - 40), hy = p => b - p * (b - a);
+    panelTitle(ctx, w < 560 ? 'history: center, middle 95%' : 'history: center and middle 95% after each review', X0, a - 22);
+    yGrid(ctx, X0 + 34, X1, hy, [0, .5, 1], v => P0(v));
+    ctx.strokeStyle = ink3; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X0 + 34, b + .5); ctx.lineTo(X1, b + .5); ctx.stroke();
+    txt(ctx, '0', hx(0), b + 5, ink3, 'center'); txt(ctx, comma(n) + ' reviews', hx(n), b + 5, ink3, 'right');
+    const band = (H, upto, fillC, lineC, lw) => {
+      if (!H || !H.length) return;
+      const T = Math.min(upto, H.length - 1);
+      ctx.beginPath(); for (let t = 0; t <= T; t++) ctx.lineTo(hx(t), hy(H[t].hi)); for (let t = T; t >= 0; t--) ctx.lineTo(hx(t), hy(H[t].lo)); ctx.closePath();
+      ctx.fillStyle = fillC; ctx.fill();
+      ctx.strokeStyle = lineC; ctx.lineWidth = lw; ctx.beginPath(); for (let t = 0; t <= T; t++) ctx.lineTo(hx(t), hy(H[t].mean)); ctx.stroke();
+    };
+    if (ghost) { ctx.globalAlpha = .45; band(ghost, ghost.length - 1, 'rgba(0,0,0,0)', ink3, 1.5); ctx.setLineDash([]); ctx.globalAlpha = 1; }
+    band(hist, shown, C('--accent-soft'), ink, 2);
+    if (reveal && secret != null) { ctx.save(); ctx.strokeStyle = zero; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(hx(0), hy(secret)); ctx.lineTo(X1, hy(secret)); ctx.stroke(); ctx.restore(); }
+    for (let t = 1; t <= shown && seq.length <= 60; t++) { ctx.fillStyle = seq[t - 1] ? acc : zero; dot(ctx, hx(t), b - 6, 2.2); }
+    const ab = pr === 0 ? [1, 1] : pr === 1 ? [8, 3] : null;
+    $('#upRead').innerHTML = `${shown} review${shown === 1 ? '' : 's'}: ${k} good, ${m} bad · posterior average <b>${P0(s.mean)}</b> · middle 95%: <b>${P0(s.lo)}–${P0(s.hi)}</b>` +
+      (ab ? ` · Beta(${ab[0]} + ${k}, ${ab[1]} + ${m}) = <b>Beta(${ab[0] + k}, ${ab[1] + m})</b>` : ' · (painted prior: multiplied on a grid)') +
+      (secret != null ? (reveal ? `<br>the secret café’s true rate: <b style="color:var(--zero)">${P0(secret)}</b>` : '<br>reviews are coming from a secret café') : '') +
+      (ghost ? '<br>faint line: the same reviews in their previous order' : '');
+  }
+  $('#upGood').addEventListener('click', () => add(1));
+  $('#upBad').addEventListener('click', () => add(0));
+  $('#upSecret').addEventListener('click', () => {
+    if (secret == null) { seq = []; secret = .3 + .65 * Math.random(); reveal = false; $('#upTrueLeg').hidden = true; }
+    stop(); ghost = null;
+    for (let i = 0; i < 10; i++) seq.push(Math.random() < secret ? 1 : 0);
+    shown = seq.length; hist = history(seq); draw();
+  });
+  $('#upReveal').addEventListener('click', () => { if (secret == null) return; reveal = true; $('#upTrueLeg').hidden = false; draw(); });
+  $('#upReset').addEventListener('click', () => { stop(); seq = []; shown = 0; ghost = null; secret = null; reveal = false; $('#upTrueLeg').hidden = true; hist = history(seq); draw(); });
+  $('#upShuffle').addEventListener('click', () => {
+    if (seq.length < 2) return;
+    stop(); ghost = hist; seq = shuffled(seq); hist = history(seq);
+    if (RM) { shown = seq.length; draw(); return; }
+    shown = 0; const per = Math.max(20, Math.min(120, 2400 / seq.length));
+    timer = setInterval(() => { shown++; draw(); if (shown >= seq.length) { clearInterval(timer); timer = null; } }, per);
+  });
+  $('#upSweep').addEventListener('click', () => {
+    stop(); shown = seq.length;
+    if (RM) { draw(); return; }
+    const t0 = performance.now();
+    timer = setInterval(() => { sweep = Math.min(1, (performance.now() - t0) / 2500); draw(); if (sweep >= 1) { stop(); draw(); } }, 25);
+  });
+  $$('[data-up]').forEach(b => b.addEventListener('click', () => { pr = +b.dataset.up; pressSeg('[data-up]', 'up', pr); stop(); ghost = null; hist = history(seq); shown = seq.length; draw(); }));
+  BELIEF.subs.push(() => { if (pr === 2) { hist = history(seq); draw(); } });
+  seq = [1, 1, 0, 1, 1]; shown = seq.length; hist = history(seq);
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- 5. two posteriors ---------- */
+(function(){
+  const cv = $('#cpChart');
+  const SETS = [
+    {A: [5, 2], B: [401, 101], la: 'Café A: 4 of 5 → Beta(5, 2)', lb: 'Café B: 400 of 500 → Beta(401, 101)', lo: 0, hi: 1, step: .25},
+    {A: [51, 951], B: [65, 937], la: 'gray A: 50 of 1,000 → Beta(51, 951)', lb: 'orange B: 64 of 1,000 → Beta(65, 937)', lo: .02, hi: .1, step: .02}
+  ];
+  let si = 0, pairs = [], nB = 0;
+  const betaS = (a, b) => { const x = gammaS(a), y = gammaS(b); return x / (x + y); };
+  function exactP(S){
+    let FB = 0, sum = 0, cumA = 0;
+    /* P(B > A) = ∫ fA(x) (1 − FB(x)) dx */
+    const fa = x => Math.exp(betaLog(S.A[0], S.A[1], x)), fb = x => Math.exp(betaLog(S.B[0], S.B[1], x));
+    const lo2 = 1e-6, hi2 = 1 - 1e-6, M = 20000, d = (hi2 - lo2) / M;
+    for (let i = 0; i < M; i++) { const x = lo2 + (i + .5) * d; sum += fa(x) * (1 - FB) * d; FB += fb(x) * d; cumA += fa(x) * d; }
+    return sum / cumA;
+  }
+  SETS.forEach(S => { S.exact = exactP(S); });
+  function geo(w, h){ return {X0: 46, X1: w - 14, T1: 24, T0: 128, S1: 170, S0: h - 30}; }
+  function draw(){
+    const {ctx, w, h} = fit(cv), S = SETS[si], G = geo(w, h), acc = C('--accent'), ink3 = C('--ink-3');
+    const ra = new Float64Array(GN), rb = new Float64Array(GN);
+    for (let i = 0; i < GN; i++) { ra[i] = Math.exp(betaLog(S.A[0], S.A[1], GP[i])); rb[i] = Math.exp(betaLog(S.B[0], S.B[1], GP[i])); }
+    const xs = p => G.X0 + (p - S.lo) / (S.hi - S.lo) * (G.X1 - G.X0);
+    pAxis(ctx, G.X0, G.X1, G.T0, S.lo, S.hi, S.step);
+    const sc = (r, y0, y1) => { const m = maxOf(r); return v => y0 - v / m * (y0 - y1); };
+    curve(ctx, ra, xs, sc(ra, G.T0, G.T1), ink3, {lw: 2.4, x0: S.lo, x1: S.hi, fill: 'rgba(127,127,127,.12)'});
+    curve(ctx, rb, xs, sc(rb, G.T0, G.T1), acc, {lw: 2.4, x0: S.lo, x1: S.hi, fill: C('--accent-soft')});
+    panelTitle(ctx, w < 560 ? 'two posteriors, each to its peak' : 'the two posteriors (each scaled to its own peak)', G.X0, 2);
+    /* scatter */
+    const side = Math.min(G.X1 - G.X0, G.S0 - G.S1), sx0 = G.X0 + (G.X1 - G.X0 - side) / 2, sy0 = G.S0;
+    const px = p => sx0 + (p - S.lo) / (S.hi - S.lo) * side, py = p => sy0 - (p - S.lo) / (S.hi - S.lo) * side;
+    ctx.strokeStyle = C('--line'); ctx.lineWidth = 1; ctx.strokeRect(sx0 + .5, sy0 - side + .5, side, side);
+    ctx.save(); ctx.strokeStyle = C('--ink-2'); ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(px(S.lo), py(S.lo)); ctx.lineTo(px(S.hi), py(S.hi)); ctx.stroke(); ctx.restore();
+    txt(ctx, 'A’s rate →', sx0 + side, sy0 + 6, ink3, 'right');
+    ctx.save(); ctx.translate(sx0 - 8, sy0 - side); ctx.rotate(-Math.PI / 2); txt(ctx, 'B’s rate →', 0, -12, ink3, 'right'); ctx.restore();
+    txt(ctx, 'B higher', px(S.lo) + 6, py(S.hi) + 6, acc, 'left', '600 11px ' + MONO);
+    txt(ctx, 'A higher', px(S.hi) - 6, py(S.lo) - 18, ink3, 'right', '600 11px ' + MONO);
+    pairs.slice(-3000).forEach(([a, b]) => { ctx.fillStyle = b > a ? acc : ink3; ctx.globalAlpha = b > a ? .7 : .5; dot(ctx, px(clamp(a, S.lo, S.hi)), py(clamp(b, S.lo, S.hi)), 1.8); });
+    ctx.globalAlpha = 1;
+    $('#cpLegA').textContent = S.la; $('#cpLegB').textContent = S.lb;
+    $('#cpRead').innerHTML = (pairs.length ? `${comma(pairs.length)} pairs drawn · B higher in <b>${comma(nB)}</b> = <b>${P1(nB / pairs.length)}</b>` : 'Draw pairs of rates, one from each posterior.') +
+      ` · exact P(B &gt; A): ${P1(S.exact)}`;
+  }
+  $('#cpGo').addEventListener('click', () => {
+    const S = SETS[si];
+    for (let i = 0; i < 1000; i++) { const a = betaS(S.A[0], S.A[1]), b = betaS(S.B[0], S.B[1]); pairs.push([a, b]); if (b > a) nB++; }
+    draw();
+  });
+  $('#cpReset').addEventListener('click', () => { pairs = []; nB = 0; draw(); });
+  $$('[data-cp]').forEach(b => b.addEventListener('click', () => { si = +b.dataset.cp; pressSeg('[data-cp]', 'cp', si); pairs = []; nB = 0; draw(); }));
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- 7. quiz ---------- */
+(function(){
+  const Q = [
+    {s: 'Predict: flat prior, and a new café gets 2 good reviews out of 2. Where is the average of the posterior?',
+     o: ['100%', '75%', '50%'], a: 1,
+     e: 'The posterior is Beta(3, 1), with average 3/4. The flat prior counts as one good and one bad pretend review, so 2 of 2 becomes 3 of 4.'},
+    {s: 'After 400 good reviews out of 500, the posterior is narrow, 76% to 83%. Which reading is <em>wrong</em>?',
+     o: ['Given the model and a flat prior, the café’s long-run rate is very likely between 76% and 83%', 'The narrow curve shows that the reviewers are typical of all the café’s customers', 'Another 500 reviews would narrow it further'], a: 1,
+     e: 'The curve assumes the reviews are independent draws from the rate you care about. It cannot check who writes reviews; if reviewers are unusual, it is narrow around the wrong value.'},
+    {s: 'Your prior is Beta(2, 2). You then see 3 good reviews and 1 bad. The posterior is…',
+     o: ['Beta(3, 1)', 'Beta(5, 3)', 'Beta(6, 6)'], a: 1,
+     e: 'Add good reviews to the first number and bad ones to the second: Beta(2 + 3, 2 + 1).'},
+    {s: 'You update after each of 20 reviews; a friend waits and updates once with all 20. You end up with…',
+     o: ['the same posterior', 'a narrower posterior than your friend', 'a posterior that leans toward the most recent reviews'], a: 0,
+     e: 'Multiplying by the likelihood one review at a time or all at once gives the same product, in any order.'},
+    {s: 'Flat prior, data 4 good of 5. In the café simulation, about what share of possible cafés survive?',
+     o: ['About 4 in 5', 'About 1 in 6', 'About 1 in 100'], a: 1,
+     e: 'With a flat prior every count from 0 to 5 good is equally likely overall, so each happens about 1 time in 6. That share is the rescaling number in the denominator.'},
+    {s: 'For the button test, the posterior probability that orange beats gray is 0.91, and the p-value was 0.21. What does the 0.91 say?',
+     o: ['That orange is 91% better than gray', 'Given flat priors and the data, there is a 91% probability that orange’s true click rate is higher', 'That a repeat of the test would be significant 91% of the time'], a: 1,
+     e: 'It is a probability about the unknown rates, given the model and prior. It says nothing on its own about how big the gain is.'},
+    {s: 'A prior paints zero probability on every rate below 50%. The café then gets 0 good reviews out of 100. The posterior…',
+     o: ['moves below 50% once the evidence is strong enough', 'stays above 50%, piled up just above it', 'becomes flat'], a: 1,
+     e: 'Zero times any likelihood is zero, so values the prior ruled out stay ruled out. That is why a prior should be small, not zero, where you merely doubt.'}
+  ];
+  XP.quiz(Q);
+})();
+})();
+</script>
+</body>
+</html>

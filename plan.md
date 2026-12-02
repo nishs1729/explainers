@@ -42,7 +42,7 @@ See [Statistics: how every page works](#statistics-conventions) first.
 
 ### [Bayesian inference](#bayesian-inference)
 - [x] [17. Bayes' theorem](https://nishs1729.github.io/explainers/statistics/bayes-theorem.html)
-- [ ] [18. Updating beliefs](#updating-beliefs)
+- [x] [18. Updating beliefs](https://nishs1729.github.io/explainers/statistics/updating-beliefs.html)
 - [ ] [19. Choosing priors](#priors)
 - [ ] [20. Credible intervals](#credible-intervals)
 - [ ] [21. Comparing models](#model-comparison)
@@ -185,31 +185,6 @@ same numbers on every page that uses them.
 
 Probability as degree of belief, updated by data. Uses the Beta page heavily. Every page
 shows, somewhere, the frequentist answer next to the Bayesian one.
-
-<a id="updating-beliefs"></a>
-### **18. Updating beliefs**
-
-> **Idea:** posterior ∝ prior × likelihood: belief is a distribution, and data reshapes it.
->
-> **Hook:** "One restaurant has 4 of 5 good reviews, another 400 of 500. Which would you trust more?"
->
-> **Predict first:** sketch where you think the posterior for each restaurant sits, and how wide.
->
-> **Sections:**
->   - **Belief as a curve**: a prior over the unknown rate
->   - **Multiply and renormalise**: prior × likelihood, drawn point by point
->   - **The beta–binomial model**: add successes to α and failures to β
->   - **Watch it learn**: one observation at a time
->   - **Same data, any order**: batch vs sequential updating agree
->   - Uses, quiz
->
-> **Widgets:**
->   - ★ Updater: prior, likelihood and posterior stacked; click "good"/"bad" to add a review and watch the posterior shift and narrow
->   - Two restaurants side by side
->
-> **Data:** button test (posteriors for A and B, P(B > A) ≈ 0.91).
->
-> **Links:** builds on Beta, Binomial, Likelihood, Bayes' theorem.
 
 <a id="priors"></a>
 ### **19. Choosing priors**
