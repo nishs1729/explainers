@@ -522,7 +522,8 @@
     o = Object.assign({
       range: 2.1, height: [420, 340], yaw: -0.62, pitch: 0.46, target: [0.5, 0.5, 0.4],
       floor: 3, floorGrid: true, cube: true, points: [], drops: true, dur: 1200, draw: null,
-      axes: null             // {names: [x, y, z], color, len}: named measurement axes instead of î, ĵ, k̂; false: none
+      axes: null,            // {names: [x, y, z], color, len}: named measurement axes instead of î, ĵ, k̂; false: none
+      grab: null             // grab(pointerEvent) → true when the page takes this drag itself (no orbit)
     }, o || {});
     canvas.classList.add('stg-canvas', 'can-grab');
     const st = {canvas, o};
@@ -618,6 +619,7 @@
     /* orbit */
     let drag = null;
     canvas.addEventListener('pointerdown', e => {
+      if (o.grab && o.grab(e)) return;
       if (camStop) camStop();
       drag = {x: e.clientX, y: e.clientY, yaw: cam.yaw, pitch: cam.pitch};
       canvas.classList.add('grabbing');
