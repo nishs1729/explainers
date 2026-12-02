@@ -168,7 +168,7 @@ window.EXPLAINERS = {
           "id": "bayesian-inference",
           "title": "Bayesian inference",
           "blurb": "Probability as a degree of belief, updated by data. It starts from likelihood, the idea the classical tests and Bayesian methods share.",
-          "topics": ["likelihood"]
+          "topics": ["likelihood", "bayes-theorem"]
         }
       ],
       "topics": [
@@ -313,6 +313,15 @@ window.EXPLAINERS = {
           "path": "statistics/likelihood.html",
           "summary": "The probability formula read backwards: fix the data and score every possible coin. Build the likelihood curve flip by flip, see its width become the standard error, fit the horse kicks, find why the tank estimate runs low, and follow the two roads to likelihood-ratio tests and Bayes.",
           "tags": ["maximum likelihood", "MLE", "Fisher information", "likelihood ratio", "Fisher"],
+          "preview": { "select": "#heroPlay", "click": ["#heroSkip", "#heroGo"] }
+        },
+        {
+          "id": "bayes-theorem",
+          "title": "Bayes’ Theorem",
+          "short": "Bayes’ theorem",
+          "path": "statistics/bayes-theorem.html",
+          "summary": "A 99% accurate test, a positive result, and a 2% chance you are ill. Follow 100,000 simulated people through the test, flip the conditional with a Bayes box, watch the same result change meaning from screening to clinic, and test again.",
+          "tags": ["Bayes", "base rate", "conditional probability", "natural frequencies", "screening", "likelihood ratio"],
           "preview": { "select": "#heroPlay", "click": ["#heroSkip", "#heroGo"] }
         }
       ]

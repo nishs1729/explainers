@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bayes’ Theorem — a visual introduction</title>
+<script>try{var t=localStorage.getItem('xp-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/explainer.css">
+<style>
+/* page 17 */
+canvas.drag{cursor:ew-resize;touch-action:pan-y}
+.eq{font-family:var(--serif);font-size:1.15rem;text-align:center;margin:14px 0;color:var(--ink);overflow-x:auto}
+.eq .fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px}
+.eq .fr > span:first-child{border-bottom:1px solid var(--ink);padding:0 4px 2px}
+.eq .fr > span:last-child{padding:2px 4px 0}
+.guessrow{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 0;font-size:15px}
+.guessrow input[type=range]{accent-color:var(--gold);width:260px}
+.guessrow output{font-family:var(--mono);font-size:15px;color:var(--gold);font-weight:600;min-width:3.5em}
+.ill{color:var(--accent);font-weight:600}
+.fa{color:var(--zero);font-weight:600}
+</style>
+<script src="../assets/catalog.js" defer></script>
+<script src="../assets/site.js" defer></script>
+</head>
+<body>
+<main>
+
+<header class="hero">
+  <p class="kicker">A visual introduction</p>
+  <h1>Bayes’ Theorem</h1>
+  <p class="lede">A test can be very accurate and still be wrong most of the times it says yes. What a result means depends on how common the thing is to begin with. Bayes’ theorem is the rule that puts the two together.</p>
+  <div class="hero-play" id="heroPlay">
+    <p class="ask">A disease affects 1 in 1,000 people. A test catches 99% of people who have it, and wrongly flags 5% of people who don’t. You test positive. What is the chance you have the disease?</p>
+    <div class="guessrow">
+      <label for="heroGuess">your answer</label>
+      <input type="range" id="heroGuess" min="0" max="100" step="1" value="50">
+      <output id="heroOut">—</output>
+    </div>
+    <canvas id="heroChart" role="img" aria-label="A thousand people as dots. One is ill. The test flags the ill person and about 50 healthy people; those 51 are lined up, and the share who are ill is marked on a scale from 0 to 100% beside your answer"></canvas>
+    <div class="controls">
+      <button class="btn primary" id="heroGo" disabled>Test 1,000 people</button>
+      <button class="linkbtn" id="heroSkip">skip the guess</button>
+    </div>
+    <p class="hint" id="heroHint" aria-live="polite">Slide to your answer, then test 1,000 people.</p>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#count">Count, don’t calculate</a></li>
+    <li><a href="#theorem">Flipping the question</a></li>
+    <li><a href="#base-rates">Who gets tested</a></li>
+    <li><a href="#again">A second test</a></li>
+    <li><a href="#fools">How it fools you</a></li>
+    <li><a href="#uses">Where you will meet it</a></li>
+  </ol>
+</nav>
+
+<!-- 1 -->
+<section id="count">
+  <div class="secnum">01</div>
+  <h2>Count, don’t calculate</h2>
+  <p>If you said something near 95%, you are in good company. In 1978 three doctors put nearly this question to 60 people they stopped in the hallways of Harvard Medical School’s teaching hospitals: 20 fourth-year students, 20 junior doctors and 20 senior physicians. Their version left out the 99%, as if the test caught every case. The most common answer was 95%. Only 11 of the 60 gave the right one, about 2%.</p>
+  <p>The difficulty is in the form of the numbers, not in the people. Percentages of percentages are hard to hold in your head; counts are easy. Take 100,000 people and follow them through the test:</p>
+
+  <div class="widget">
+    <p class="widget-title">100,000 people, followed through the test</p>
+    <canvas id="treeChart" style="height:230px" role="img" aria-label="A tree: 100,000 people split into 100 ill and 99,900 healthy. Of the 100 ill, 99 test positive and 1 negative. Of the 99,900 healthy, 4,995 test positive and 94,905 negative. In all 5,094 test positive, and 99 of them are ill: 1.9%"></canvas>
+  </div>
+
+  <p>Now the answer is a single division. 5,094 people test positive, and 99 of them are ill: 99 / 5,094 = <strong>1.9%</strong>. The test is not the problem; it finds 99 of the 100 ill people. The problem is that healthy people outnumber ill ones 999 to 1, so even a small false-alarm rate produces a crowd: 4,995 false alarms against 99 real cases. Counts like these, kept whole rather than turned into percentages, are what the psychologist Gerd Gigerenzer calls <strong>natural frequencies</strong>.</p>
+  <p>Below, the 100,000 people are simulated one by one: each is ill or not by chance, and each takes the test and gets a result by chance. Move the sliders and the same people are retested.</p>
+
+  <div class="widget">
+    <p class="widget-title">★ The population</p>
+    <div class="controls">
+      <label class="ctrl">how common <input type="range" id="pgPrev" min="0" max="15" step="1" value="6"><output id="pgPrevOut"></output></label>
+      <label class="ctrl">catches the ill <input type="range" id="pgSens" min="50" max="100" step="1" value="99"><output id="pgSensOut"></output></label>
+      <label class="ctrl">flags the healthy <input type="range" id="pgFpr" min="0.1" max="20" step="0.1" value="5"><output id="pgFprOut"></output></label>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Presets">
+        <button class="btn" data-pg="hook">The opening question</button>
+        <button class="btn" data-pg="mammo">Mammography (1%, 90%, 9%)</button>
+      </div>
+    </div>
+    <canvas id="pgChart" style="height:460px" role="img" aria-label="100,000 people as a dense field of dots: ill people marked in blue, healthy people who test positive in red. Below, the people who test positive are sorted into a block, ill ones first, with the share who are ill shown as a bar"></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--accent)"></i><span>ill, tests positive</span></span>
+      <span><i class="sw dot" style="border:1.5px solid var(--accent)"></i><span>ill, missed by the test</span></span>
+      <span><i class="sw dot" style="background:var(--zero)"></i><span>healthy, tests positive (false alarm)</span></span>
+      <span><i class="sw dot" style="background:var(--ink-3);opacity:.5"></i><span>healthy, tests negative</span></span>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="pgSort">Sort the positives</button>
+      <button class="btn" id="pgNew">New 100,000 people</button>
+    </div>
+    <div class="readout" id="pgRead" aria-live="polite"></div>
+  </div>
+
+  <p>Try the mammography preset. In 2007 Gigerenzer gave 160 gynecologists exactly these numbers at the start of a training session: 1% of the women screened have breast cancer, mammography catches 90% of them, and it flags 9% of the women without cancer. Most answered that a woman with a positive mammogram had a 90% or 81% chance of cancer. Only 21% chose the best answer, about 1 in 10, slightly fewer than would have by picking at random from the four options offered. After the session taught them to turn the percentages into counts, 87% chose it.</p>
+</section>
+
+<!-- 2 -->
+<section id="theorem">
+  <div class="secnum">02</div>
+  <h2>Flipping the question</h2>
+  <p>Two numbers sound alike and are not. “If you are ill, the test is positive 99% of the time” is written P(positive | ill) = 99%; the bar reads “given”. “If the test is positive, you are ill 1.9% of the time” is P(ill | positive) = 1.9%. Same two events, opposite order, a fifty-fold difference. The test makers can measure the first, on people already known to be ill. The patient wants the second.</p>
+  <p>The tree shows how to get from one to the other. Of everyone who tests positive, what share are ill?</p>
+  <p class="eq">P(ill | positive) = <span class="fr"><span>P(ill) × P(positive | ill)</span><span>P(ill) × P(positive | ill) + P(healthy) × P(positive | healthy)</span></span></p>
+  <p>The top is the ill people who test positive; the bottom is everyone who tests positive, ill or not. With the opening numbers it is 0.001 × 0.99 / (0.001 × 0.99 + 0.999 × 0.05) = 0.00099 / 0.05094 = 1.9%, the tree again, divided by 100,000. Written for any two events A and B, this is <strong>Bayes’ theorem</strong>:</p>
+  <p class="eq">P(A | B) = <span class="fr"><span>P(B | A) × P(A)</span><span>P(B)</span></span></p>
+  <p>Each part has a name you will meet on every Bayesian page. P(ill), how common the disease is before any test, is the <strong>prior</strong>, or here the <strong>base rate</strong>. P(positive | ill), how well “ill” explains the result, is the <a href="likelihood.html">likelihood</a>. P(ill | positive), what you believe after the test, is the <strong>posterior</strong>.</p>
+  <p>In pictures: draw everyone as a square. Split it into an ill column and a healthy column, as wide as each group is common, then shade the part of each column that tests positive. A positive result throws away everything unshaded. What is left is two rectangles, and the answer is the blue one’s share of the shaded area.</p>
+
+  <div class="widget">
+    <p class="widget-title">The Bayes box</p>
+    <div class="controls">
+      <label class="ctrl">how common <input type="range" id="bbPrev" min="0" max="15" step="1" value="6"><output id="bbPrevOut"></output></label>
+      <label class="ctrl">catches the ill <input type="range" id="bbSens" min="50" max="100" step="1" value="99"><output id="bbSensOut"></output></label>
+      <label class="ctrl">flags the healthy <input type="range" id="bbFpr" min="0.1" max="20" step="0.1" value="5"><output id="bbFprOut"></output></label>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Scale">
+        <button class="btn on" data-bb="1" aria-pressed="true">ill column widened</button>
+        <button class="btn" data-bb="0" aria-pressed="false">to scale</button>
+      </div>
+    </div>
+    <canvas id="bbChart" style="height:330px" role="img" aria-label="A square split into an ill column and a healthy column. The top of each column, shaded, is the part that tests positive. Beside it, the two shaded pieces are laid end to end as a bar, and the ill piece's share of it is the chance of being ill given a positive test"></canvas>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--accent)"></i><span>ill and positive</span></span>
+      <span><i class="sw" style="background:var(--accent-soft);border:1px solid var(--accent)"></i><span>ill, missed</span></span>
+      <span><i class="sw" style="background:var(--zero)"></i><span>healthy, false alarm</span></span>
+      <span><i class="sw" style="background:var(--surface-2);border:1px solid var(--line)"></i><span>healthy and negative</span></span>
+    </div>
+    <div class="readout" id="bbRead" style="margin-top:8px"></div>
+  </div>
+
+  <p>Drawn to scale, the ill column at 1 in 1,000 is a hair’s width, too thin to see, and that is the whole story: the healthy column’s thin shaded strip is still fifty times its area. Raise “how common” and watch the blue piece take over.</p>
+  <h3>The same rule in odds</h3>
+  <p>There is a shortcut that is easier to do in your head. Before the test, the odds of being ill are 1 to 999. A positive result is 0.99 / 0.05 = 19.8 times as likely to come from an ill person as from a healthy one. That ratio is the <strong>likelihood ratio</strong> from the <a href="likelihood.html#next">Likelihood page</a>, how much better one explanation fits the data than another. Multiply:</p>
+  <p class="eq">odds after = odds before × likelihood ratio &nbsp;&nbsp;·&nbsp;&nbsp; 1 : 999 × 19.8 = 19.8 : 999 ≈ 1 : 50</p>
+  <p>One ill person for every 50 healthy ones among the positives: 1 in 51, the answer from the top of the page. The likelihood ratio belongs to the test. The odds before belong to the person being tested. The result needs both.</p>
+  <p>The rule is named after Thomas Bayes, an English minister who worked out a version of it and never published it. His friend Richard Price found it among his papers and sent it to the Royal Society, which printed it in 1763, two years after Bayes died. Pierre-Simon Laplace discovered it independently in 1774 and made it a working method for science.</p>
+</section>
+
+<!-- 3 -->
+<section id="base-rates">
+  <div class="secnum">03</div>
+  <h2>Who gets tested</h2>
+  <p>The base rate is not a property of the test. It is a property of the people who take it. Give the same test to everyone in a city and the base rate is 1 in 1,000. Give it only to patients a doctor already suspects, in a clinic where 1 in 5 of those tested turn out to have the disease, and the same positive result means something very different.</p>
+
+  <div class="widget">
+    <p class="widget-title">Same test, different rooms</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Test">
+        <button class="btn on" data-br="0" aria-pressed="true">flags 5% of healthy</button>
+        <button class="btn" data-br="1" aria-pressed="false">flags 1%</button>
+        <button class="btn" data-br="2" aria-pressed="false">flags 0.1%</button>
+      </div>
+      <label class="ctrl">how common <input type="range" id="brPrev" min="-5" max="-0.30103" step="0.01" value="-3"><output id="brPrevOut"></output></label>
+    </div>
+    <canvas id="brChart" class="drag" style="height:300px" role="img" aria-label="The chance of being ill after a positive test, and after a negative test, plotted against how common the disease is, from 1 in 100,000 to 1 in 2 on a log scale, with mass screening and a clinic marked"></canvas>
+    <div class="legend">
+      <span><i class="sw line" style="border-color:var(--accent)"></i><span>chance of being ill after a positive</span></span>
+      <span><i class="sw dash" style="border-color:var(--ink-3)"></i><span>after a negative</span></span>
+      <span><i class="sw line" style="border-color:var(--line)"></i><span>the other two tests, after a positive</span></span>
+    </div>
+    <div class="readout" id="brRead" style="margin-top:8px"></div>
+  </div>
+
+  <p>Drag along the chart. In mass screening, a positive from the 99%/5% test means about 2%. In the clinic it means 83%. Nothing about the test changed. What changed is who was standing in line.</p>
+  <p>A better test helps less than you might think. Switch to a test that flags only 1 in 1,000 healthy people, fifty times fewer false alarms: in mass screening a positive still means only about a coin flip, 50%. When a disease is rare enough, the healthy people are so many that even a tiny false-alarm rate matches the few real cases.</p>
+  <p>Negative results run the other way. At 1 in 1,000, a negative leaves a chance of about 1 in 95,000 that you are ill. That is why screening tests are good at <em>ruling out</em> and poor at <em>ruling in</em>: a negative can usually be trusted, a positive is a reason to look again.</p>
+  <p>It also means the right base rate is the one for people like you, tested for the same reason. The 1 in 1,000 is for people screened at random. If you were tested because you had symptoms, or because a relative has the disease, your starting point is higher, and so is the meaning of a positive.</p>
+</section>
+
+<!-- 4 -->
+<section id="again">
+  <div class="secnum">04</div>
+  <h2>A second test</h2>
+  <p>After a positive result, the 1.9% is your new starting point. Whatever you learn next updates it, exactly as the base rate was updated: <strong>today’s posterior is tomorrow’s prior</strong>.</p>
+  <p>Count again. Of the 5,094 people who tested positive, 99 are ill and 4,995 healthy. Test them all a second time, independently. About 98 of the ill test positive again, and about 250 of the healthy (5% of 4,995). Now 98 of 348 are ill: 28%. A third positive leaves about 97 ill and 12 healthy: 89%. In odds, each positive multiplies by the same 19.8.</p>
+
+  <div class="widget">
+    <p class="widget-title">Test again</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Starting point">
+        <button class="btn on" data-ta="0" aria-pressed="true">start: screening, 1 in 1,000</button>
+        <button class="btn" data-ta="1" aria-pressed="false">start: clinic, 1 in 5</button>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Next test">
+        <button class="btn on" data-tt="0" aria-pressed="true">next: the same test (99%, flags 5%)</button>
+        <button class="btn" data-tt="1" aria-pressed="false">next: a stricter test, marked * (95%, flags 0.1%)</button>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="taPos">It comes back positive</button>
+      <button class="btn" id="taNeg">It comes back negative</button>
+      <button class="btn" id="taReset">Start over</button>
+    </div>
+    <canvas id="taChart" style="height:300px" role="img" aria-label="The chance of being ill after each test result in turn, on a scale that stretches near 0% and 100%, starting from the base rate; each positive moves it up, each negative moves it down"></canvas>
+    <div class="readout" id="taRead" aria-live="polite"></div>
+  </div>
+
+  <p>The vertical scale is the log of the odds, which is what makes every positive from the same test the same-sized step: multiplying odds by 19.8 is adding the same amount to their log. A negative from this test is a much bigger step down, because a negative is 0.01 / 0.95, about 1/95 as likely from an ill person as from a healthy one. The order doesn’t matter either: positive then negative ends where negative then positive does.</p>
+
+  <div class="callout">
+    <p><strong>Only if the tests are independent.</strong> Multiplying by 19.8 again assumes the second result is a fresh, independent draw for the same person. Rerun the same test on the same blood sample and whatever caused the first false alarm, a substance in that blood that the test mistakes for the disease, will likely cause the second. Then a repeat positive is worth far less than 19.8. That is why screening programs confirm a positive with a <em>different</em> kind of test before anyone is given a diagnosis.</p>
+  </div>
+</section>
+
+<!-- 5 -->
+<section id="fools">
+  <div class="secnum">05</div>
+  <h2>How it fools you</h2>
+  <h3>Ignoring the base rate</h3>
+  <p>The Harvard hallway answer, 95%, is what you get by ignoring the 1 in 1,000 altogether. It is a strong habit. Amos Tversky and Daniel Kahneman’s cab problem: a cab was involved in a hit-and-run at night. In the city, 85% of cabs are Green and 15% are Blue. A witness says the cab was Blue, and tested under the same conditions, the witness names the color correctly 80% of the time. How likely is it that the cab was Blue? The typical answer is 80%. Count 100 cabs: 15 are Blue and the witness calls 12 of them Blue; 85 are Green and the witness calls 17 of them Blue. Of the 29 cabs called Blue, 12 are: <strong>41%</strong>. More likely Green than Blue, despite the witness.</p>
+  <h3>Flipping the conditional</h3>
+  <p>P(evidence | innocent) is not P(innocent | evidence). “Only 1 in a million innocent people would match this DNA” is not “there is a 1 in a million chance this person is innocent”; in a country of 60 million, about 60 innocent people match. Mixing the two up in court is the prosecutor’s fallacy, a later page in this series.</p>
+  <p>Science has its own version. A p-value is P(results this extreme | chance alone), and it is routinely read as P(chance alone | results). The <a href="p-values.html#duds">1,000-drug array</a> on the p-values page is Bayes’ theorem in disguise: the share of drugs that really work is the base rate, power is the chance a real drug is caught, and the 5% cut-off is the false-alarm rate. When 1 drug in 10 works, 36% of “significant” drugs are duds, though each passed a test that flags only 5% of duds.</p>
+  <h3>Borrowing the wrong base rate</h3>
+  <p>A base rate is only right for the group it was measured in. The 2% is for a person screened at random. For someone with symptoms it is too low; for someone screened again after a negative it is too high. Asking “1 in how many <em>people like this</em>?” is most of the work.</p>
+  <h3>Counting one piece of evidence twice</h3>
+  <p>Two positives from the same flawed sample, two witnesses who talked to each other, two news stories copied from one press release: each feels like fresh evidence, but they share their errors, so multiplying by the likelihood ratio twice overstates what you know.</p>
+</section>
+
+<!-- 6 -->
+<section id="uses">
+  <div class="secnum">06</div>
+  <h2>Where you will meet it</h2>
+  <div class="cards">
+    <div class="card"><h4>Screening programs</h4><p>Cancer, newborn and infection screening all face the base rate. Programs plan for many false alarms and follow every positive with a different test.</p></div>
+    <div class="card"><h4>Spam filters</h4><p>A “naive Bayes” filter multiplies the odds that a message is spam by a likelihood ratio for each word in it, then flags it if the odds end up high.</p></div>
+    <div class="card"><h4>Classifiers</h4><p>A model’s “precision” is P(really positive | flagged) and its “recall” is P(flagged | really positive): the two conditionals of this page, with the same base-rate trap when positives are rare.</p></div>
+    <div class="card"><h4>Courts</h4><p>Forensic matches (DNA, fingerprints, fibers) come with a chance of a coincidental match, which is a likelihood, not the chance of innocence.</p></div>
+    <div class="card"><h4>Drug and doping tests</h4><p>When almost everyone tested is clean, even an accurate test produces many false accusations, which is why positives are confirmed on a second sample with a different method.</p></div>
+    <div class="card"><h4>Search and rescue</h4><p>Searchers mark each area with a prior chance that the target is there, and each search that finds nothing lowers that area’s chance and raises the rest. A later page follows the search for Air France 447.</p></div>
+  </div>
+
+  <h3>Check yourself</h3>
+  <div class="widget">
+    <div class="quiz" id="quiz"></div>
+    <div class="readout" id="quizScore" style="margin-top:10px" aria-live="polite"></div>
+  </div>
+
+  <p>Sources: the Harvard question is from W. Casscells, A. Schoenberger and T. B. Graboys, “Interpretation by physicians of clinical laboratory results”, <i>New England Journal of Medicine</i> 299 (1978); the gynecologists, the mammography numbers and the term natural frequencies are from G. Gigerenzer, W. Gaissmaier, E. Kurz-Milcke, L. M. Schwartz and S. Woloshin, “Helping doctors and patients make sense of health statistics”, <i>Psychological Science in the Public Interest</i> 8 (2007), pp. 55 and 69; the cab problem is from A. Tversky and D. Kahneman, “Evidential impact of base rates”, in <i>Judgment under Uncertainty</i> (1982); Bayes’s essay is T. Bayes, “An essay towards solving a problem in the doctrine of chances”, <i>Philosophical Transactions of the Royal Society</i> 53 (1763).</p>
+  <p>Next, the same rule applied over and over, as data arrives one observation at a time and the prior is a whole curve rather than a single number: <strong>Updating beliefs</strong> (coming soon).</p>
+</section>
+</main>
+
+<script src="../assets/explainer.js"></script>
+<script>
+(function(){
+'use strict';
+const {$, $$, C, clamp, comma, MONO, TAU, RM, fit, redraws, dot, vline, tag, tagAt, yGrid, roundRect, bindRange, setRange, pressSeg, shuffled} = XP.lib;
+
+/* ---------- shared ---------- */
+const PREVS = [1/100000, 1/50000, 1/20000, 1/10000, 1/5000, 1/2000, 1/1000, 1/500, 1/200, 1/100, 1/50, 1/20, 1/10, 1/5, .3, .5];
+const fmtPrev = p => p >= .25 ? Math.round(100 * p) + '%' : '1 in ' + comma(Math.round(1 / p));
+const post = (pi, s, f) => { const a = pi * s, b = (1 - pi) * f; return a + b > 0 ? a / (a + b) : 0; };
+function fmtP(p){
+  if (!(p > 0)) return '0%';
+  if (p < .0005) return '1 in ' + comma(Math.round(1 / p));
+  if (p < .01) return (100 * p).toFixed(2) + '%';
+  if (p < .995) return (100 * p).toFixed(1) + '%';
+  if (p >= 1) return '100%';
+  return (100 * p).toFixed(Math.min(5, Math.ceil(-Math.log10(1 - p)))) + '%';
+}
+const fmtPct = v => (+v.toFixed(1)) + '%';
+const num = x => String(+x.toPrecision(3));
+const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+function rgb(name){
+  const c = C(name);
+  if (c[0] === '#') { const n = parseInt(c.slice(1, 7), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+  const m = c.match(/[\d.]+/g); return m ? m.slice(0, 3).map(Number) : [128, 128, 128];
+}
+const mix = (a, b, t) => [0, 1, 2].map(i => Math.round(a[i] + (b[i] - a[i]) * t));
+function txt(ctx, s, x, y, color, align, font, base){
+  ctx.font = font || '11px ' + MONO; ctx.fillStyle = color; ctx.textAlign = align || 'left'; ctx.textBaseline = base || 'top'; ctx.fillText(s, x, y);
+}
+function ring(ctx, x, y, r, color, lw){ ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lw || 1.5; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke(); ctx.restore(); }
+function tri(ctx, x, y, color, up){
+  ctx.fillStyle = color; ctx.beginPath();
+  if (up) { ctx.moveTo(x, y); ctx.lineTo(x - 7, y + 11); ctx.lineTo(x + 7, y + 11); }
+  else { ctx.moveTo(x, y); ctx.lineTo(x - 7, y - 11); ctx.lineTo(x + 7, y - 11); }
+  ctx.closePath(); ctx.fill();
+}
+
+/* ---------- hero: 1,000 people ---------- */
+(function(){
+  const cv = $('#heroChart'), rng = $('#heroGuess'), out = $('#heroOut'), go = $('#heroGo'), skip = $('#heroSkip'), hint = $('#heroHint');
+  const N = 1000, ILL = Math.floor(Math.random() * N);
+  const FP = shuffled(Array.from({length: N}, (_, i) => i).filter(i => i !== ILL)).slice(0, 50).sort((a, b) => a - b);
+  const fpRank = new Int16Array(N).fill(-1); FP.forEach((i, k) => { fpRank[i] = k; });
+  const POS = [ILL].concat(FP), DUR = 4.2;
+  let guess = null, T = -1, t0 = 0, raf = null;
+  function geo(w){
+    const cols = w >= 520 ? 50 : 40, rows = N / cols, pitch = (w - 12) / cols, gx = (w - pitch * cols) / 2, gy = 6, gh = rows * pitch;
+    const sy = gy + gh + 44, rp = Math.min(pitch, (w - 24) / 51), sx = (w - rp * 51) / 2, ay = sy + 62;
+    return {cols, pitch, gx, gy, gh, sy, rp, sx, ay, X0: 24, X1: w - 24, H: ay + 44};
+  }
+  function draw(){
+    const w = cv.getBoundingClientRect().width, G = geo(w);
+    if (cv.style.height !== G.H + 'px') cv.style.height = G.H + 'px';
+    const {ctx} = fit(cv);
+    const a1 = T < 0 ? 0 : clamp(T / .6, 0, 1), a2 = T < 0 ? 0 : clamp((T - .8) / 1.2, 0, 1);
+    const a3 = T < 0 ? 0 : ease(clamp((T - 2.3) / 1.2, 0, 1)), a4 = T < 0 ? 0 : clamp((T - 3.5) / .5, 0, 1);
+    const r = G.pitch * .33, ink3 = C('--ink-3'), acc = C('--accent'), zero = C('--zero');
+    const gp = i => [G.gx + (i % G.cols + .5) * G.pitch, G.gy + (Math.floor(i / G.cols) + .5) * G.pitch];
+    ctx.globalAlpha = .45 - .3 * a3; ctx.fillStyle = ink3;
+    for (let i = 0; i < N; i++) { if (i === ILL && a1 > 0) continue; if (fpRank[i] >= 0 && fpRank[i] < a2 * 50) continue; const [x, y] = gp(i); dot(ctx, x, y, r); }
+    ctx.globalAlpha = 1;
+    const shown = POS.filter((i, k) => k === 0 ? a1 > 0 : (k - 1) < a2 * 50);
+    shown.forEach(i => {
+      const k = POS.indexOf(i), [x0, y0] = gp(i), x1 = G.sx + G.rp * (k + .5), y1 = G.sy;
+      const x = x0 + (x1 - x0) * a3, y = y0 + (y1 - y0) * a3, rr = r + (G.rp * .36 - r) * a3;
+      ctx.fillStyle = k === 0 ? acc : zero; ctx.globalAlpha = k === 0 ? a1 : 1; dot(ctx, x, y, rr); ctx.globalAlpha = 1;
+      if (k === 0 && a3 < 1) ring(ctx, x, y, rr + 3.5, acc, 1.5);
+    });
+    const capY = G.gy + G.gh + 10;
+    if (T >= 0 && a3 === 0) txt(ctx, a2 > 0 ? `the test flags the ill person and ${Math.round(a2 * 50)} of the 999 healthy` : '1 person in 1,000 is ill', w / 2, capY, C('--ink-2'), 'center', '12px ' + MONO);
+    if (a3 > .5) {
+      ctx.globalAlpha = clamp((a3 - .5) * 2, 0, 1);
+      txt(ctx, 'the 51 who test positive', w / 2, G.sy - 26, C('--ink-2'), 'center', '12px ' + MONO);
+      txt(ctx, '1 ill', G.sx, G.sy + 9, acc, 'left', '600 11px ' + MONO);
+      txt(ctx, '50 healthy', G.sx + G.rp * 51, G.sy + 9, zero, 'right', '600 11px ' + MONO);
+      ctx.globalAlpha = 1;
+    }
+    const xs = v => G.X0 + v / 100 * (G.X1 - G.X0), ay = G.ay;
+    ctx.strokeStyle = C('--ink-3'); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(G.X0, ay + .5); ctx.lineTo(G.X1, ay + .5); ctx.stroke();
+    [0, 25, 50, 75, 100].forEach(v => { vline(ctx, xs(v), ay - 3, ay + 4, ink3, null, 1); txt(ctx, v + '%', xs(v), ay + 6, ink3, 'center'); });
+    txt(ctx, 'chance you are ill, given a positive test', (G.X0 + G.X1) / 2, ay + 24, ink3, 'center');
+    if (guess != null) { tri(ctx, xs(guess), ay, C('--gold'), false); }
+    if (a4 > 0) {
+      ctx.globalAlpha = a4; tri(ctx, xs(100 / 51), ay, acc, false);
+      tag(ctx, '1 in 51 ≈ 2%', xs(100 / 51) + 10, ay - 26, acc);
+      ctx.globalAlpha = 1;
+    }
+  }
+  function finish(){
+    if (guess == null) hint.innerHTML = 'Of the 51 people who test positive, only 1 is ill: <b>about 2%</b>. The other 50 are false alarms from the 999 healthy people.';
+    else {
+      const d = Math.abs(guess - 2);
+      hint.innerHTML = `You said <b style="color:var(--gold)">${guess}%</b>. Of the 51 people who test positive, only 1 is ill: <b>about 2%</b>. ` +
+        (d <= 2 ? 'Spot on. Few people get this.' : guess >= 50 ? 'Most people answer near 95%. The next section shows why.' : 'The 50 false alarms from the healthy majority swamp the one real case.');
+    }
+  }
+  function frame(){
+    T = (performance.now() - t0) / 1000;
+    if (T >= DUR) { clearInterval(raf); raf = null; T = DUR; draw(); finish(); go.textContent = 'Play again'; } else draw();
+  }
+  function play(){
+    if (raf) { clearInterval(raf); raf = null; }
+    if (RM) { T = DUR; draw(); finish(); go.textContent = 'Play again'; return; }
+    hint.textContent = 'Watch the positives…'; t0 = performance.now(); T = 0; draw(); raf = setInterval(frame, 25);
+  }
+  rng.addEventListener('input', () => { guess = +rng.value; out.textContent = guess + '%'; go.disabled = false; if (T < 0) hint.textContent = 'Now test 1,000 people.'; draw(); });
+  skip.addEventListener('click', () => { go.disabled = false; hint.textContent = 'No guess: just test 1,000 people.'; });
+  go.addEventListener('click', play);
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- 1. the tree ---------- */
+(function(){
+  const cv = $('#treeChart');
+  function box(ctx, x, y, lines, color, wbox){
+    ctx.font = '600 12px ' + MONO;
+    const bw = wbox || Math.max(...lines.map(l => ctx.measureText(l).width)) + 16, bh = 16 * lines.length + 10;
+    ctx.fillStyle = C('--surface'); ctx.strokeStyle = color; ctx.lineWidth = 1.5;
+    roundRect(ctx, x - bw / 2, y, bw, bh, 8); ctx.fill(); ctx.stroke();
+    lines.forEach((l, i) => txt(ctx, l, x, y + 6 + 16 * i, i ? C('--ink-2') : color, 'center', (i ? '' : '600 ') + '12px ' + MONO));
+    return bh;
+  }
+  function link(ctx, x0, y0, x1, y1, lab){
+    ctx.strokeStyle = C('--line'); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.bezierCurveTo(x0, (y0 + y1) / 2, x1, (y0 + y1) / 2, x1, y1); ctx.stroke();
+    if (lab) tag(ctx, lab, (x0 + x1) / 2, (y0 + y1) / 2 - 7, C('--ink-3'), 'center');
+  }
+  function draw(){
+    const w = cv.getBoundingClientRect().width, narrow = w < 560;
+    cv.style.height = (narrow ? 252 : 230) + 'px';
+    const {ctx} = fit(cv), acc = C('--accent'), zero = C('--zero'), ink = C('--ink'), ink3 = C('--ink-3');
+    const L = [w * .125, w * .375, w * .625, w * .875], y0 = 4, y1 = 74, y2 = 150;
+    const t1 = narrow ? ['100,000'] : ['100,000 people'];
+    box(ctx, w / 2, y0, t1, ink);
+    link(ctx, w / 2, y0 + 26, w * .25, y1, narrow ? '' : '1 in 1,000');
+    link(ctx, w / 2, y0 + 26, w * .75, y1, narrow ? '' : '999 in 1,000');
+    box(ctx, w * .25, y1, narrow ? ['100', 'ill'] : ['100 ill'], acc);
+    box(ctx, w * .75, y1, narrow ? ['99,900', 'healthy'] : ['99,900 healthy'], ink);
+    const yb = y1 + (narrow ? 42 : 26);
+    link(ctx, w * .25, yb, L[0], y2, narrow ? '' : '99%'); link(ctx, w * .25, yb, L[1], y2, narrow ? '' : '1%');
+    link(ctx, w * .75, yb, L[2], y2, narrow ? '' : '5%'); link(ctx, w * .75, yb, L[3], y2, narrow ? '' : '95%');
+    box(ctx, L[0], y2, ['99', 'positive'], acc);
+    box(ctx, L[1], y2, ['1', 'negative'], ink3);
+    box(ctx, L[2], y2, ['4,995', 'positive'], zero);
+    box(ctx, L[3], y2, ['94,905', 'negative'], ink3);
+    const yr = y2 + 48;
+    ctx.strokeStyle = C('--ink-2'); ctx.lineWidth = 1.2; ctx.beginPath();
+    ctx.moveTo(L[0], yr); ctx.lineTo(L[0], yr + 6); ctx.lineTo(L[2], yr + 6); ctx.lineTo(L[2], yr); ctx.stroke();
+    const s = narrow ? '99 of 5,094 positives are ill: 1.9%' : 'positives: 99 + 4,995 = 5,094, and 99 of them are ill: 99 / 5,094 = 1.9%';
+    tag(ctx, s, (L[0] + L[2]) / 2, yr + 12, ink, 'center');
+  }
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- 1. ★ the population ---------- */
+(function(){
+  const cv = $('#pgChart'), N = 100000, U1 = new Float32Array(N), U2 = new Float32Array(N);
+  const off = document.createElement('canvas'), octx = off.getContext('2d');
+  let pi = 1 / 1000, s = .99, f = .05, sorted = false, T = 1, raf = null, t0 = 0;
+  let ill = new Uint8Array(N), pos = new Uint8Array(N), list = [], I = 0, Ip = 0, M = 0;
+  function reroll(){ for (let i = 0; i < N; i++) { U1[i] = Math.random(); U2[i] = Math.random(); } }
+  function compute(){
+    const li = [], lh = []; I = 0; Ip = 0;
+    for (let i = 0; i < N; i++) {
+      const a = U1[i] < pi, p = a ? U2[i] < s : U2[i] < f;
+      ill[i] = a ? 1 : 0; pos[i] = p ? 1 : 0;
+      if (a) { I++; if (p) { Ip++; li.push(i); } } else if (p) lh.push(i);
+    }
+    list = li.concat(lh); M = list.length;
+  }
+  function geo(w){
+    const narrow = w < 560, FH = narrow ? 230 : 200, PH = narrow ? 200 : 170;
+    const cols = Math.round(Math.sqrt(N * w / FH)), rows = Math.ceil(N / cols), pitch = w / cols, fh = rows * pitch;
+    const py0 = fh + 34;
+    let pp = Math.min(10, Math.sqrt(w * PH / Math.max(1, M))), pcols = Math.max(1, Math.floor(w / pp));
+    while (Math.ceil(M / pcols) * pp > PH && pp > .3) { pp *= .97; pcols = Math.max(1, Math.floor(w / pp)); }
+    return {cols, rows, pitch, fh, py0, PH, pp, pcols, barY: py0 + PH + 16, H: py0 + PH + 62};
+  }
+  function draw(){
+    const w = cv.getBoundingClientRect().width, G = geo(w);
+    if (cv.style.height !== G.H + 'px') cv.style.height = G.H + 'px';
+    const {ctx} = fit(cv);
+    const surf = rgb('--surface'), ink3 = rgb('--ink-3'), A = rgb('--accent'), Z = rgb('--zero');
+    const HN = mix(surf, ink3, .3), EMPTY = mix(surf, ink3, .1), IN = mix(surf, A, .55);
+    const moving = sorted;
+    off.width = G.cols; off.height = G.rows;
+    const im = octx.createImageData(G.cols, G.rows), d = im.data;
+    for (let i = 0; i < G.cols * G.rows; i++) {
+      let c;
+      if (i >= N) c = surf;
+      else if (ill[i]) c = pos[i] ? (moving ? EMPTY : A) : IN;
+      else c = pos[i] ? (moving ? EMPTY : Z) : HN;
+      d[4 * i] = c[0]; d[4 * i + 1] = c[1]; d[4 * i + 2] = c[2]; d[4 * i + 3] = 255;
+    }
+    octx.putImageData(im, 0, 0);
+    ctx.imageSmoothingEnabled = true; ctx.drawImage(off, 0, 0, G.cols * G.pitch, G.fh);
+    const acc = C('--accent'), zero = C('--zero');
+    if (I <= 2500) {
+      const rr = Math.max(1.8, G.pitch * .9);
+      for (let i = 0; i < N; i++) {
+        if (!ill[i]) continue;
+        const x = (i % G.cols + .5) * G.pitch, y = (Math.floor(i / G.cols) + .5) * G.pitch;
+        if (pos[i]) { if (!moving) { ctx.fillStyle = acc; dot(ctx, x, y, rr); } }
+        else ring(ctx, x, y, rr + .5, acc, 1.2);
+      }
+    }
+    tag(ctx, 'everyone: 100,000 people', 4, 4, C('--ink'));
+    const py0 = G.py0;
+    if (!sorted) {
+      ctx.save(); ctx.strokeStyle = C('--line'); ctx.setLineDash([5, 4]); roundRect(ctx, .5, py0 - 2, w - 1, G.PH + 4, 8); ctx.stroke(); ctx.restore();
+      txt(ctx, 'the people who test positive will be sorted here', w / 2, py0 + G.PH / 2, C('--ink-3'), 'center', '13px ' + MONO, 'middle');
+      return;
+    }
+    txt(ctx, `only the ${comma(M)} who test positive, ill ones first`, 0, py0 - 20, C('--ink-2'), 'left', '12px ' + MONO);
+    const anim = T < 1, sz = G.pp * .82;
+    for (let j = 0; j < M; j++) {
+      const i = list[j], px = (j % G.pcols + .5) * G.pp, py = py0 + (Math.floor(j / G.pcols) + .5) * G.pp;
+      let x = px, y = py, z = sz;
+      if (anim) {
+        const p = ease(clamp((T * 1.8 - .8 * j / M) / 1, 0, 1));
+        const fx = (i % G.cols + .5) * G.pitch, fy = (Math.floor(i / G.cols) + .5) * G.pitch;
+        x = fx + (px - fx) * p; y = fy + (py - fy) * p; z = Math.max(1.2, G.pitch) + (sz - Math.max(1.2, G.pitch)) * p;
+      }
+      ctx.fillStyle = j < Ip ? acc : zero;
+      if (z >= 4) dot(ctx, x, y, z / 2); else ctx.fillRect(x - z / 2, y - z / 2, z, z);
+    }
+    if (!anim && M) {
+      const sh = Ip / M, by = G.barY, bw = w;
+      ctx.fillStyle = zero; roundRect(ctx, 0, by, bw, 14, 4); ctx.fill();
+      ctx.fillStyle = acc; ctx.fillRect(0, by, Math.max(sh > 0 ? 2 : 0, bw * sh), 14);
+      tagAt(ctx, `${fmtP(sh)} of the positives are ill`, Math.max(2, bw * sh), by + 20, acc, 0, w);
+    }
+  }
+  function read(){
+    const H = N - I, Hp = M - Ip;
+    $('#pgRead').innerHTML = `<b>100,000 people</b> · <span class="ill">${comma(I)} ill</span>: ${comma(Ip)} test positive, ${comma(I - Ip)} missed · ${comma(H)} healthy: <span class="fa">${comma(Hp)} false alarms</span><br>` +
+      `Test positive: <b>${comma(M)}</b>, of whom ${comma(Ip)} are ill → P(ill | positive) = <b>${M ? fmtP(Ip / M) : '—'}</b> · expected by Bayes’ theorem: ${fmtP(post(pi, s, f))}`;
+  }
+  function update(){ compute(); read(); if (!raf) { T = 1; draw(); } }
+  function animate(){
+    if (raf) { clearInterval(raf); raf = null; }
+    sorted = true;
+    if (RM || M > 25000) { T = 1; draw(); return; }
+    t0 = performance.now(); T = 0;
+    raf = setInterval(() => { T = Math.min(1, (performance.now() - t0) / 1800); draw(); if (T >= 1) { clearInterval(raf); raf = null; } }, 25);
+  }
+  reroll();
+  bindRange($('#pgPrev'), $('#pgPrevOut'), v => { pi = PREVS[v]; update(); }, v => fmtPrev(PREVS[v]));
+  bindRange($('#pgSens'), $('#pgSensOut'), v => { s = v / 100; update(); }, v => v + '%');
+  bindRange($('#pgFpr'), $('#pgFprOut'), v => { f = v / 100; update(); }, fmtPct);
+  $$('[data-pg]').forEach(b => b.addEventListener('click', () => {
+    const P = b.dataset.pg === 'mammo' ? [9, 90, 9] : [6, 99, 5];
+    setRange($('#pgPrev'), P[0]); setRange($('#pgSens'), P[1]); setRange($('#pgFpr'), P[2]);
+  }));
+  $('#pgSort').addEventListener('click', animate);
+  $('#pgNew').addEventListener('click', () => { reroll(); compute(); read(); if (sorted) animate(); else draw(); });
+  redraws.push(draw);
+})();
+
+/* ---------- 2. the Bayes box ---------- */
+(function(){
+  const cv = $('#bbChart');
+  let pi = 1 / 1000, s = .99, f = .05, wide = true;
+  function draw(){
+    const w = cv.getBoundingClientRect().width, narrow = w < 560;
+    const S = narrow ? Math.min(w - 56, 300) : Math.min(260, w * .42), bx = narrow ? (w - S) / 2 : 40, by = 30;
+    const H = narrow ? by + S + 40 + 130 : by + S + 46;
+    if (cv.style.height !== H + 'px') cv.style.height = H + 'px';
+    const {ctx} = fit(cv), acc = C('--accent'), zero = C('--zero'), ink2 = C('--ink-2'), ink3 = C('--ink-3');
+    const k = wide && pi < .25 ? .25 / pi : 1, wI = S * pi * k;
+    ctx.fillStyle = acc; ctx.fillRect(bx, by, wI, S * s);
+    ctx.fillStyle = C('--accent-soft'); ctx.fillRect(bx, by + S * s, wI, S * (1 - s));
+    ctx.fillStyle = zero; ctx.fillRect(bx + wI, by, S - wI, S * f);
+    ctx.fillStyle = C('--surface-2'); ctx.fillRect(bx + wI, by + S * f, S - wI, S * (1 - f));
+    ctx.strokeStyle = C('--ink-3'); ctx.lineWidth = 1; ctx.strokeRect(bx + .5, by + .5, S - 1, S - 1);
+    ctx.beginPath(); ctx.moveTo(bx + wI + .5, by); ctx.lineTo(bx + wI + .5, by + S); ctx.stroke();
+    txt(ctx, k > 1 ? `ill column drawn ${comma(Math.round(k))}× wider than to scale` : 'to scale', bx, by - 20, k > 1 ? C('--gold') : ink3);
+    txt(ctx, `ill: ${fmtPrev(pi)}`, bx + Math.max(wI / 2, 0), by + S + 6, acc, wI < 90 ? 'left' : 'center');
+    if (S - wI > 120) txt(ctx, 'healthy', bx + wI + (S - wI) / 2, by + S + 6, ink2, 'center');
+    if (wI > 34 && S * s > 30) tag(ctx, `${Math.round(s * 100)}%`, bx + wI / 2, by + 6, acc, 'center');
+    if (S - wI > 60) tag(ctx, `flags ${fmtPct(f * 100)}`, bx + wI + (S - wI) / 2, by + Math.max(4, S * f / 2 - 7), zero, 'center');
+    const a = pi * s, b = (1 - pi) * f, sh = a + b > 0 ? a / (a + b) : 0;
+    const px = narrow ? 12 : bx + S + 44, pw = narrow ? w - 24 : w - px - 12, py = narrow ? by + S + 44 : by + S / 2 - 40;
+    txt(ctx, 'keep only the positives', px, py, ink2, 'left', '600 12px ' + MONO);
+    ctx.fillStyle = zero; ctx.fillRect(px, py + 24, pw, 34);
+    ctx.fillStyle = acc; ctx.fillRect(px, py + 24, Math.max(sh > 0 ? 2 : 0, pw * sh), 34);
+    txt(ctx, 'P(ill | positive) =', px, py + 70, ink2, 'left', '13px ' + MONO);
+    txt(ctx, fmtP(sh), px, py + 88, acc, 'left', '600 26px ' + MONO);
+    $('#bbRead').innerHTML = `blue area: ${num(pi)} × ${num(s)} = <b>${num(a)}</b> · red area: ${num(1 - pi)} × ${num(f)} = <b>${num(b)}</b> · ` +
+      `blue share: ${num(a)} / (${num(a)} + ${num(b)}) = <b>${fmtP(sh)}</b> · likelihood ratio ${num(s / f)}`;
+  }
+  bindRange($('#bbPrev'), $('#bbPrevOut'), v => { pi = PREVS[v]; draw(); }, v => fmtPrev(PREVS[v]));
+  bindRange($('#bbSens'), $('#bbSensOut'), v => { s = v / 100; draw(); }, v => v + '%');
+  bindRange($('#bbFpr'), $('#bbFprOut'), v => { f = v / 100; draw(); }, fmtPct);
+  $$('[data-bb]').forEach(b => b.addEventListener('click', () => { wide = b.dataset.bb === '1'; pressSeg('[data-bb]', 'bb', b.dataset.bb); draw(); }));
+  redraws.push(draw);
+})();
+
+/* ---------- 3. same test, different rooms ---------- */
+(function(){
+  const cv = $('#brChart'), rng = $('#brPrev'), TESTS = [[.99, .05], [.99, .01], [.99, .001]];
+  const LO = -5, HI = Math.log10(.5);
+  let ti = 0, lg = -3, drag = false;
+  function geo(){ const r = cv.getBoundingClientRect(); return {X0: 46, X1: r.width - 14, Y1: 26, Y0: r.height - 30}; }
+  function draw(){
+    const {ctx, w} = fit(cv), G = geo(), {X0, X1, Y0, Y1} = G;
+    const xs = v => X0 + (v - LO) / (HI - LO) * (X1 - X0), ys = p => Y0 - p * (Y0 - Y1);
+    const ink3 = C('--ink-3'), acc = C('--accent');
+    yGrid(ctx, X0, X1, ys, [0, .25, .5, .75, 1], v => Math.round(v * 100) + '%');
+    const labs = w < 520 ? ['1/100k', '1/10k', '1/1k', '1/100', '1/10'] : ['1 in 100k', '1 in 10k', '1 in 1,000', '1 in 100', '1 in 10'];
+    [-5, -4, -3, -2, -1].forEach((v, i) => txt(ctx, labs[i], xs(v), Y0 + 6, ink3, i === 0 ? 'left' : 'center'));
+    txt(ctx, w < 520 ? '1/2' : '1 in 2', X1, Y0 + 6, ink3, 'right');
+    [[-3, 'mass screening'], [Math.log10(.2), 'clinic']].forEach(([v, l]) => { vline(ctx, xs(v), Y1, Y0, C('--line'), [4, 4], 1); txt(ctx, l, xs(v), Y1 - 18, ink3, 'center'); });
+    const path = (fn, color, lw, dash) => {
+      ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lw; if (dash) ctx.setLineDash(dash); ctx.beginPath();
+      for (let i = 0; i <= 300; i++) { const v = LO + (HI - LO) * i / 300, y = ys(fn(Math.pow(10, v))); i ? ctx.lineTo(xs(v), y) : ctx.moveTo(xs(v), y); }
+      ctx.stroke(); ctx.restore();
+    };
+    TESTS.forEach((t, k) => { if (k !== ti) path(pi => post(pi, t[0], t[1]), C('--line'), 2); });
+    const [s, f] = TESTS[ti];
+    path(pi => post(pi, 1 - s, 1 - f), ink3, 2, [5, 4]);
+    path(pi => post(pi, s, f), acc, 2.8);
+    const pi = Math.pow(10, lg), pp = post(pi, s, f), pn = post(pi, 1 - s, 1 - f), x = xs(lg);
+    vline(ctx, x, Y1, Y0, C('--ink'), null, 1.2);
+    ctx.fillStyle = acc; dot(ctx, x, ys(pp), 5);
+    ctx.fillStyle = ink3; dot(ctx, x, ys(pn), 4);
+    tagAt(ctx, `positive → ${fmtP(pp)}`, x, Math.min(ys(pp) - 8, Y0 - 40), acc, X0, X1);
+    $('#brRead').innerHTML = `how common: <b>${fmtPrev(pi)}</b> · test catches ${Math.round(s * 100)}% of the ill, flags ${fmtPct(f * 100)} of the healthy<br>` +
+      `after a positive: <b>${fmtP(pp)}</b> chance of being ill · after a negative: <b>${fmtP(pn)}</b>`;
+  }
+  function setLg(v){ lg = clamp(v, LO, HI); rng.value = lg; $('#brPrevOut').textContent = fmtPrev(Math.pow(10, lg)); draw(); }
+  rng.addEventListener('input', () => setLg(+rng.value));
+  function fromEv(e){ const r = cv.getBoundingClientRect(), G = geo(); setLg(LO + (e.clientX - r.left - G.X0) / (G.X1 - G.X0) * (HI - LO)); }
+  cv.addEventListener('pointerdown', e => { drag = true; cv.setPointerCapture(e.pointerId); fromEv(e); });
+  cv.addEventListener('pointermove', e => { if (drag) fromEv(e); });
+  cv.addEventListener('pointerup', () => { drag = false; });
+  $$('[data-br]').forEach(b => b.addEventListener('click', () => { ti = +b.dataset.br; pressSeg('[data-br]', 'br', ti); draw(); }));
+  setLg(-3); redraws.push(draw);
+})();
+
+/* ---------- 4. test again ---------- */
+(function(){
+  const cv = $('#taChart'), STARTS = [1 / 1000, 1 / 5], TESTS = [[.99, .05, 'same test'], [.95, .001, 'stricter test']], MAX = 8;
+  let si = 0, ti = 0, steps = [];
+  const lo10 = p => Math.log10(p / (1 - p)), pOf = l => 1 / (1 + Math.pow(10, -l));
+  function path(){
+    let l = lo10(STARTS[si]), I = 100000 * STARTS[si], H = 100000 - I;
+    const out = [{l, I, H}];
+    steps.forEach(st => {
+      const [s, f] = TESTS[st.t];
+      const lr = st.pos ? s / f : (1 - s) / (1 - f);
+      l += Math.log10(lr); I *= st.pos ? s : 1 - s; H *= st.pos ? f : 1 - f;
+      out.push({l, I, H, lr, st});
+    });
+    return out;
+  }
+  const cnt = x => x >= 10 ? comma(Math.round(x)) : x >= 1 ? x.toFixed(1) : x >= .01 ? x.toFixed(2) : x.toPrecision(1);
+  function draw(){
+    const {ctx, w, h} = fit(cv), P = path(), X0 = 64, X1 = w - 16, Y1 = 14, Y0 = h - 30;
+    let lo = Math.min(-4, ...P.map(p => p.l)) - .4, hi = Math.max(3, ...P.map(p => p.l)) + .4;
+    const xs = k => X0 + (k + .5) / (MAX + 1) * (X1 - X0), ys = l => Y0 - (l - lo) / (hi - lo) * (Y0 - Y1);
+    const ink3 = C('--ink-3'), acc = C('--accent'), zero = C('--zero');
+    const TK = [1e-7, 1e-6, 1e-5, 1e-4, .001, .01, .1, .5, .9, .99, .999, .9999, .99999, .999999];
+    let lastY = Infinity;
+    ctx.font = '11px ' + MONO;
+    TK.forEach(p => {
+      const l = lo10(p); if (l < lo || l > hi) return;
+      const y = ys(l); if (lastY - y < 18) return; lastY = y;
+      ctx.strokeStyle = C('--line'); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X0, Math.round(y) + .5); ctx.lineTo(X1, Math.round(y) + .5); ctx.stroke();
+      txt(ctx, String(+(100 * p).toFixed(6)) + '%', X0 - 6, y, ink3, 'right', '11px ' + MONO, 'middle');
+    });
+    vline(ctx, X0, Y1, Y0, C('--line'), null, 1);
+    const nar = w < 520;
+    for (let k = 0; k <= MAX; k++) {
+      const st = P[k] && P[k].st, c = st ? (st.pos ? acc : zero) : ink3;
+      const lab = k === 0 ? (nar ? '0' : 'start') : (nar ? '' : 'test ') + k + (st ? (st.pos ? ' +' : ' −') + (st.t ? '*' : '') : '');
+      txt(ctx, lab, xs(k), Y0 + 8, c, 'center', (st ? '600 ' : '') + '11px ' + MONO);
+    }
+    ctx.strokeStyle = C('--ink-3'); ctx.lineWidth = 1.5; ctx.beginPath();
+    P.forEach((p, k) => k ? ctx.lineTo(xs(k), ys(p.l)) : ctx.moveTo(xs(k), ys(p.l))); ctx.stroke();
+    P.forEach((p, k) => {
+      const c = k === 0 ? C('--ink') : p.st.pos ? acc : zero;
+      ctx.fillStyle = c; dot(ctx, xs(k), ys(p.l), 5);
+    });
+    const L = P[P.length - 1];
+    tagAt(ctx, fmtP(pOf(L.l)), xs(P.length - 1) + 4, ys(L.l) - 22, C('--ink'), X0, X1);
+    const seq = steps.length ? steps.map(st => (st.pos ? 'positive' : 'negative') + (st.t ? ' (stricter)' : '')).join(', ') : 'no tests yet';
+    const last = P.length > 1 ? ` · last step multiplied the odds by <b>${num(L.lr)}</b>` : '';
+    $('#taRead').innerHTML = `start ${fmtPrev(STARTS[si])} · results: ${seq}${last}<br>` +
+      `Of 100,000 people like this, about <b>${cnt(L.I + L.H)}</b> would get these same results, and ${cnt(L.I)} of them are ill → <b>${fmtP(pOf(L.l))}</b>`;
+    $('#taPos').disabled = $('#taNeg').disabled = steps.length >= MAX;
+  }
+  $('#taPos').addEventListener('click', () => { steps.push({pos: true, t: ti}); draw(); });
+  $('#taNeg').addEventListener('click', () => { steps.push({pos: false, t: ti}); draw(); });
+  $('#taReset').addEventListener('click', () => { steps = []; draw(); });
+  $$('[data-ta]').forEach(b => b.addEventListener('click', () => { si = +b.dataset.ta; pressSeg('[data-ta]', 'ta', si); steps = []; draw(); }));
+  $$('[data-tt]').forEach(b => b.addEventListener('click', () => { ti = +b.dataset.tt; pressSeg('[data-tt]', 'tt', ti); }));
+  steps = [{pos: true, t: 0}];
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- 6. quiz ---------- */
+(function(){
+  const Q = [
+    {s: 'Predict: 1 woman in 100 screened has breast cancer. Mammography catches 90% of them and flags 9% of women without cancer. A woman tests positive. Roughly what is the chance she has cancer?',
+     o: ['About 9 in 10', 'About 1 in 2', 'About 1 in 10', 'About 1 in 100'], a: 2,
+     e: 'Of 1,000 women, 10 have cancer and 9 of them test positive; of the 990 without, about 89 test positive. 9 of 98 positives: 9%.'},
+    {s: 'A test is “99% sensitive”. Which reading is <em>wrong</em>?',
+     o: ['99% of ill people test positive', '99% of people who test positive are ill', '1% of ill people are missed'], a: 1,
+     e: 'Sensitivity is P(positive | ill). The share of positives who are ill, P(ill | positive), also depends on how common the illness is, and can be as low as 2%.'},
+    {s: 'The opening test (catches 99%, flags 5% of healthy) moves from mass screening, 1 in 1,000, to a clinic where 1 in 5 of those tested are ill. A positive result now means…',
+     o: ['about the same, 2%, since it is the same test', 'about 83% chance of being ill', 'about 99%, the sensitivity'], a: 1,
+     e: 'Of 1,000 clinic patients, 200 are ill (198 positive) and 800 healthy (40 positive). 198 of 238: 83%.'},
+    {s: 'Two independent positives from the opening test, starting at 1 in 1,000. The chance of being ill is about…',
+     o: ['4%: twice 2%', '28%', '98%'], a: 1,
+     e: 'Odds 1 : 999, times 19.8 twice, give about 392 : 999, which is 28%. In counts: 98 ill and 250 healthy people get two positives.'},
+    {s: 'The test catches 99% of the ill and flags 5% of the healthy. By how much does a positive multiply the odds of being ill?',
+     o: ['19.8', '0.99', '95'], a: 0,
+     e: 'The likelihood ratio is 0.99 / 0.05 = 19.8: a positive is 19.8 times as likely from an ill person as from a healthy one.'},
+    {s: 'At 1 in 1,000, the opening test comes back <em>negative</em>. Roughly what chance is left that you are ill?',
+     o: ['1%, the miss rate', '5%', 'about 1 in 100,000'], a: 2,
+     e: 'Of 100,000 people, 1 ill person tests negative, against 94,905 healthy ones. Screening tests are good at ruling out.'},
+    {s: 'On the p-values page, many “significant” drugs are duds when few drugs work. In Bayes’ theorem, the share of drugs that really work plays the part of…',
+     o: ['the likelihood ratio', 'the base rate, or prior', 'the sensitivity'], a: 1,
+     e: 'Power is the sensitivity and the 5% cut-off is the false-alarm rate; the share of drugs that work is the base rate. The rarer real effects are, the more discoveries are false.'}
+  ];
+  XP.quiz(Q);
+})();
+})();
+</script>
+</body>
+</html>
