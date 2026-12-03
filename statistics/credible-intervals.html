@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Credible Intervals — a visual introduction</title>
+<script>try{var t=localStorage.getItem('xp-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/explainer.css">
+<style>
+/* page 20 */
+canvas.band{cursor:ew-resize;touch-action:pan-y}
+canvas.lift{cursor:ns-resize;touch-action:pan-x}
+.eq{font-family:var(--serif);font-size:1.15rem;text-align:center;margin:14px 0;color:var(--ink);overflow-x:auto}
+.ctrl input[type=range]:disabled{opacity:.4}
+</style>
+<script src="../assets/catalog.js" defer></script>
+<script src="../assets/site.js" defer></script>
+</head>
+<body>
+<main>
+
+<header class="hero">
+  <p class="kicker">A visual introduction</p>
+  <h1>Credible Intervals</h1>
+  <p class="lede">“There’s a 95% chance the true click rate is between 5% and 8%.” People say this about confidence intervals all the time, and for a confidence interval it is wrong. For a credible interval it is exactly what the interval means. The two kinds often give the same numbers, but the numbers mean different things.</p>
+  <div class="hero-play" id="heroPlay">
+    <p class="ask">The button test: gray got 50 clicks from 1,000 visitors, orange 64 from 1,000. The 95% confidence interval for orange’s gain runs from −0.6 to +3.4 points. A Bayesian with flat priors makes a 95% credible interval from the same data. Will it be wider, narrower or about the same?</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Your guess">
+        <button class="btn" data-hg="wider" aria-pressed="false">wider</button>
+        <button class="btn" data-hg="same" aria-pressed="false">about the same</button>
+        <button class="btn" data-hg="narrower" aria-pressed="false">narrower</button>
+      </div>
+    </div>
+    <canvas id="heroChart" style="height:270px" role="img" aria-label="Top: a histogram of draws from the posterior for orange's gain over gray, in points. Below: the 95% confidence interval, your guess, and the 95% credible interval as bars on the same scale"></canvas>
+    <div class="controls">
+      <button class="btn primary" id="heroGo" disabled>Draw 5,000 from the posterior</button>
+      <button class="linkbtn" id="heroSkip">skip the guess</button>
+    </div>
+    <p class="hint" id="heroHint" aria-live="polite">Pick a guess first.</p>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#reading">Reading off the posterior</a></li>
+    <li><a href="#side">Side by side</a></li>
+    <li><a href="#promise">What the 95% promises</a></li>
+    <li><a href="#claims">The question you actually have</a></li>
+    <li><a href="#uses">Where you will meet it</a></li>
+  </ol>
+</nav>
+
+<!-- 1 -->
+<section id="reading">
+  <div class="secnum">01</div>
+  <h2>Reading off the posterior</h2>
+  <p>On <a href="updating-beliefs.html">Updating beliefs</a>, the answer to a question was a whole curve: the posterior, a belief about every possible value. To report it in one line, give a range that holds 95% of the probability under the curve. That range is a 95% <strong>credible interval</strong>, and there are two common ways to cut it. The <strong>equal-tailed</strong> interval cuts 2.5% off each end, the “middle 95%” the earlier pages shaded. The <strong>highest-density interval</strong> (HDI) keeps the most plausible values instead: picture the curve as a hill, lower a water line until 95% of the probability sits above it, and keep what is above.</p>
+
+  <div class="widget">
+    <p class="widget-title">Two ways to take 95%</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Data">
+        <button class="btn" data-hd="0" aria-pressed="false">64 clicks from 1,000</button>
+        <button class="btn on" data-hd="1" aria-pressed="true">3 complaints from 20 customers</button>
+        <button class="btn" data-hd="2" aria-pressed="false">0 complaints from 20</button>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="hdSnap">Lower the line until 95% is above it</button>
+    </div>
+    <canvas id="hdChart" class="lift" style="height:270px" role="img" aria-label="The posterior for a rate with a flat prior, with a draggable horizontal water line; the part of the curve above the line is shaded. Below: the highest-density and equal-tailed 95% intervals as bars"></canvas>
+    <div class="legend">
+      <span><i class="sw line" style="border-color:var(--ink)"></i><span>posterior (flat prior)</span></span>
+      <span><i class="sw line" style="border-color:var(--gold)"></i><span>your water line: drag it up or down</span></span>
+      <span><i class="sw dash" style="border-color:var(--ink-3)"></i><span>equal tails: 2.5% cut off each end</span></span>
+    </div>
+    <div class="readout" id="hdRead" aria-live="polite"></div>
+  </div>
+
+  <p>For 64 clicks from 1,000 visitors the posterior is nearly a symmetric bell, and the two intervals agree: 5.0% to 8.1% with equal tails, 5.0% to 8.0% by highest density. For 3 complaints from 20 customers the curve leans, with a long tail to the right. The HDI, 4.1% to 34.0%, shifts toward the peak and is about a point shorter than the equal-tailed 5.4% to 36.3%. For 0 complaints from 20, the most plausible complaint rate is 0%. The equal-tailed interval, 0.1% to 16.1%, still cuts 2.5% off the left end and so leaves 0% out. The HDI runs from 0% to 13.3%.</p>
+  <p>The HDI is the shortest range that holds 95%, and every value inside it is more plausible than every value outside. The equal-tailed interval has two advantages of its own. It is easy to get from simulation, because sorting the draws and taking the 2.5th and 97.5th percentiles is enough, as in the hero above. And it doesn’t depend on the scale: the equal-tailed interval for the odds of a complaint is just the one for the rate, converted, while the HDI for the odds is a different range. Software for evolutionary trees and for cosmology often reports HDIs (also called HPD intervals, for highest posterior density); most other software reports equal tails. With plenty of data the two are the same.</p>
+</section>
+
+<!-- 2 -->
+<section id="side">
+  <div class="secnum">02</div>
+  <h2>Side by side</h2>
+  <p>Now put a credible interval next to the confidence intervals from the <a href="confidence-intervals.html">Confidence intervals</a> page: the simple one, estimate ± 1.96 standard errors, and the better-behaved Wilson interval. With a flat prior and a decent amount of data, all three nearly coincide; the <a href="choosing-priors.html#converge">Bernstein–von Mises theorem</a> from the previous page explains why. Try the four cases below, then move the sliders to see when the intervals come apart.</p>
+
+  <div class="widget">
+    <p class="widget-title">★ Two kinds of interval, one dataset</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Case">
+        <button class="btn on" data-tw="0" aria-pressed="true">the button test</button>
+        <button class="btn" data-tw="1" aria-pressed="false">a small sample</button>
+        <button class="btn" data-tw="2" aria-pressed="false">a strong prior</button>
+        <button class="btn" data-tw="3" aria-pressed="false">near the edge</button>
+      </div>
+    </div>
+    <div class="controls">
+      <label class="ctrl">visitors <input type="range" id="twN" min="0" max="9" step="1" value="6"><output id="twNOut"></output></label>
+      <label class="ctrl">share who click <input type="range" id="twK" min="0" max="200" step="1" value="64"><output id="twKOut"></output></label>
+    </div>
+    <div class="controls">
+      <label class="ctrl">prior worth (visitors) <input type="range" id="twS" min="0" max="9" step="1" value="0"><output id="twSOut"></output></label>
+      <label class="ctrl">prior average <input type="range" id="twM" min="10" max="150" step="5" value="50"><output id="twMOut"></output></label>
+    </div>
+    <canvas id="twChart" style="height:480px" role="img" aria-label="Top: the prior, the likelihood and the posterior for the click rate. Middle: the credible interval, the Wilson confidence interval and the simple confidence interval as bars. Bottom: the credible and Wilson intervals as the number of visitors grows from 10 to 10,000, on a log scale"></canvas>
+    <div class="legend">
+      <span><i class="sw dash" style="border-color:var(--ink-3)"></i><span>prior</span></span>
+      <span><i class="sw line" style="border-color:var(--accent)"></i><span>likelihood of the data</span></span>
+      <span><i class="sw line" style="border-color:var(--ink)"></i><span>posterior and its 95% credible interval</span></span>
+      <span><i class="sw line" style="border-color:var(--accent)"></i><span>95% confidence intervals</span></span>
+    </div>
+    <div class="readout" id="twRead" aria-live="polite"></div>
+  </div>
+
+  <p><strong>The button test.</strong> Orange’s 64 clicks from 1,000 give a credible interval of 5.0% to 8.1%, and a Wilson interval of 5.0% to 8.1%. The simple interval, 4.9% to 7.9%, is a little off but close.</p>
+  <p><strong>A small sample.</strong> With 2 clicks from 20 visitors, the flat-prior credible interval (3.1% to 30.4%) and Wilson (2.8% to 30.1%) still nearly agree. The simple interval runs from −3.1% to 23.1%, which includes impossible negative rates. The same happens <strong>near the edge</strong>: with 0 clicks from 20, the simple interval is 0% to 0%, as if 20 visitors could prove that nobody ever clicks, while the credible interval (0.1% to 16.1%) and Wilson (0% to 16.1%) stay honest. In small samples the flat-prior credible interval behaves like a good confidence interval. It is the simple formula that breaks.</p>
+  <p><strong>A strong prior</strong> is where the intervals really part. Suppose earlier tests of similar buttons averaged 4%, and the team counts that as 1,000 visitors’ worth of evidence. Then orange’s posterior is centered at 5.2%, with a credible interval from 4.3% to 6.2%, which leaves out 6.4%, the share that actually clicked. The confidence interval uses this test alone. Neither is wrong: they answer different questions, and the credible interval is only as good as the claim that the earlier tests deserve 1,000 visitors’ weight. The bottom panel shows the gap close as visitors pile up, as the previous page promised it would.</p>
+</section>
+
+<!-- 3 -->
+<section id="promise">
+  <div class="secnum">03</div>
+  <h2>What the 95% promises</h2>
+  <p>So the numbers often match. The meanings never do.</p>
+  <ul>
+    <li><strong>A 95% confidence interval</strong> comes from a recipe that catches the true value in 95% of the samples it is used on, <em>whatever the true value is</em>. Once a particular interval is computed, it either contains the truth or it doesn’t, and the recipe doesn’t say which. “95% probability that the rate is between 5.0% and 8.1%” is not something it can tell you.</li>
+    <li><strong>A 95% credible interval</strong> is a statement about this interval and this data: given the prior and the model, there is a 95% probability that the true value is inside. That is the sentence people want to say, and the price is the prior.</li>
+  </ul>
+  <p>The confusion is common, even among experts. In a 2014 study, Rink Hoekstra and colleagues showed six false statements about a confidence interval, including that there is a 95% probability the true value lies inside it, to 120 psychology researchers and 442 first-year students. On average both groups agreed with more than three of the six, and the researchers did no better than the students. The misreading survives partly because it is harmless whenever a flat prior gives the same numbers. Below, the two kinds of 95% are put to work on many tests of 50 visitors each, and you can see when that stops being true.</p>
+
+  <div class="widget">
+    <p class="widget-title">What does each 95% promise?</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Prior">
+        <button class="btn on" data-rp="0" aria-pressed="true">flat prior</button>
+        <button class="btn" data-rp="1" aria-pressed="false">prior: about 10%, worth 100 visitors</button>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="True rate">
+        <button class="btn on" data-rt="0" aria-pressed="true">true rate always 5%</button>
+        <button class="btn" data-rt="1" aria-pressed="false">true rate drawn from the prior each time</button>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="rnOne">Run one test</button>
+      <button class="btn" id="rnTwenty">+20 tests</button>
+      <button class="btn" id="rnK">+1,000</button>
+      <button class="btn" id="rnReset">Start over</button>
+    </div>
+    <canvas id="rnChart" style="height:360px" role="img" aria-label="Two columns, confidence and credible. Each row is one test of 50 visitors and its 95% interval, colored by whether it caught the true rate; a bar at the top shows the share caught so far against 95%"></canvas>
+    <div class="legend">
+      <span><i class="sw line" style="border-color:var(--one)"></i><span>interval caught the true rate</span></span>
+      <span><i class="sw line" style="border-color:var(--zero)"></i><span>missed it</span></span>
+      <span><i class="sw line" style="border-color:var(--ink)"></i><span>true rate (a line, or a dot when it changes each test)</span></span>
+    </div>
+    <div class="readout" id="rnRead" aria-live="polite"></div>
+  </div>
+
+  <p>With the flat prior and a true rate of 5%, both columns catch the truth about 96% of the time; worked out exactly, the two rates are equal to three decimals. Switch to the prior that expects about 10% while the truth stays at 5%. The confidence intervals still catch it 96% of the time, but the credible intervals, pulled toward 10%, catch it only 76% of the time. With the same prior worth 200 visitors, the figure falls to 8%. Each of those credible intervals claimed a 95% probability, and the claim was wrong because the prior was.</p>
+  <p>Now let the true rate be drawn from the prior before each test, so that the prior describes the world correctly. The credible intervals catch the truth 95% of the time, exactly, averaged over the tests. That is the trade:</p>
+  <ul>
+    <li>A confidence interval’s 95% holds for every possible true value, but only as a long-run rate of the recipe. It says nothing about the interval in front of you.</li>
+    <li>A credible interval’s 95% is about the interval in front of you, but it holds only if the prior is right. When the prior is badly off, the credible interval can be confidently wrong, and the data shown above can’t tell you.</li>
+  </ul>
+  <p>Both 95%s also assume the model is right: that visitors are independent, that the rate didn’t drift during the test. No interval protects against a wrong model.</p>
+</section>
+
+<!-- 4 -->
+<section id="claims">
+  <div class="secnum">04</div>
+  <h2>The question you actually have</h2>
+  <p>Intervals are often a stand-in for the question someone actually asks. A product manager wants to know “is orange better?” or “is it better by at least a point, enough to pay for the redesign?”; a doctor wants to know “does the drug add at least an hour of sleep?”. A posterior answers these directly. The probability of a claim is the area under the curve where the claim is true. Drag the line to pose a claim.</p>
+
+  <div class="widget">
+    <p class="widget-title">How likely is the claim?</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Data">
+        <button class="btn on" data-cl="0" aria-pressed="true">button test: orange’s gain</button>
+        <button class="btn" data-cl="1" aria-pressed="false">sleep trial: drug 2’s extra sleep</button>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="btn" id="clZero">more than 0</button>
+      <button class="btn" id="clOne">more than 1 point</button>
+    </div>
+    <canvas id="clChart" class="band" style="height:240px" role="img" aria-label="The posterior for the effect, with a draggable threshold; the area beyond the threshold is shaded and its probability shown. Below: the 95% credible interval"></canvas>
+    <div class="legend">
+      <span><i class="sw line" style="border-color:var(--ink)"></i><span>posterior</span></span>
+      <span><i class="sw line" style="border-color:var(--gold)"></i><span>your claim: “more than this”, drag it</span></span>
+    </div>
+    <div class="readout" id="clRead" aria-live="polite"></div>
+  </div>
+
+  <p>For the button test with flat priors, orange beats gray with probability 91%, the figure from <a href="updating-beliefs.html">Updating beliefs</a>. Orange is better by more than half a point with probability 81%, by more than a full point 65%, by more than two points 28%. “Probably better, though possibly not by much” is a fairer summary than either “significant” or “not significant”, and a team can weigh these numbers against the cost of switching. Some analysts also fix a <strong>region of practical equivalence</strong>, say gains smaller than half a point either way, and report the chance that the true gain lies inside it.</p>
+  <p>The sleep trial (Cushny and Peebles’ ten patients, from <a href="student-t.html">Student’s t</a>) gives drug 2 an average of 1.58 extra hours over drug 1. With the standard flat prior for a normal mean, its 95% credible interval is 0.70 to 2.46 hours, exactly the t interval. The chance that drug 2 adds sleep at all is 99.9%; that it adds more than an hour, 91%; more than two hours, 15%. Here the match with classical answers is exact in a second way too. The chance that the effect is <em>below</em> 1 hour, 8.5%, equals the one-sided p-value of a t-test of “the effect is 1 hour”. For the button test, the chance that orange is worse, 9%, is close to the one-sided p-value of 0.09. With flat priors, the numbers line up; only the sentences differ.</p>
+</section>
+
+<!-- 5 -->
+<section id="uses">
+  <div class="secnum">05</div>
+  <h2>Where you will meet it</h2>
+  <div class="cards">
+    <div class="card"><h4>A/B testing dashboards</h4><p>Bayesian testing tools report a “probability to beat control” and a credible range for the lift, computed from beta posteriors just as on this page.</p></div>
+    <div class="card"><h4>Clinical trials</h4><p>Bayesian trials report the posterior probability that a treatment helps, and many stop early once it crosses a bar written into the trial’s plan in advance.</p></div>
+    <div class="card"><h4>Dating the tree of life</h4><p>Programs that date when species split, such as BEAST, report each date with a 95% HPD interval, the highest-density interval of section 1.</p></div>
+    <div class="card"><h4>Cosmology</h4><p>The Planck satellite’s value for the expansion rate of the universe, 67.4 ± 0.5 km/s per megaparsec, is a 68% credible range read off a posterior computed by MCMC.</p></div>
+    <div class="card"><h4>Forecasts</h4><p>“A 70% chance of winning” from a sports or election model is the probability of a claim: the share of the posterior in which that side comes out ahead.</p></div>
+    <div class="card"><h4>Machine learning</h4><p>Gaussian processes and Bayesian neural networks draw credible bands around their predictions, which widen where the training data is thin.</p></div>
+  </div>
+
+  <h3>Check yourself</h3>
+  <div class="widget">
+    <div class="quiz" id="quiz"></div>
+    <div class="readout" id="quizScore" style="margin-top:10px" aria-live="polite"></div>
+  </div>
+
+  <p>Sources: the button test is the running example from <a href="is-it-real.html">Is that pattern real?</a>; the sleep data are A. R. Cushny and A. R. Peebles, <i>Journal of Physiology</i> 32 (1905), 501–510, as reanalyzed by Student, “The probable error of a mean”, <i>Biometrika</i> 6 (1908), 1–25; E. B. Wilson, “Probable inference, the law of succession, and statistical inference”, <i>Journal of the American Statistical Association</i> 22 (1927), 209–212; R. Hoekstra, R. D. Morey, J. N. Rouder and E.-J. Wagenmakers, “Robust misinterpretation of confidence intervals”, <i>Psychonomic Bulletin &amp; Review</i> 21 (2014), 1157–1164; Planck Collaboration, “Planck 2018 results. VI. Cosmological parameters”, <i>Astronomy &amp; Astrophysics</i> 641 (2020), A6.</p>
+  <p>Next, using the same posterior machinery to choose between whole models: is the coin fair, or biased? <strong>Comparing models</strong> (coming soon).</p>
+</section>
+</main>
+
+<script src="../assets/explainer.js"></script>
+<script>
+(function(){
+'use strict';
+const {$, $$, C, clamp, comma, MONO, RM, fit, redraws, dot, vline, tag, tagAt, yGrid, xAxis, ticksIn, bindRange, setRange, pressSeg, lgam, ibeta, gammaS} = XP.lib;
+
+/* ---------- shared ---------- */
+const Z = 1.959964;
+const lbeta = (a, b) => lgam(a) + lgam(b) - lgam(a + b);
+const bpdf = (x, a, b) => { x = Math.min(1 - 1e-12, Math.max(1e-12, x)); return Math.exp((a - 1) * Math.log(x) + (b - 1) * Math.log(1 - x) - lbeta(a, b)); };
+function bq(p, a, b){
+  if (p <= 0) return 0; if (p >= 1) return 1;
+  const m = a / (a + b), sd = Math.sqrt(a * b / ((a + b) * (a + b) * (a + b + 1)));
+  let lo = 0, hi = 1;
+  const l2 = Math.max(0, m - 10 * sd), h2 = Math.min(1, m + 10 * sd);
+  if (ibeta(l2, a, b) <= p) lo = l2;
+  if (ibeta(h2, a, b) >= p) hi = h2;
+  for (let i = 0; i < 48; i++) { const c = (lo + hi) / 2; if (ibeta(c, a, b) < p) lo = c; else hi = c; }
+  return (lo + hi) / 2;
+}
+const etI = (a, b) => [bq(.025, a, b), bq(.975, a, b)];
+function wilson(k, n){
+  if (!n) return [0, 1];
+  const p = k / n, d = 1 + Z * Z / n, c = (p + Z * Z / (2 * n)) / d, hw = Z * Math.sqrt(p * (1 - p) / n + Z * Z / (4 * n * n)) / d;
+  return [Math.max(0, c - hw), Math.min(1, c + hw)];
+}
+function wald(k, n){ const p = k / n, hw = Z * Math.sqrt(p * (1 - p) / n); return [p - hw, p + hw]; }
+function num(v, d){ let s = v.toFixed(d); if (/^-0\.?0*$/.test(s)) s = s.slice(1); return s.replace('-', '−'); }
+const pc = (x, d) => num(100 * x, d == null ? 1 : d) + '%';
+const pTick = v => { const p = 100 * v; return (Math.abs(p - Math.round(p)) < 1e-6 ? String(Math.round(p)) : num(p, 1)) + '%'; };
+const sg = (v, d) => { const s = num(v, d == null ? 1 : d); return (+s.replace('−', '-') > 0 ? '+' : '') + s; };
+function txt(ctx, s, x, y, color, align, font, base){
+  ctx.font = font || '11px ' + MONO; ctx.fillStyle = color; ctx.textAlign = align || 'left'; ctx.textBaseline = base || 'top'; ctx.fillText(s, x, y);
+}
+function panelTitle(ctx, s, x, y, color){ txt(ctx, s, x, y, color || C('--ink-2'), 'left', '600 12px ' + MONO); }
+/* one interval as a labelled bar: label at y, bar 19 px below */
+function iRow(ctx, xs, X0, X1, y, lo, hi, color, label, opt){
+  opt = opt || {};
+  txt(ctx, label, X0, y, color, 'left', '600 11px ' + MONO);
+  const yb = y + 20, a = clamp(xs(lo), X0 - 6, X1 + 6), b = clamp(xs(hi), X0 - 6, X1 + 6);
+  ctx.save(); ctx.strokeStyle = color; ctx.lineCap = 'butt';
+  ctx.lineWidth = opt.lw || 4; if (opt.dash) ctx.setLineDash(opt.dash);
+  ctx.beginPath(); ctx.moveTo(a, yb); ctx.lineTo(Math.max(b, a + 1.5), yb); ctx.stroke(); ctx.setLineDash([]);
+  ctx.lineWidth = 2; ctx.beginPath();
+  if (xs(lo) >= X0 - 1) { ctx.moveTo(a, yb - 6); ctx.lineTo(a, yb + 6); }
+  if (xs(hi) <= X1 + 1) { ctx.moveTo(b, yb - 6); ctx.lineTo(b, yb + 6); }
+  ctx.stroke();
+  ctx.fillStyle = color;
+  if (xs(lo) < X0 - 1) { ctx.beginPath(); ctx.moveTo(X0 - 8, yb); ctx.lineTo(X0, yb - 5); ctx.lineTo(X0, yb + 5); ctx.closePath(); ctx.fill(); }
+  ctx.restore();
+}
+/* a density given as a function on [lo, hi] */
+function fcurve(ctx, f, lo, hi, xs, ys, color, opt){
+  opt = opt || {};
+  const N = 400;
+  ctx.save();
+  if (opt.fill) {
+    ctx.globalAlpha = opt.alpha != null ? opt.alpha : .12;
+    ctx.beginPath(); ctx.moveTo(xs(lo), ys(0));
+    for (let i = 0; i <= N; i++) { const x = lo + (hi - lo) * i / N; ctx.lineTo(xs(x), ys(f(x))); }
+    ctx.lineTo(xs(hi), ys(0)); ctx.closePath(); ctx.fillStyle = opt.fill; ctx.fill(); ctx.globalAlpha = 1;
+  }
+  ctx.strokeStyle = color; ctx.lineWidth = opt.lw || 2.4; ctx.lineJoin = 'round'; if (opt.dash) ctx.setLineDash(opt.dash);
+  ctx.beginPath();
+  for (let i = 0; i <= N; i++) { const x = lo + (hi - lo) * i / N, y = ys(f(x)); i ? ctx.lineTo(xs(x), y) : ctx.moveTo(xs(x), y); }
+  ctx.stroke(); ctx.restore();
+}
+/* shade under f between a and b */
+function fshade(ctx, f, a, b, xs, ys, color, alpha){
+  if (!(b > a)) return;
+  const N = 200;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.beginPath(); ctx.moveTo(xs(a), ys(0));
+  for (let i = 0; i <= N; i++) { const x = a + (b - a) * i / N; ctx.lineTo(xs(x), ys(f(x))); }
+  ctx.lineTo(xs(b), ys(0)); ctx.closePath(); ctx.fillStyle = color; ctx.fill(); ctx.restore();
+}
+/* seeded draws, so the hero gives the same answer every time */
+function rng(seed){
+  return function(){ seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+function gammaR(a, R){
+  const d = a - 1 / 3, c = 1 / Math.sqrt(9 * d);
+  for (;;) {
+    let x, v;
+    do { const u1 = R() || 1e-12, u2 = R(); x = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2); v = 1 + c * x; } while (v <= 0);
+    v = v * v * v; const u = R() || 1e-12;
+    if (u < 1 - .0331 * x * x * x * x) return d * v;
+    if (Math.log(u) < .5 * x * x + d * (1 - v + Math.log(v))) return d * v;
+  }
+}
+const betaR = (a, b, R) => { const x = gammaR(a, R), y = gammaR(b, R); return x / (x + y); };
+const betaS = (a, b) => { const x = gammaS(a), y = gammaS(b); return x / (x + y); };
+
+/* ---------- hero: confidence vs credible for the button test ---------- */
+(function(){
+  const cv = $('#heroChart'), go = $('#heroGo'), skip = $('#heroSkip'), hint = $('#heroHint');
+  const GL = -2, GH = 5, BW = .1, NB = 70, NMAX = 5000, CI = [-0.63, 3.43], YM = .46;
+  const GUESS = {wider: [-1.6, 4.4], same: [-0.6, 3.4], narrower: [0.4, 2.4]}, GNAME = {wider: 'wider', same: 'about the same', narrower: 'narrower'};
+  let guess = null, draws = [], counts = new Array(NB).fill(0), timer = null, cred = null, R = null;
+  function add(m){
+    for (let i = 0; i < m && draws.length < NMAX; i++) {
+      const d = 100 * (betaR(65, 937, R) - betaR(51, 951, R));
+      draws.push(d); const b = Math.floor((d - GL) / BW); if (b >= 0 && b < NB) counts[b]++;
+    }
+  }
+  function settle(){ const s = draws.slice().sort((x, y) => x - y); cred = [s[Math.floor(.025 * s.length)], s[Math.ceil(.975 * s.length) - 1]]; }
+  function draw(){
+    const {ctx, w} = fit(cv), X0 = 18, X1 = w - 18, ink = C('--ink'), ink3 = C('--ink-3'), acc = C('--accent');
+    const xs = g => X0 + (g - GL) / (GH - GL) * (X1 - X0), H1 = 30, H0 = 148, ys = v => H0 - v / YM * (H0 - H1);
+    panelTitle(ctx, w < 520 ? 'orange’s gain (points)' : 'orange’s gain over gray in click rate (points)', X0, 2);
+    txt(ctx, `draws: ${comma(draws.length)}`, X1, 3, C('--ink-2'), 'right');
+    if (draws.length) {
+      for (let b = 0; b < NB; b++) {
+        if (!counts[b]) continue;
+        const xa = xs(GL + b * BW), xb = xs(GL + (b + 1) * BW), y = ys(counts[b] / (draws.length * BW)), mid = GL + (b + .5) * BW;
+        ctx.fillStyle = cred && mid >= cred[0] && mid <= cred[1] ? C('--ink-2') : ink3;
+        ctx.globalAlpha = cred ? .8 : .6; ctx.fillRect(xa + .5, y, Math.max(1, xb - xa - 1), H0 - y); ctx.globalAlpha = 1;
+      }
+    } else txt(ctx, 'the posterior, once you draw from it', (X0 + X1) / 2, (H1 + H0) / 2, ink3, 'center', null, 'middle');
+    ctx.strokeStyle = ink3; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X0, H0 + .5); ctx.lineTo(X1, H0 + .5); ctx.stroke();
+    for (let g = GL; g <= GH; g++) { vline(ctx, xs(g), H0, H0 + 4, ink3, null, 1); txt(ctx, g > 0 ? '+' + g : num(g, 0), xs(g), H0 + 6, ink3, 'center'); }
+    vline(ctx, xs(0), H1 - 4, H0, ink3, [3, 3], 1);
+    const rows = [172, 202, 232];
+    iRow(ctx, xs, X0, X1, rows[0], CI[0], CI[1], acc, '95% confidence interval: −0.6 to +3.4');
+    if (guess) iRow(ctx, xs, X0, X1, rows[1], GUESS[guess][0], GUESS[guess][1], C('--gold'), `your guess: ${GNAME[guess]}`, {dash: [6, 4]});
+    if (cred) iRow(ctx, xs, X0, X1, rows[2], cred[0], cred[1], ink, `95% credible interval: ${sg(cred[0])} to ${sg(cred[1])}`);
+  }
+  function finish(){
+    hint.innerHTML = (guess ? `You guessed <b style="color:var(--gold)">${GNAME[guess]}</b>${guess === 'same' ? ', and that’s right' : ''}. ` : '') +
+      `The middle 95% of the draws runs from <b>${sg(cred[0])} to ${sg(cred[1])} points</b> (worked out exactly: −0.64 to +3.45), the same range as the confidence interval to one decimal. ` +
+      `What differs is the sentence you may say. Only the credible interval lets you say “there is a 95% probability that orange’s gain is in this range”, and only given the flat priors.`;
+  }
+  $$('[data-hg]').forEach(btn => btn.addEventListener('click', () => {
+    if (timer) return;
+    guess = btn.dataset.hg; pressSeg('[data-hg]', 'hg', guess); go.disabled = false;
+    if (!cred) hint.textContent = 'Now draw from the posterior and see where its middle 95% lands.'; else finish();
+    draw();
+  }));
+  skip.addEventListener('click', () => { go.disabled = false; if (!cred) hint.textContent = 'No guess: just draw from the posterior.'; });
+  go.addEventListener('click', () => {
+    if (timer) { clearInterval(timer); timer = null; }
+    draws = []; counts = new Array(NB).fill(0); cred = null; R = rng(1);
+    if (RM) { add(NMAX); settle(); draw(); finish(); return; }
+    timer = setInterval(() => {
+      add(100);
+      if (draws.length >= NMAX) { clearInterval(timer); timer = null; settle(); finish(); }
+      draw();
+    }, 40);
+  });
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- 1. equal tails vs highest density ---------- */
+(function(){
+  const cv = $('#hdChart');
+  const D = [{k: 64, n: 1000, lo: .03, hi: .10, what: 'click rate'}, {k: 3, n: 20, lo: 0, hi: .5, what: 'complaint rate'}, {k: 0, n: 20, lo: 0, hi: .25, what: 'complaint rate'}];
+  const cache = {};
+  let di = 1, level = null, drag = false, anim = null, G = null;
+  function info(){
+    if (cache[di]) return cache[di];
+    const d = D[di], a = d.k + 1, b = d.n - d.k + 1, NG = 600, f = new Float64Array(NG + 1);
+    let mx = 0;
+    for (let i = 0; i <= NG; i++) { f[i] = bpdf(d.lo + (d.hi - d.lo) * i / NG, a, b); if (f[i] > mx) mx = f[i]; }
+    let best = null;
+    for (let i = 0; i <= 200; i++) {
+      const t = .05 * i / 200, lo = t > 0 ? bq(t, a, b) : 0, hi = bq(t + .95, a, b);
+      if (!best || hi - lo < best[1] - best[0]) best = [lo, hi];
+    }
+    const hl = best[0] > 1e-6 ? (bpdf(best[0], a, b) + bpdf(best[1], a, b)) / 2 : bpdf(best[1], a, b);
+    return (cache[di] = {a, b, f, NG, mx, hdi: best, et: etI(a, b), hl});
+  }
+  function region(I, d){
+    let i0 = -1, i1 = -1;
+    for (let i = 0; i <= I.NG; i++) if (I.f[i] > level) { if (i0 < 0) i0 = i; i1 = i; }
+    if (i0 < 0) return null;
+    const X = i => d.lo + (d.hi - d.lo) * i / I.NG;
+    const cross = (i, j) => X(i) + (X(j) - X(i)) * (level - I.f[i]) / (I.f[j] - I.f[i]);
+    const lo = i0 === 0 ? d.lo : cross(i0 - 1, i0), hi = i1 === I.NG ? d.hi : cross(i1, i1 + 1);
+    return {lo, hi, mass: ibeta(hi, I.a, I.b) - ibeta(lo, I.a, I.b)};
+  }
+  function draw(){
+    const {ctx, w} = fit(cv), X0 = 18, X1 = w - 18, T1 = 34, T0 = 168, ink = C('--ink'), ink3 = C('--ink-3'), gold = C('--gold');
+    const d = D[di], I = info(), YM = I.mx * 1.1;
+    if (level == null) level = I.mx * .55;
+    const xs = x => X0 + (x - d.lo) / (d.hi - d.lo) * (X1 - X0), ys = v => T0 - Math.min(v, YM) / YM * (T0 - T1);
+    G = {T1, T0, YM, mx: I.mx};
+    const f = x => bpdf(x, I.a, I.b);
+    panelTitle(ctx, w < 520 ? `${d.k} of ${comma(d.n)}: Beta(${I.a}, ${I.b})` : `${d.what} after ${d.k} of ${comma(d.n)}, flat prior: Beta(${I.a}, ${I.b})`, X0, 2);
+    fcurve(ctx, f, d.lo, d.hi, xs, ys, ink, {fill: ink, alpha: .05, lw: 2.4});
+    const r = region(I, d);
+    if (r) fshade(ctx, f, r.lo, r.hi, xs, ys, gold, .35);
+    I.et.forEach(v => { if (v > d.lo && v < d.hi) vline(ctx, xs(v), T1 - 4, T0, ink3, [4, 3], 1.2); });
+    ctx.save(); ctx.strokeStyle = gold; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(X0, ys(level)); ctx.lineTo(X1, ys(level)); ctx.stroke(); ctx.restore();
+    if (r) tag(ctx, `above the line: ${pc(r.mass)}`, X1, Math.max(T1 - 14, ys(level) - 18), gold, 'right');
+    xAxis(ctx, X0, X1, T0, d.lo, d.hi, pTick);
+    iRow(ctx, xs, X0, X1, 194, I.hdi[0], I.hdi[1], ink, `highest density 95%: ${pc(I.hdi[0])} to ${pc(I.hdi[1])}`);
+    iRow(ctx, xs, X0, X1, 226, I.et[0], I.et[1], ink3, `equal tails 95%: ${pc(I.et[0])} to ${pc(I.et[1])}`, {dash: [6, 3]});
+    const wd = v => num(100 * v, 1);
+    $('#hdRead').innerHTML = (r ? `above your line: <b>${pc(r.mass)}</b> of the probability, from ${pc(r.lo)} to ${pc(r.hi)} (${wd(r.hi - r.lo)} points wide)<br>` : '') +
+      `highest density 95%: <b>${pc(I.hdi[0])} to ${pc(I.hdi[1])}</b>, ${wd(I.hdi[1] - I.hdi[0])} points wide · equal tails 95%: <b>${pc(I.et[0])} to ${pc(I.et[1])}</b>, ${wd(I.et[1] - I.et[0])} points wide<br>` +
+      `most plausible value (the peak): ${pc(d.k / d.n)} · ${I.et[0] > d.k / d.n ? 'the equal-tailed interval leaves it out' : 'both intervals contain it'}`;
+  }
+  function setLevel(y){ level = clamp((G.T0 - y) / (G.T0 - G.T1) * G.YM, G.mx * .003, G.mx * .995); draw(); }
+  cv.addEventListener('pointerdown', e => {
+    const y = e.clientY - cv.getBoundingClientRect().top;
+    if (!G || y < G.T1 - 14 || y > G.T0 + 4) return;
+    if (anim) { cancelAnimationFrame(anim); anim = null; }
+    drag = true; try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+    setLevel(y);
+  });
+  cv.addEventListener('pointermove', e => { if (drag) setLevel(e.clientY - cv.getBoundingClientRect().top); });
+  const end = () => { drag = false; };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  $('#hdSnap').addEventListener('click', () => {
+    const target = info().hl;
+    if (anim) cancelAnimationFrame(anim);
+    if (RM || level == null) { level = target; draw(); return; }
+    const from = level, t0 = performance.now();
+    const step = now => { const u = Math.min(1, (now - t0) / 700), e = u * u * (3 - 2 * u); level = from + (target - from) * e; draw(); anim = u < 1 ? requestAnimationFrame(step) : null; };
+    anim = requestAnimationFrame(step);
+  });
+  $$('[data-hd]').forEach(btn => btn.addEventListener('click', () => {
+    if (anim) { cancelAnimationFrame(anim); anim = null; }
+    di = +btn.dataset.hd; pressSeg('[data-hd]', 'hd', di); level = null; draw();
+  }));
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- 2. ★ two kinds of interval ---------- */
+(function(){
+  const cv = $('#twChart');
+  const NV = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000], SV = [0, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000];
+  const PRE = [[6, 64, 0, 50], [1, 100, 0, 50], [6, 64, 7, 40], [1, 0, 0, 50]], IDS = ['#twN', '#twK', '#twS', '#twM'];
+  const NU = [.05, .1, .15, .2, .25, .3, .4, .5, .6, .8, 1], niceUp = v => NU.find(u => u >= v) || 1;
+  const st = [6, 64, 0, 50];
+  let quiet = false, ready = false;
+  const pri = () => { const s = SV[st[2]], m = st[3] / 1000; return s ? [s * m, s * (1 - m)] : [1, 1]; };
+  const fm = v => String(+v.toFixed(1));
+  function draw(){
+    const {ctx, w, h} = fit(cv), X0 = 18, X1 = w - 18, ink = C('--ink'), ink3 = C('--ink-3'), acc = C('--accent');
+    const n = NV[st[0]], sh = st[1] / 1000, s = SV[st[2]], m = st[3] / 1000, k = Math.round(sh * n), [a0, b0] = pri(), a = a0 + k, b = b0 + n - k;
+    const cr = etI(a, b), wi = wilson(k, n), wa = wald(k, n);
+    const XM = niceUp(Math.max(cr[1], wi[1], wa[1], s ? bq(.995, a0, b0) : 0, .04) * 1.12);
+    const xs = x => X0 + x / XM * (X1 - X0);
+    /* A: curves */
+    const T1 = 34, T0 = 164;
+    panelTitle(ctx, w < 520 ? 'click rate' : 'belief about the click rate', X0, 2);
+    txt(ctx, `${comma(k)} clicks from ${comma(n)} visitors`, X1, 3, C('--ink-2'), 'right');
+    const fP = x => bpdf(x, a0, b0), fL = x => bpdf(x, k + 1, n - k + 1), fQ = x => bpdf(x, a, b);
+    let ymax = 0;
+    for (let i = 1; i < 300; i++) { const x = XM * i / 300; ymax = Math.max(ymax, fL(x), fQ(x)); }
+    ymax *= 1.08;
+    const ys = v => T0 - Math.min(v, ymax) / ymax * (T0 - T1);
+    fshade(ctx, fQ, cr[0], cr[1], xs, ys, C('--accent-soft'), 1);
+    fcurve(ctx, fP, 1e-4, XM, xs, ys, ink3, {dash: [5, 4], lw: 1.7});
+    fcurve(ctx, fL, 1e-4, XM, xs, ys, acc, {lw: 1.7});
+    fcurve(ctx, fQ, 1e-4, XM, xs, ys, ink, {lw: 2.6});
+    xAxis(ctx, X0, X1, T0, 0, XM, pTick);
+    /* bars */
+    iRow(ctx, xs, X0, X1, 188, cr[0], cr[1], ink, `credible (${s ? 'your prior' : 'flat prior'}): ${pc(cr[0])} to ${pc(cr[1])}`);
+    iRow(ctx, xs, X0, X1, 218, wi[0], wi[1], acc, `confidence, Wilson: ${pc(wi[0])} to ${pc(wi[1])}`);
+    iRow(ctx, xs, X0, X1, 248, wa[0], wa[1], acc, `confidence, simple: ${pc(wa[0])} to ${pc(wa[1])}`, {dash: [5, 3], lw: 3});
+    /* B: as visitors grow */
+    const F1 = 318, F0 = h - 26, HX0 = X0 + 34, L0 = 1, L1 = 4, hx = nn => HX0 + (Math.log10(nn) - L0) / (L1 - L0) * (X1 - HX0);
+    const pts = [];
+    for (let i = 0; i <= 60; i++) { const nn = Math.pow(10, L0 + (L1 - L0) * i / 60), kk = sh * nn; pts.push({nn, c: etI(a0 + kk, b0 + nn - kk), wl: wilson(kk, nn)}); }
+    const YM2 = niceUp(Math.max(...pts.map(p => Math.max(p.c[1], p.wl[1]))) * 1.05), fy = v => F0 - v / YM2 * (F0 - F1);
+    panelTitle(ctx, w < 520 ? 'as visitors grow' : `the intervals as visitors grow, with ${pc(sh)} clicking`, X0, F1 - 24);
+    yGrid(ctx, HX0, X1, fy, ticksIn(0, YM2, 3), v => Math.round(100 * v) + '%');
+    [10, 100, 1000, 10000].forEach(t => { vline(ctx, hx(t), F1, F0, C('--line'), null, 1); txt(ctx, t === 10000 ? (w < 520 ? '10,000' : '10,000 visitors') : comma(t), hx(t), F0 + 6, ink3, t === 10000 ? 'right' : t === 10 ? 'left' : 'center'); });
+    ctx.save(); ctx.globalAlpha = .16; ctx.fillStyle = ink; ctx.beginPath();
+    pts.forEach((p, i) => i ? ctx.lineTo(hx(p.nn), fy(p.c[1])) : ctx.moveTo(hx(p.nn), fy(p.c[1])));
+    for (let i = pts.length - 1; i >= 0; i--) ctx.lineTo(hx(pts[i].nn), fy(pts[i].c[0]));
+    ctx.closePath(); ctx.fill(); ctx.restore();
+    const line = (get, color, lw, dash) => { ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lw; if (dash) ctx.setLineDash(dash); ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(hx(p.nn), fy(get(p))) : ctx.moveTo(hx(p.nn), fy(get(p)))); ctx.stroke(); ctx.restore(); };
+    line(p => p.c[0], ink, 1.6); line(p => p.c[1], ink, 1.6);
+    line(p => p.wl[0], acc, 2); line(p => p.wl[1], acc, 2);
+    if (s) { ctx.save(); ctx.strokeStyle = ink3; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(HX0, fy(m)); ctx.lineTo(X1, fy(m)); ctx.stroke(); ctx.restore(); }
+    vline(ctx, hx(n), F1 - 6, F0, ink, [4, 3], 1.4);
+    tagAt(ctx, `now: ${comma(n)}`, hx(n), F1 - 6, ink, HX0, X1);
+    const dl = Math.abs(cr[0] - wi[0]) * 100, dh = Math.abs(cr[1] - wi[1]) * 100;
+    $('#twRead').innerHTML = `${comma(k)} clicks from ${comma(n)} visitors (${pc(k / n)}) · prior: ${s ? `Beta(${fm(a0)}, ${fm(b0)}), worth ${comma(s)} visitors with average ${pc(m)}` : 'flat, Beta(1, 1)'}<br>` +
+      `credible: <b>${pc(cr[0])} to ${pc(cr[1])}</b> · Wilson: <b>${pc(wi[0])} to ${pc(wi[1])}</b> · simple: ${pc(wa[0])} to ${pc(wa[1])}<br>` +
+      `the credible interval’s ends differ from Wilson’s by ${num(dl, 1)} and ${num(dh, 1)} points`;
+  }
+  function sync(){
+    if (quiet || !ready) return;
+    $('#twM').disabled = st[2] === 0;
+    const hit = PRE.findIndex(p => p.every((v, i) => v === st[i] || (i === 3 && p[2] === 0 && st[2] === 0)));
+    pressSeg('[data-tw]', 'tw', hit < 0 ? '' : hit); draw();
+  }
+  bindRange($('#twN'), $('#twNOut'), v => { st[0] = v; sync(); }, v => comma(NV[v]));
+  bindRange($('#twK'), $('#twKOut'), v => { st[1] = v; sync(); }, v => (v / 10).toFixed(1) + '%');
+  bindRange($('#twS'), $('#twSOut'), v => { st[2] = v; sync(); }, v => v ? comma(SV[v]) : 'flat');
+  bindRange($('#twM'), $('#twMOut'), v => { st[3] = v; sync(); }, v => (v / 10).toFixed(1) + '%');
+  $$('[data-tw]').forEach(btn => btn.addEventListener('click', () => {
+    const p = PRE[+btn.dataset.tw]; quiet = true;
+    IDS.forEach((id, i) => setRange($(id), p[i]));
+    quiet = false; sync();
+  }));
+  ready = true; sync(); redraws.push(draw);
+})();
+
+/* ---------- 3. what each 95% promises ---------- */
+(function(){
+  const cv = $('#rnChart'), N = 50, ROWS = 30, PRI = [[1, 1], [10, 90]];
+  let pi = 0, ti = 0, tests = [], tot = {n: 0, w: 0, c: 0}, tab = null, timer = null;
+  function mk(){ const [a0, b0] = PRI[pi]; tab = []; for (let k = 0; k <= N; k++) tab.push({w: wilson(k, N), c: etI(a0 + k, b0 + N - k)}); }
+  function one(){
+    const [a0, b0] = PRI[pi], p = ti ? betaS(a0, b0) : .05;
+    let k = 0; for (let i = 0; i < N; i++) if (Math.random() < p) k++;
+    const T = tab[k], hw = T.w[0] <= p && p <= T.w[1], hc = T.c[0] <= p && p <= T.c[1];
+    tot.n++; if (hw) tot.w++; if (hc) tot.c++;
+    tests.push({p, w: T.w, c: T.c, hw, hc}); if (tests.length > ROWS) tests.shift();
+  }
+  function stop(){ if (timer) { clearInterval(timer); timer = null; } }
+  function draw(){
+    const {ctx, w, h} = fit(cv), X0 = 18, X1 = w - 18, gap = 26, CW = (X1 - X0 - gap) / 2, ink = C('--ink'), ink3 = C('--ink-3');
+    const XM = pi === 0 && ti === 1 ? 1 : ti ? .4 : .3, R1 = 66, R0 = h - 26, rh = (R0 - R1) / ROWS;
+    [{x0: X0, name: CW > 200 ? '95% confidence (Wilson)' : 'confidence (Wilson)', iv: 'w', hit: 'hw', got: tot.w},
+     {x0: X0 + CW + gap, name: '95% credible', iv: 'c', hit: 'hc', got: tot.c}].forEach(col => {
+      const xs = x => col.x0 + x / XM * CW;
+      panelTitle(ctx, col.name, col.x0, 2, ink);
+      txt(ctx, tot.n ? (CW > 200 ? `caught: ${comma(col.got)} of ${comma(tot.n)} (${pc(col.got / tot.n)})` : `caught: ${pc(col.got / tot.n)}`) : 'no tests yet', col.x0, 20, C('--ink-2'));
+      ctx.fillStyle = C('--surface-2'); ctx.fillRect(col.x0, 38, CW, 8);
+      if (tot.n) { ctx.fillStyle = C('--one'); ctx.fillRect(col.x0, 38, CW * col.got / tot.n, 8); }
+      vline(ctx, col.x0 + .95 * CW, 34, 50, ink, null, 1.6);
+      txt(ctx, '95%', col.x0 + .95 * CW - 3, 52, ink3, 'right', '10px ' + MONO);
+      ctx.strokeStyle = ink3; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(col.x0, R0 + .5); ctx.lineTo(col.x0 + CW, R0 + .5); ctx.stroke();
+      [0, XM / 2, XM].forEach((v, i) => txt(ctx, Math.round(100 * v) + '%', xs(v), R0 + 6, ink3, i === 0 ? 'left' : i === 2 ? 'right' : 'center'));
+      if (!ti) vline(ctx, xs(.05), R1 - 4, R0, ink, null, 1.4);
+      ctx.save(); ctx.beginPath(); ctx.rect(col.x0 - 3, R1 - 4, CW + 6, R0 - R1 + 4); ctx.clip();
+      for (let j = 0; j < tests.length; j++) {
+        const t = tests[tests.length - 1 - j], y = R1 + (j + .5) * rh, iv = t[col.iv];
+        ctx.strokeStyle = C(t[col.hit] ? '--one' : '--zero'); ctx.lineWidth = Math.min(3, rh * .45); ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(xs(iv[0]), y); ctx.lineTo(Math.max(xs(iv[1]), xs(iv[0]) + 1), y); ctx.stroke();
+        if (ti) { ctx.fillStyle = ink; dot(ctx, xs(t.p), y, Math.min(2.6, rh * .4)); }
+      }
+      ctx.restore(); ctx.lineCap = 'butt';
+    });
+    if (!tests.length) txt(ctx, 'each row will be one test of 50 visitors', (X0 + X1) / 2, (R1 + R0) / 2, ink3, 'center', null, 'middle');
+    $('#rnRead').innerHTML = `${comma(tot.n)} test${tot.n === 1 ? '' : 's'} of 50 visitors · prior: ${pi ? 'Beta(10, 90), about 10%' : 'flat'} · true rate: ${ti ? 'drawn from the prior each test' : '5% every time'}` +
+      (tot.n ? `<br>confidence intervals caught it <b>${pc(tot.w / tot.n)}</b> of the time; credible intervals <b>${pc(tot.c / tot.n)}</b>` : '');
+  }
+  function reset(){ stop(); tests = []; tot = {n: 0, w: 0, c: 0}; mk(); draw(); }
+  $$('[data-rp]').forEach(btn => btn.addEventListener('click', () => { pi = +btn.dataset.rp; pressSeg('[data-rp]', 'rp', pi); reset(); }));
+  $$('[data-rt]').forEach(btn => btn.addEventListener('click', () => { ti = +btn.dataset.rt; pressSeg('[data-rt]', 'rt', ti); reset(); }));
+  $('#rnOne').addEventListener('click', () => { stop(); one(); draw(); });
+  $('#rnTwenty').addEventListener('click', () => {
+    stop();
+    if (RM) { for (let i = 0; i < 20; i++) one(); draw(); return; }
+    let left = 20; timer = setInterval(() => { one(); draw(); if (--left <= 0) stop(); }, 60);
+  });
+  $('#rnK').addEventListener('click', () => { stop(); for (let i = 0; i < 1000; i++) one(); draw(); });
+  $('#rnReset').addEventListener('click', reset);
+  mk(); draw(); redraws.push(draw);
+})();
+
+/* ---------- 4. the probability of a claim ---------- */
+(function(){
+  const cv = $('#clChart');
+  /* button test: density of orange − gray, by convolving the two beta posteriors (per point) */
+  const h0 = 1e-4, NX = 1500, fA = new Float64Array(NX), fB = new Float64Array(NX);
+  for (let i = 0; i < NX; i++) { const x = (i + .5) * h0; fA[i] = bpdf(x, 51, 951); fB[i] = bpdf(x, 65, 937); }
+  const J0 = -300, J1 = 600, gf = [];
+  for (let j = J0; j <= J1; j++) { let s = 0; for (let i = Math.max(0, -j); i < NX && i + j < NX; i++) s += fA[i] * fB[i + j]; gf.push(s * h0 / 100); }
+  const tail = new Float64Array(gf.length + 1);
+  for (let j = gf.length - 1; j >= 0; j--) tail[j] = tail[j + 1] + gf[j] * .01;
+  const gDen = x => { const u = (x * 100 - J0); const j = Math.floor(u); if (j < 0 || j >= gf.length - 1) return 0; return gf[j] + (gf[j + 1] - gf[j]) * (u - j); };
+  const gAbove = c => { const u = c * 100 - J0, j = Math.floor(u); if (j < 0) return 1; if (j >= gf.length) return 0; return (tail[j] - gf[j] * .01 * (u - j)) / tail[0]; };
+  /* sleep trial: flat prior on the mean, so the posterior is 1.58 + 0.389 × t with 9 degrees of freedom */
+  const SM = 1.58, SE = 0.388959, NU = 9, TK = Math.exp(lgam(5) - lgam(4.5)) / Math.sqrt(NU * Math.PI);
+  const tcdf = t => { const p = .5 * ibeta(NU / (NU + t * t), NU / 2, .5); return t > 0 ? 1 - p : p; };
+  const sDen = x => { const t = (x - SM) / SE; return TK * Math.pow(1 + t * t / NU, -5) / SE; };
+  const sAbove = c => 1 - tcdf((c - SM) / SE);
+  const quant = (above, lo, hi, p) => { for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (1 - above(m) < p) lo = m; else hi = m; } return (lo + hi) / 2; };
+  const DS = [
+    {title: 'orange’s gain over gray (points), flat priors', short: 'orange’s gain (points)', lo: -2, hi: 5, den: gDen, above: gAbove, unit: 'point', units: 'points', what: 'gain', step: .05, d: 2},
+    {title: 'drug 2’s extra sleep over drug 1 (hours), flat prior', short: 'extra sleep (hours)', lo: -.5, hi: 3.5, den: sDen, above: sAbove, unit: 'hour', units: 'hours', what: 'extra sleep', step: .05, d: 2}
+  ];
+  DS.forEach(D => { D.ci = [quant(D.above, D.lo - 3, D.hi + 3, .025), quant(D.above, D.lo - 3, D.hi + 3, .975)]; let m = 0; for (let i = 0; i <= 400; i++) m = Math.max(m, D.den(D.lo + (D.hi - D.lo) * i / 400)); D.ym = m * 1.1; });
+  let di = 0, c = 0, drag = false, G = null;
+  const fmtC = (D, v) => num(v, Math.abs(v * 10 - Math.round(v * 10)) < 1e-9 ? 1 : 2);
+  function draw(){
+    const {ctx, w} = fit(cv), X0 = 18, X1 = w - 18, T1 = 34, T0 = 160, ink = C('--ink'), ink3 = C('--ink-3'), gold = C('--gold');
+    const D = DS[di], xs = x => X0 + (x - D.lo) / (D.hi - D.lo) * (X1 - X0), ys = v => T0 - v / D.ym * (T0 - T1);
+    G = {X0, X1, T1, D};
+    panelTitle(ctx, w < 520 ? D.short : D.title, X0, 2);
+    fshade(ctx, D.den, Math.max(c, D.lo), D.hi, xs, ys, gold, .35);
+    fcurve(ctx, D.den, D.lo, D.hi, xs, ys, ink, {lw: 2.4});
+    vline(ctx, xs(0), T1 - 6, T0, ink3, [3, 3], 1);
+    vline(ctx, xs(c), T1 - 8, T0, gold, null, 2.5);
+    const pa = D.above(c);
+    tagAt(ctx, `more than ${fmtC(D, c)}: ${pa > .995 && pa < 1 ? '>99.5%' : pc(pa, 0)}`, xs(c), T1 - 14, gold, X0, X1);
+    xAxis(ctx, X0, X1, T0, D.lo, D.hi, v => (v > 0 ? '+' : '') + num(v, Number.isInteger(v) ? 0 : 1));
+    iRow(ctx, xs, X0, X1, 186, D.ci[0], D.ci[1], ink, `95% credible interval: ${num(D.ci[0], 2)} to ${num(D.ci[1], 2)} ${D.units}`);
+    const below = 1 - pa;
+    $('#clRead').innerHTML = `chance the ${D.what} is more than ${fmtC(D, c)} ${Math.abs(c) === 1 ? D.unit : D.units}: <b>${pc(pa, 1)}</b> · less: ${pc(below, 1)}` +
+      (di ? `<br>a one-sided t-test of “the effect is ${fmtC(D, c)} hours” against “more” gives p = ${num(below, 3)}: the same number` : '');
+  }
+  function setC(x){
+    const D = G.D, v = D.lo + (x - G.X0) / (G.X1 - G.X0) * (D.hi - D.lo);
+    c = clamp(Math.round(v / D.step) * D.step, D.lo, D.hi); draw();
+  }
+  cv.addEventListener('pointerdown', e => { if (!G) return; drag = true; try { cv.setPointerCapture(e.pointerId); } catch (_) {} setC(e.clientX - cv.getBoundingClientRect().left); });
+  cv.addEventListener('pointermove', e => { if (drag) setC(e.clientX - cv.getBoundingClientRect().left); });
+  const end = () => { drag = false; };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  $('#clZero').addEventListener('click', () => { c = 0; draw(); });
+  $('#clOne').addEventListener('click', () => { c = 1; draw(); });
+  $$('[data-cl]').forEach(btn => btn.addEventListener('click', () => {
+    di = +btn.dataset.cl; pressSeg('[data-cl]', 'cl', di); c = 0;
+    $('#clOne').textContent = di ? 'more than 1 hour' : 'more than 1 point'; draw();
+  }));
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- 5. quiz ---------- */
+(function(){
+  const Q = [
+    {s: 'Predict: 0 complaints from 20 customers, flat prior. Does the equal-tailed 95% credible interval include a complaint rate of 0%?',
+     o: ['Yes, it starts at 0%', 'No: it starts just above 0%, at about 0.1%', 'It can’t be computed with no complaints'], a: 1,
+     e: 'Equal tails cut 2.5% off each end, even when the most plausible value sits at the very end. The highest-density interval, 0% to 13.3%, keeps it.'},
+    {s: 'A simple 95% confidence interval for orange’s click rate is 4.9% to 7.9%. Which reading is <em>wrong</em>?',
+     o: ['Intervals made this way catch the true rate in about 95% of tests', 'There is a 95% probability that the true rate is between 4.9% and 7.9%', 'If the true rate were 10%, this data would be surprising'], a: 1,
+     e: 'The 95% belongs to the recipe, not to this interval. A probability about the rate itself needs a prior, which makes it a credible interval. (With a flat prior, the credible interval here happens to be 5.0% to 8.1%.)'},
+    {s: 'Which 95% credible interval is the shortest possible?',
+     o: ['The equal-tailed interval', 'The highest-density interval', 'They are always the same length'], a: 1,
+     e: 'The HDI keeps the most plausible values, so it covers 95% in the least width. For a symmetric posterior the two coincide.'},
+    {s: 'With a prior from earlier tests (4%, worth 1,000 visitors), orange’s credible interval is 4.3% to 6.2%, which leaves out the 6.4% that actually clicked. Is it wrong?',
+     o: ['Yes: an interval must contain the observed share', 'No: it combines the earlier tests with this one, and it is right if the earlier tests deserve that weight', 'No: credible intervals are always right'], a: 1,
+     e: 'The interval answers “what should we believe, given the earlier tests and this one?” It is only as good as the prior: if the earlier tests don’t deserve 1,000 visitors’ weight, it is misleading.'},
+    {s: 'The prior expects about 10% (Beta(10, 90)), but the true rate is always 5%. Tests of 50 visitors. How often do the 95% credible intervals catch the truth?',
+     o: ['95%, as promised', 'About 76%', '100%'], a: 1,
+     e: 'Pulled toward 10%, the intervals often miss 5%. A credible interval’s 95% holds when the prior describes the world; the Wilson intervals still catch 5% about 96% of the time.'},
+    {s: 'Sleep trial, flat prior: the chance that drug 2 adds less than 1 hour is 8.5%. A one-sided t-test of “the effect is 1 hour” against “more” gives a p-value of…',
+     o: ['0.915', '0.085', '0.05'], a: 1,
+     e: 'For a normal mean with the standard flat prior, the two numbers are the same. The sentences differ: one is the probability of the claim, the other the chance of data this extreme if the effect were exactly 1 hour.'},
+    {s: 'Orange beats gray with probability 91%, but beats it by more than a full point with probability 65%. A fair summary is…',
+     o: ['Orange is probably better, but not clearly by a meaningful amount', 'Orange is 91% better', 'The test failed, so we know nothing'], a: 0,
+     e: 'The probability of a claim depends on the claim. “Better at all” is likely; “better by enough to matter” is a coin flip with a slight lean.'}
+  ];
+  XP.quiz(Q);
+})();
+})();
+</script>
+</body>
+</html>

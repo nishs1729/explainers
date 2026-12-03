@@ -44,7 +44,7 @@ See [Statistics: how every page works](#statistics-conventions) first.
 - [x] [17. Bayes' theorem](https://nishs1729.github.io/explainers/statistics/bayes-theorem.html)
 - [x] [18. Updating beliefs](https://nishs1729.github.io/explainers/statistics/updating-beliefs.html)
 - [x] [19. Choosing priors](https://nishs1729.github.io/explainers/statistics/choosing-priors.html)
-- [ ] [20. Credible intervals](#credible-intervals)
+- [x] [20. Credible intervals](https://nishs1729.github.io/explainers/statistics/credible-intervals.html)
 - [ ] [21. Comparing models](#model-comparison)
 - [ ] [22. Shrinkage](#shrinkage)
 - [ ] [23. MCMC](#mcmc)
@@ -185,30 +185,6 @@ same numbers on every page that uses them.
 
 Probability as degree of belief, updated by data. Uses the Beta page heavily. Every page
 shows, somewhere, the frequentist answer next to the Bayesian one.
-
-<a id="credible-intervals"></a>
-### **20. Credible intervals**
-
-> **Idea:** a credible interval is a direct statement about the parameter ("95% probability it's in here, given the model"), unlike a confidence interval.
->
-> **Hook:** "Can I just say there's a 95% chance the true click rate is in this interval?" (Only with a credible interval.)
->
-> **Predict first:** for the button test, will the 95% credible and confidence intervals be wider, narrower or the same?
->
-> **Sections:**
->   - **Reading off the posterior**: equal-tailed and highest-density intervals
->   - **Side by side with confidence intervals**: same numbers often, different meaning
->   - **Where they differ**: small samples, strong priors, near the edges
->   - **Answering the question you actually have**: P(B > A), P(effect > 1 hour)
->   - Uses, quiz
->
-> **Widgets:**
->   - ★ Two intervals: one dataset, CI and credible interval drawn together; prior strength and n sliders show when they diverge
->   - Probability-of-claim: drag a threshold on the posterior to get P(effect > threshold)
->
-> **Data:** button test, sleep trial.
->
-> **Links:** builds on Confidence intervals, Updating beliefs.
 
 <a id="model-comparison"></a>
 ### **21. Comparing models**
