@@ -43,7 +43,7 @@ See [Statistics: how every page works](#statistics-conventions) first.
 ### [Bayesian inference](#bayesian-inference)
 - [x] [17. Bayes' theorem](https://nishs1729.github.io/explainers/statistics/bayes-theorem.html)
 - [x] [18. Updating beliefs](https://nishs1729.github.io/explainers/statistics/updating-beliefs.html)
-- [ ] [19. Choosing priors](#priors)
+- [x] [19. Choosing priors](https://nishs1729.github.io/explainers/statistics/choosing-priors.html)
 - [ ] [20. Credible intervals](#credible-intervals)
 - [ ] [21. Comparing models](#model-comparison)
 - [ ] [22. Shrinkage](#shrinkage)
@@ -185,28 +185,6 @@ same numbers on every page that uses them.
 
 Probability as degree of belief, updated by data. Uses the Beta page heavily. Every page
 shows, somewhere, the frequentist answer next to the Bayesian one.
-
-<a id="priors"></a>
-### **19. Choosing priors**
-
-> **Idea:** with enough data, reasonable priors end up in the same place; with little data the prior matters, and that's honest, not a flaw.
->
-> **Hook:** "An optimist and a sceptic start out disagreeing about a new drug. Do they agree after seeing the data?"
->
-> **Predict first:** after 50 patients, how far apart will their posteriors still be?
->
-> **Sections:**
->   - **Flat, weak, strong**: priors as pseudo-observations
->   - **Data overwhelms the prior**: two observers converge
->   - **Conjugate priors**: when the posterior stays in the prior's family (beta–binomial, gamma–Poisson, normal–normal), as a convenient shortcut
->   - **Bad priors**: zero probability can never be updated (Cromwell's rule)
->   - Uses, quiz
->
-> **Widgets:**
->   - ★ Two observers: two priors you shape, shared data stream, both posteriors evolving with a "gap" readout
->   - Conjugate pairs table: pick a pair, see the update rule animate
->
-> **Links:** builds on Updating beliefs, Beta, Gamma, Poisson.
 
 <a id="credible-intervals"></a>
 ### **20. Credible intervals**

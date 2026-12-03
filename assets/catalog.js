@@ -168,7 +168,7 @@ window.EXPLAINERS = {
           "id": "bayesian-inference",
           "title": "Bayesian inference",
           "blurb": "Probability as a degree of belief, updated by data. It starts from likelihood, the idea the classical tests and Bayesian methods share.",
-          "topics": ["likelihood", "bayes-theorem", "updating-beliefs"]
+          "topics": ["likelihood", "bayes-theorem", "updating-beliefs", "choosing-priors"]
         }
       ],
       "topics": [
@@ -331,6 +331,15 @@ window.EXPLAINERS = {
           "path": "statistics/updating-beliefs.html",
           "summary": "Belief about a rate is a curve, and data reshapes it. Paint a prior, keep the simulated cafés whose reviews match, multiply prior by likelihood one review at a time, meet the beta–binomial shortcut, and find a 91% chance the orange button is better.",
           "tags": ["Bayesian updating", "prior", "posterior", "beta-binomial", "conjugate prior"],
+          "preview": { "select": "#heroPlay", "click": ["#heroSkip", "#heroGo"] }
+        },
+        {
+          "id": "choosing-priors",
+          "title": "Choosing Priors",
+          "short": "Choosing priors",
+          "path": "statistics/choosing-priors.html",
+          "summary": "An optimist and a skeptic watch the same patients. Read a prior as pretend data, watch two beliefs converge as data piles up, meet the conjugate pairs, and see why a prior that rules something out can never learn it.",
+          "tags": ["prior", "conjugate prior", "Cromwell's rule", "sensitivity", "pseudo-observations"],
           "preview": { "select": "#heroPlay", "click": ["#heroSkip", "#heroGo"] }
         }
       ]

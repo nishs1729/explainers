@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Choosing Priors — a visual introduction</title>
+<script>try{var t=localStorage.getItem('xp-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/explainer.css">
+<style>
+/* page 19 */
+canvas.band{cursor:ew-resize;touch-action:pan-y}
+.eq{font-family:var(--serif);font-size:1.15rem;text-align:center;margin:14px 0;color:var(--ink);overflow-x:auto}
+.who{font-weight:600;min-width:6.5em}
+.who.o1{color:var(--axis-1)}
+.who.o2{color:var(--cat-3)}
+.obs .ctrl input[type=range]{width:130px}
+.obs .ctrl output{min-width:2.5em}
+#cjRule{font-size:1.05rem;min-height:1.6em}
+#cjRule b{color:var(--ink)}
+</style>
+<script src="../assets/catalog.js" defer></script>
+<script src="../assets/site.js" defer></script>
+</head>
+<body>
+<main>
+
+<header class="hero">
+  <p class="kicker">A visual introduction</p>
+  <h1>Choosing Priors</h1>
+  <p class="lede">An optimist and a skeptic start out disagreeing about a new drug. The optimist expects it to cure about 75% of patients; the skeptic, about 25%. Then the same patients are treated in front of both of them. Do they end up agreeing?</p>
+  <div class="hero-play" id="heroPlay">
+    <p class="ask">Before any patients, their averages are 50 points apart. After 50 patients, how far apart will they be?</p>
+    <canvas id="heroChart" class="band" style="height:300px" role="img" aria-label="Top: the optimist's and the skeptic's beliefs about the new drug's cure rate, as two curves over 0 to 100%. Bottom: a scale from 0 to 50 points where you mark the gap you expect between their averages after 50 patients"></canvas>
+    <div class="controls">
+      <button class="btn primary" id="heroGo" disabled>Treat 50 patients</button>
+      <button class="linkbtn" id="heroSkip">skip the guess</button>
+    </div>
+    <p class="hint" id="heroHint" aria-live="polite">Drag along the bottom scale to mark the gap you expect after 50 patients.</p>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#pretend">Flat, weak, strong</a></li>
+    <li><a href="#converge">Data overwhelms the prior</a></li>
+    <li><a href="#conjugate">Conjugate priors</a></li>
+    <li><a href="#cromwell">Priors that can’t learn</a></li>
+    <li><a href="#honest">Where priors come from</a></li>
+    <li><a href="#uses">Where you will meet it</a></li>
+  </ol>
+</nav>
+
+<!-- 1 -->
+<section id="pretend">
+  <div class="secnum">01</div>
+  <h2>Flat, weak, strong</h2>
+  <p>On the <a href="updating-beliefs.html">previous page</a>, a prior was a curve you could paint. For a rate such as a cure rate, the usual choice is a <a href="../probability/beta.html">Beta</a> curve, and a Beta prior has a plain reading: it behaves like patients you had already seen before the trial began. Beta(<i>α</i>, <i>β</i>) acts like <i>α</i> pretend patients who were cured and <i>β</i> who weren’t. The real patients are simply added to the pile:</p>
+  <p class="eq">posterior average = (<i>α</i> + cured) / (<i>α</i> + <i>β</i> + patients)</p>
+  <p>(The previous page counted <i>α</i> − 1 and <i>β</i> − 1, which is right for the curve’s peak. For its average, the count is <i>α</i> and <i>β</i>.) So the size of the pile, <i>α</i> + <i>β</i>, is how <strong>strong</strong> the prior is: how many real patients it takes to outweigh it. Try the three standard kinds below, then slide the real patients up.</p>
+
+  <div class="widget">
+    <p class="widget-title">A prior is pretend data</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Prior">
+        <button class="btn" data-ps="flat">flat: Beta(1, 1)</button>
+        <button class="btn" data-ps="weak">weak: Beta(5, 5)</button>
+        <button class="btn" data-ps="strong">strong: Beta(50, 50)</button>
+      </div>
+    </div>
+    <div class="controls">
+      <label class="ctrl">pretend cured <input type="range" id="psA" min="0" max="17" step="1" value="4"><output id="psAOut"></output></label>
+      <label class="ctrl">pretend not cured <input type="range" id="psB" min="0" max="17" step="1" value="4"><output id="psBOut"></output></label>
+      <label class="ctrl">real patients (60% cured) <input type="range" id="psN" min="0" max="200" step="10" value="50"><output id="psNOut"></output></label>
+    </div>
+    <canvas id="psChart" style="height:380px" role="img" aria-label="Top: the prior's pretend patients and the trial's real patients as dots, filled if cured. Bottom: the prior, the likelihood of the real patients and the posterior as curves over the cure rate"></canvas>
+    <div class="legend">
+      <span><i class="sw dash" style="border-color:var(--ink-3)"></i><span>prior (pretend patients)</span></span>
+      <span><i class="sw line" style="border-color:var(--accent)"></i><span>likelihood of the real patients</span></span>
+      <span><i class="sw line" style="border-color:var(--ink)"></i><span>posterior, with its middle 95% shaded</span></span>
+    </div>
+    <div class="readout" id="psRead" aria-live="polite"></div>
+  </div>
+
+  <p>The <strong>flat</strong> prior, Beta(1, 1), says every cure rate is equally plausible and counts as just two patients, one cured and one not. A <strong>weak</strong> prior such as Beta(5, 5) leans toward 50% and counts as 10. A <strong>strong</strong> one, Beta(50, 50), counts as 100. With 50 real patients, 30 of them cured, the flat prior’s average is 60%, the weak one’s 58%, the strong one’s 53%. The share of the weight that goes to the data is patients / (patients + pretend patients): 96%, 83% and 33%.</p>
+  <p>The plain share of cures, 30 / 50 = 60%, is what a frequentist would report. It is the case with no pretend patients at all, and every Bayesian answer drifts toward it as real patients pile up.</p>
+</section>
+
+<!-- 2 -->
+<section id="converge">
+  <div class="secnum">02</div>
+  <h2>Data overwhelms the prior</h2>
+  <p>Back to the two doctors. The optimist’s prior is Beta(12, 4), worth 16 patients with an average of 75%. The skeptic’s is Beta(4, 12), also worth 16, with an average of 25%. The old drug cures 50% of patients, so the question that matters is whether the new one beats it: the optimist starts 98% sure that it does; the skeptic, 2%.</p>
+  <p>Below, both see the same patients. Shape the two priors, set how well the drug really works, and treat patients a few at a time or a thousand at once.</p>
+
+  <div class="widget">
+    <p class="widget-title">★ Two observers, one stream of patients</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Priors">
+        <button class="btn on" data-to="0" aria-pressed="true">evenly matched</button>
+        <button class="btn" data-to="1" aria-pressed="false">a stubborn optimist</button>
+        <button class="btn" data-to="2" aria-pressed="false">two stubborn experts</button>
+      </div>
+    </div>
+    <div class="controls obs">
+      <span class="who o1">optimist</span>
+      <label class="ctrl">pretend cured <input type="range" id="toA1" min="0" max="17" step="1" value="8"><output id="toA1Out"></output></label>
+      <label class="ctrl">not cured <input type="range" id="toB1" min="0" max="17" step="1" value="3"><output id="toB1Out"></output></label>
+    </div>
+    <div class="controls obs">
+      <span class="who o2">skeptic</span>
+      <label class="ctrl">pretend cured <input type="range" id="toA2" min="0" max="17" step="1" value="3"><output id="toA2Out"></output></label>
+      <label class="ctrl">not cured <input type="range" id="toB2" min="0" max="17" step="1" value="8"><output id="toB2Out"></output></label>
+    </div>
+    <div class="controls">
+      <label class="ctrl">true cure rate <input type="range" id="toQ" min="10" max="90" step="5" value="60"><output id="toQOut"></output></label>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="toOne">+1 patient</button>
+      <button class="btn" id="toTen">+10</button>
+      <button class="btn" id="toHund">+100</button>
+      <button class="btn" id="toRun">Run to 1,000</button>
+      <button class="btn" id="toReset">Start over</button>
+    </div>
+    <canvas id="toChart" style="height:560px" role="img" aria-label="Top: the two observers' current beliefs about the cure rate, with their priors dashed. Middle: the gap between their averages as patients accumulate, on a log scale of patients, with the shortcut formula dashed. Bottom: each observer's chance that the new drug beats the old one's 50%"></canvas>
+    <div class="legend">
+      <span><i class="sw line" style="border-color:var(--axis-1)"></i><span>optimist</span></span>
+      <span><i class="sw line" style="border-color:var(--cat-3)"></i><span>skeptic</span></span>
+      <span><i class="sw dash" style="border-color:var(--accent)"></i><span>share cured so far</span></span>
+      <span><span style="font-size:11px">▲</span> <span>true cure rate</span></span>
+      <span><i class="sw dash" style="border-color:var(--ink-3)"></i><span>the shortcut’s prediction</span></span>
+    </div>
+    <div class="readout" id="toRead" aria-live="polite"></div>
+  </div>
+
+  <p>After 50 patients the two averages are still about 12 points apart; after 500, under 2. The gap closes because both averages are being pulled toward the same thing, the share cured, and the pull gets stronger with every patient. When the two priors are equally strong, worth <i>s</i> patients each, the shortcut is exact:</p>
+  <p class="eq">gap after <i>n</i> patients = starting gap × <i>s</i> / (<i>s</i> + <i>n</i>)</p>
+  <p>The data cancels out: whatever the patients do, the gap halves once <i>n</i> = <i>s</i> and keeps shrinking like 1/<i>n</i>. With priors worth 16 patients, 50 patients cut a 50-point gap to 50 × 16 / 66 ≈ 12. Try “a stubborn optimist”: a prior worth 200 patients holds out much longer, though it gives way in the end. Set the true rate to something neither expected, say 35%, and both are dragged there anyway.</p>
+  <p>Watch the bottom panel too. The averages can be close while the decision is not: after 50 patients the optimist is 99% sure the drug beats the old one and the skeptic 60%. Agreement on the decision needs the curves to be narrow, not just centered near each other.</p>
+  <p>That every reasonable prior ends in the same place is a theorem, not a lucky example. The <strong>Bernstein–von Mises theorem</strong> says that as data accumulates, the posterior from any prior that doesn’t rule out the true value turns into the same narrow normal curve, centered on the <a href="likelihood.html">maximum-likelihood</a> estimate and as wide as the frequentist standard error. With lots of data, Bayesian and frequentist answers agree, and the prior stops mattering.</p>
+</section>
+
+<!-- 3 -->
+<section id="conjugate">
+  <div class="secnum">03</div>
+  <h2>Conjugate priors</h2>
+  <p>A Beta prior with yes-or-no data gave a Beta posterior. The update was just adding counts. A prior with this property, where the posterior stays in the prior’s family, is called <strong>conjugate</strong> to the likelihood. It is a convenience, not a law: multiplying on a grid gives the same answer for any prior. But it turns updating into arithmetic, and it says what the prior is worth in units of data. Three pairs cover most textbook cases:</p>
+  <table class="summary">
+    <thead><tr><th>Data</th><th>Prior</th><th>After the data</th><th>The prior acts like</th></tr></thead>
+    <tbody>
+      <tr><td>yes/no: <i>k</i> successes in <i>n</i> tries (binomial)</td><td>Beta(<i>α</i>, <i>β</i>)</td><td>Beta(<i>α</i> + <i>k</i>, <i>β</i> + <i>n</i> − <i>k</i>)</td><td><i>α</i> successes and <i>β</i> failures</td></tr>
+      <tr><td>counts: <i>x</i>₁, …, <i>x</i><sub><i>n</i></sub> events in <i>n</i> periods (<a href="../probability/poisson.html">Poisson</a>)</td><td><a href="../probability/gamma.html#rate">Gamma</a>(<i>α</i>, <i>β</i>)</td><td>Gamma(<i>α</i> + Σ<i>x</i>, <i>β</i> + <i>n</i>)</td><td><i>α</i> events seen in <i>β</i> periods</td></tr>
+      <tr><td>measurements with known noise <i>σ</i> (<a href="../probability/normal.html">normal</a>)</td><td>Normal(<i>μ</i>₀, <i>τ</i>₀²)</td><td>precisions add: 1/<i>τ</i>² = 1/<i>τ</i>₀² + <i>n</i>/<i>σ</i>²; the mean is the precision-weighted average of <i>μ</i>₀ and <i>x̄</i></td><td><i>σ</i>²/<i>τ</i>₀² measurements averaging <i>μ</i>₀</td></tr>
+    </tbody>
+  </table>
+
+  <div class="widget">
+    <p class="widget-title">Three conjugate pairs</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Pair">
+        <button class="btn on" data-cj="0" aria-pressed="true">beta–binomial: cures</button>
+        <button class="btn" data-cj="1" aria-pressed="false">gamma–Poisson: calls per hour</button>
+        <button class="btn" data-cj="2" aria-pressed="false">normal–normal: weighing coffee</button>
+      </div>
+    </div>
+    <p class="hint" id="cjStory"></p>
+    <div class="controls">
+      <button class="btn primary" id="cjOne">Add one observation</button>
+      <button class="btn" id="cjTen">+10</button>
+      <button class="btn" id="cjReset">Start over</button>
+    </div>
+    <canvas id="cjChart" style="height:320px" role="img" aria-label="Top: the observations so far. Bottom: the prior, the posterior from multiplying on a grid as dots, and the posterior from the update rule as a line"></canvas>
+    <div class="legend">
+      <span><i class="sw dash" style="border-color:var(--ink-3)"></i><span>prior</span></span>
+      <span><i class="sw dot" style="background:var(--ink-3)"></i><span>posterior by multiplying on a grid</span></span>
+      <span><i class="sw line" style="border-color:var(--ink)"></i><span>posterior by the update rule</span></span>
+    </div>
+    <p class="eq" id="cjRule" aria-live="polite"></p>
+    <div class="readout" id="cjRead"></div>
+  </div>
+
+  <p>In each case the dots, prior times likelihood rescaled at 600 points, land on the line that the one-line rule predicts. The calls example is the gamma–Poisson pair from the <a href="../probability/gamma.html#rate">Gamma page</a>: Gamma(2, 1) counts as 2 calls seen in 1 hour of earlier watching. The coffee example shows the normal version of “pretend data”: a prior of 250 g give or take 5 g, with a scale that wobbles by 4 g, is worth 4² / 5² = 0.64 of a weighing, so a single real reading already outweighs it.</p>
+  <p>Conjugate pairs were essential when every posterior had to be worked out by hand. Today a computer can multiply on a grid, or draw samples from almost any posterior with MCMC (later in this series), so a prior no longer has to be chosen for convenience. Conjugate priors remain popular because they are fast, and because “worth this many observations” is an easy thing to defend in a meeting.</p>
+</section>
+
+<!-- 4 -->
+<section id="cromwell">
+  <div class="secnum">04</div>
+  <h2>Priors that can’t learn</h2>
+  <p>A strong prior is slow to move, but it moves. A prior that gives some values zero probability never moves there, because the posterior is prior × likelihood, and zero times anything is zero. Suppose a doctor is so sure the new drug is at least as good as the old one that the prior is zero for every cure rate below 50%. In fact the drug cures only 35%.</p>
+
+  <div class="widget">
+    <p class="widget-title">Certain versus almost certain</p>
+    <div class="controls">
+      <label class="ctrl">“almost certain” keeps this much doubt below 50% <input type="range" id="crE" min="0" max="3" step="1" value="1"><output id="crEOut"></output></label>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="crTen">+10 patients</button>
+      <button class="btn" id="crHund">+100</button>
+      <button class="btn" id="crReset">Start over</button>
+    </div>
+    <canvas id="crChart" style="height:400px" role="img" aria-label="Top: two beliefs about the cure rate, one with zero probability below 50% and one with a little; the region below 50% is shaded. Bottom: each belief's chance that the new drug is worse than the old one as patients accumulate"></canvas>
+    <div class="legend">
+      <span><i class="sw line" style="border-color:var(--zero)"></i><span>certain: zero below 50%</span></span>
+      <span><i class="sw line" style="border-color:var(--one)"></i><span>almost certain</span></span>
+      <span><i class="sw" style="background:var(--surface-2);border:1px solid var(--line)"></i><span>shaded: worse than the old drug</span></span>
+      <span><i class="sw dash" style="border-color:var(--ink-3)"></i><span>the two priors (nearly identical)</span></span>
+      <span><i class="sw dash" style="border-color:var(--accent)"></i><span>share cured so far</span></span>
+    </div>
+    <div class="readout" id="crRead" aria-live="polite"></div>
+  </div>
+
+  <p>The two priors look the same; one keeps a 1% chance that the drug is worse, the other keeps none. After about 40 patients the almost-certain doctor thinks the drug is more likely worse than better, and by 200 patients is all but sure of it. The certain doctor’s belief piles up against 50%, the worst value it allows, and stays there no matter how many patients are treated. Each tenfold cut in the doubt (1%, then 0.1%, then 0.01%) costs roughly another 40 patients before the doubt wins, but it does win.</p>
+  <p>The statistician Dennis Lindley called this <strong>Cromwell’s rule</strong>, after Oliver Cromwell’s 1650 letter to the General Assembly of the Church of Scotland: “I beseech you, in the bowels of Christ, think it possible that you may be mistaken.” Give probability 0 or 1 only to what logic rules out or proves. Lindley’s example: leave a little probability, even 1 in a million, on the moon being made of green cheese, or astronauts returning with samples of it will leave you unmoved.</p>
+  <p>Zeros creep in by accident too: a prior that is uniform from 40% to 60% (and zero elsewhere), a normal prior cut off at a “sensible” limit, a word that never appeared in a spam filter’s training data. A heavy-tailed prior that is merely small far from where you expect is almost always the safer choice.</p>
+</section>
+
+<!-- 5 -->
+<section id="honest">
+  <div class="secnum">05</div>
+  <h2>Where priors come from</h2>
+  <p>The prior is the part of a Bayesian analysis that someone chose, so it is the part people argue about. A good prior comes from somewhere you can point to:</p>
+  <ul>
+    <li><strong>Earlier data.</strong> Yesterday’s posterior is today’s prior. Results from similar drugs, earlier versions of a website, or last season make a prior that can be checked, often discounted so that it counts as fewer patients than it came from.</li>
+    <li><strong>Expert judgment.</strong> Ask for a range (“probably between 40% and 70%”) and find the curve that matches it. Different experts give different priors, which is exactly the optimist and the skeptic.</li>
+    <li><strong>Weak defaults.</strong> A <strong>weakly informative</strong> prior rules out the absurd without leaning anywhere in particular. Beta(2, 2), worth four patients, keeps a cure rate away from exactly 0 and 100% and changes little else.</li>
+  </ul>
+  <p>Flat is a choice too, not the absence of one. A prior flat on the cure rate is not flat on the odds of cure, or on the chance that two patients in a row are cured, so “equally likely” depends on what you measure. Harold Jeffreys built a prior, Beta(½, ½) for a rate, that gives the same answers whichever of these scales you start from. It is not flat on any of them.</p>
+  <p>The honest move is to show several priors next to each other. Here are the flat prior, the optimist and the skeptic on three trials of the drug, each giving 60% cures, next to the frequentist answer:</p>
+  <table class="summary">
+    <thead><tr><th>Patients</th><th>Plain share, 95% confidence interval</th><th>Flat prior</th><th>Optimist</th><th>Skeptic</th></tr></thead>
+    <tbody>
+      <tr><td>6 cured of 10</td><td>60%, 26% to 88%</td><td>58% (31–83%)</td><td>69% (51–85%)</td><td>38% (21–57%)</td></tr>
+      <tr><td>30 cured of 50</td><td>60%, 45% to 74%</td><td>60% (46–72%)</td><td>64% (52–75%)</td><td>52% (40–63%)</td></tr>
+      <tr><td>300 cured of 500</td><td>60%, 56% to 64%</td><td>60% (56–64%)</td><td>60% (56–65%)</td><td>59% (55–63%)</td></tr>
+    </tbody>
+  </table>
+  <p>Bayesian columns show the posterior average and middle 95%; the confidence interval is the exact one. With 10 patients the priors disagree wildly, but the confidence interval is wide too: neither school gets much from 10 patients. The prior doesn’t create that uncertainty; it puts the disagreement where everyone can see it. By 500 patients every column says the same thing. When the answers hardly depend on the prior, the data has spoken. When they depend on it a lot, the data isn’t enough yet, and that is worth knowing, not hiding.</p>
+</section>
+
+<!-- 6 -->
+<section id="uses">
+  <div class="secnum">06</div>
+  <h2>Where you will meet it</h2>
+  <div class="cards">
+    <div class="card"><h4>Skeptical and enthusiastic priors</h4><p>Some clinical trials are judged under both: a skeptical prior that expects little effect and an enthusiastic one that expects a lot. If even the skeptic is convinced, the evidence is strong.</p></div>
+    <div class="card"><h4>Borrowing earlier trials</h4><p>Bayesian medical-device trials can use earlier studies of the same device as the prior, usually discounted so that the new trial still has to carry most of the weight.</p></div>
+    <div class="card"><h4>Spam filters and language models</h4><p>Adding one to every word count (Laplace smoothing) is a flat prior. Without it, a word never seen in spam would get probability zero, and Cromwell’s rule would bite.</p></div>
+    <div class="card"><h4>Election forecasts</h4><p>Many forecasts start from a prior built on the economy and past elections and update it with polls. Months out, the prior carries much of the weight; by election day the polls dominate.</p></div>
+    <div class="card"><h4>Regularization</h4><p>Ridge regression’s penalty is the same as a normal prior centered on zero for each coefficient: a weak belief that effects are small, which data can overrule.</p></div>
+    <div class="card"><h4>Sports projections</h4><p>A player’s projection blends last season and the league average into a prior. Early in the season that prior outweighs a hot or cold week; by the end, the season’s own numbers take over.</p></div>
+  </div>
+
+  <h3>Check yourself</h3>
+  <div class="widget">
+    <div class="quiz" id="quiz"></div>
+    <div class="readout" id="quizScore" style="margin-top:10px" aria-live="polite"></div>
+  </div>
+
+  <p>Sources: O. Cromwell, letter to the General Assembly of the Church of Scotland, 3 August 1650; D. V. Lindley, <i>Making Decisions</i>, 2nd ed. (Wiley, 1991), p. 104; skeptical and enthusiastic priors from D. J. Spiegelhalter, L. S. Freedman and M. K. B. Parmar, “Bayesian approaches to randomized trials”, <i>Journal of the Royal Statistical Society A</i> 157 (1994), 357–416. The drug and its patients are made up for this page.</p>
+  <p>Next, reading answers straight off the posterior: a range that contains the true rate with 95% probability, and how it differs from a confidence interval. <strong>Credible intervals</strong> (coming soon).</p>
+</section>
+</main>
+
+<script src="../assets/explainer.js"></script>
+<script>
+(function(){
+'use strict';
+const {$, $$, C, clamp, comma, MONO, RM, fit, redraws, dot, vline, tag, tagAt, yGrid, xAxis, bindRange, setRange, pressSeg, lgam, ibeta, gPDF, poisS, gaussS} = XP.lib;
+
+/* ---------- shared: beliefs on a grid ---------- */
+const GN = 1000, GP = new Float64Array(GN), DP = 1 / GN;
+for (let i = 0; i < GN; i++) GP[i] = (i + .5) / GN;
+const betaLog = (a, b, p) => (a - 1) * Math.log(p) + (b - 1) * Math.log(1 - p) + lgam(a + b) - lgam(a) - lgam(b);
+function betaArr(a, b){ const r = new Float64Array(GN); for (let i = 0; i < GN; i++) r[i] = Math.exp(betaLog(a, b, GP[i])); return r; }
+function normalize(r){ let s = 0; for (let i = 0; i < GN; i++) s += r[i]; s *= DP; if (s > 0) for (let i = 0; i < GN; i++) r[i] /= s; return r; }
+function postArr(prior, k, m){
+  const r = new Float64Array(GN), lp = new Float64Array(GN); let mx = -Infinity;
+  for (let i = 0; i < GN; i++) { const v = prior[i] > 0 ? Math.log(prior[i]) + k * Math.log(GP[i]) + m * Math.log(1 - GP[i]) : -Infinity; lp[i] = v; if (v > mx) mx = v; }
+  for (let i = 0; i < GN; i++) r[i] = lp[i] === -Infinity ? 0 : Math.exp(lp[i] - mx);
+  return normalize(r);
+}
+function summary(r){
+  let m = 0, c = 0, lo = null, hi = null;
+  for (let i = 0; i < GN; i++) m += GP[i] * r[i] * DP;
+  for (let i = 0; i < GN; i++) { c += r[i] * DP; if (lo == null && c >= .025) lo = GP[i]; if (hi == null && c >= .975) hi = GP[i]; }
+  return {mean: m, lo: lo == null ? 0 : lo, hi: hi == null ? 1 : hi};
+}
+const below = (r, x) => { let s = 0; for (let i = 0; i < GN; i++) if (GP[i] < x) s += r[i] * DP; return s; };
+const maxOf = r => { let m = 0; for (let i = 0; i < r.length; i++) if (r[i] > m && isFinite(r[i])) m = r[i]; return m; };
+const P0 = x => Math.round(100 * x) + '%';
+const P1 = x => (100 * x).toFixed(1) + '%';
+const pBeat = (a, b) => 1 - ibeta(.5, a, b);
+function txt(ctx, s, x, y, color, align, font, base){
+  ctx.font = font || '11px ' + MONO; ctx.fillStyle = color; ctx.textAlign = align || 'left'; ctx.textBaseline = base || 'top'; ctx.fillText(s, x, y);
+}
+/* a density on the p-grid; opt.fill + opt.alpha shade under it */
+function curve(ctx, r, xs, ys, color, opt){
+  opt = opt || {};
+  ctx.save();
+  if (opt.fill) {
+    ctx.globalAlpha = opt.alpha != null ? opt.alpha : 1;
+    ctx.beginPath(); ctx.moveTo(xs(GP[0]), ys(0));
+    for (let i = 0; i < GN; i++) ctx.lineTo(xs(GP[i]), ys(r[i]));
+    ctx.lineTo(xs(GP[GN - 1]), ys(0)); ctx.closePath(); ctx.fillStyle = opt.fill; ctx.fill(); ctx.globalAlpha = 1;
+  }
+  ctx.strokeStyle = color; ctx.lineWidth = opt.lw || 2.2; ctx.lineJoin = 'round'; if (opt.dash) ctx.setLineDash(opt.dash);
+  if (opt.ga != null) ctx.globalAlpha = opt.ga;
+  ctx.beginPath();
+  for (let i = 0; i < GN; i++) { const x = xs(GP[i]), y = ys(r[i]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+  ctx.stroke(); ctx.restore();
+}
+function shade(ctx, r, xs, ys, lo, hi, color){
+  ctx.save(); ctx.beginPath();
+  const i0 = Math.floor(lo * GN), i1 = Math.min(GN - 1, Math.ceil(hi * GN));
+  ctx.moveTo(xs(GP[i0]), ys(0));
+  for (let i = i0; i <= i1; i++) ctx.lineTo(xs(GP[i]), ys(r[i]));
+  ctx.lineTo(xs(GP[i1]), ys(0)); ctx.closePath(); ctx.fillStyle = color; ctx.fill(); ctx.restore();
+}
+function pAxis(ctx, X0, X1, Y0){
+  const xs = p => X0 + p * (X1 - X0), ink3 = C('--ink-3');
+  ctx.strokeStyle = ink3; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X0, Y0 + .5); ctx.lineTo(X1, Y0 + .5); ctx.stroke();
+  for (let v = 0; v <= 1.0001; v += .25) { vline(ctx, xs(v), Y0, Y0 + 4, ink3, null, 1); txt(ctx, Math.round(100 * v) + '%', xs(v), Y0 + 6, ink3, 'center'); }
+  return xs;
+}
+function panelTitle(ctx, s, x, y, color){ txt(ctx, s, x, y, color || C('--ink-2'), 'left', '600 12px ' + MONO); }
+function tri(ctx, x, y, color){ ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 4, y + 7); ctx.lineTo(x + 4, y + 7); ctx.closePath(); ctx.fill(); }
+function ring(ctx, x, y, r){ ctx.beginPath(); ctx.arc(x, y, Math.max(.5, r - .6), 0, 2 * Math.PI); ctx.stroke(); }
+/* the peak of a density on the grid */
+function peak(r){ let m = 0, j = 0; for (let i = 0; i < GN; i++) if (r[i] > m) { m = r[i]; j = i; } return {x: GP[j], y: m}; }
+/* label two curves at their peaks, the higher-average one to the right */
+function peakTags(ctx, items, xs, ys, X0, X1, ymin){
+  const ord = items.slice().sort((u, v) => u.mean - v.mean);
+  ord.forEach((it, j) => {
+    const pk = peak(it.r), x = xs(pk.x), y = Math.max(ymin, ys(pk.y) - 18);
+    ctx.font = '600 11px ' + MONO; const tw = ctx.measureText(it.label).width;
+    if (j === 1 && x + 6 + tw < X1) tag(ctx, it.label, x + 6, y, it.color);
+    else if (j === 0 && x - 6 - tw > X0) tag(ctx, it.label, x - 6, y, it.color, 'right');
+    else tagAt(ctx, it.label, x, y + (j ? 0 : 16), it.color, X0, X1);
+  });
+}
+/* the pretend-count scale: Beta parameters a slider can pick */
+const V = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 75, 100, 150];
+const vfmt = i => String(V[i]);
+
+/* ---------- hero: the optimist and the skeptic ---------- */
+(function(){
+  const cv = $('#heroChart'), go = $('#heroGo'), skip = $('#heroSkip'), hint = $('#heroHint');
+  const SEQ = '10101011110001101110010101010101011111000110110111'.split('').map(Number);
+  const PR = [[12, 4], [4, 12]], GMAX = 50;
+  let guess = null, t = 0, timer = null, drag = false, done = false;
+  const cnt = n => { let k = 0; for (let i = 0; i < n; i++) k += SEQ[i]; return k; };
+  const means = n => { const k = cnt(n); return PR.map(([a, b]) => (a + k) / (a + b + n)); };
+  const gapAt = n => { const m = means(n); return 100 * (m[0] - m[1]); };
+  const YMAX = Math.max(maxOf(betaArr(42, 24)), maxOf(betaArr(34, 32))) * 1.04;
+  function geo(){ const r = cv.getBoundingClientRect(); return {w: r.width, X0: 18, X1: r.width - 18, D: 28, T1: 58, T0: 172, GT: 206, G1: 226, G0: 266}; }
+  function draw(){
+    const {ctx} = fit(cv), G = geo(), cols = [C('--axis-1'), C('--cat-3')], acc = C('--accent'), ink3 = C('--ink-3');
+    const k = cnt(t);
+    if (G.w < 520) panelTitle(ctx, `patients: ${t} · cured: ${k}`, G.X0, 2);
+    else { panelTitle(ctx, 'belief about the new drug’s cure rate', G.X0, 2); txt(ctx, `patients: ${t} · cured: ${k}`, G.X1, 3, C('--ink-2'), 'right'); }
+    /* the 50 patients */
+    const step = Math.min(12, (G.X1 - G.X0) / 50), r0 = Math.min(3.4, step * .36);
+    ctx.lineWidth = 1.4;
+    for (let i = 0; i < 50; i++) {
+      const x = G.X0 + (i + .5) * step;
+      if (i >= t) { ctx.fillStyle = C('--line'); dot(ctx, x, G.D, r0 * .6); continue; }
+      ctx.fillStyle = acc; ctx.strokeStyle = acc;
+      SEQ[i] ? dot(ctx, x, G.D, r0) : ring(ctx, x, G.D, r0);
+    }
+    /* the two beliefs */
+    const xs = pAxis(ctx, G.X0, G.X1, G.T0), ys = v => G.T0 - v / YMAX * (G.T0 - G.T1);
+    vline(ctx, xs(.5), G.T1 - 6, G.T0, ink3, [3, 3], 1);
+    const items = PR.map(([a, b], j) => {
+      const r = betaArr(a + k, b + t - k);
+      curve(ctx, r, xs, ys, cols[j], {lw: 2.4, fill: cols[j], alpha: .12});
+      return {r, mean: (a + k) / (a + b + t), color: cols[j], label: `${j ? 'skeptic' : 'optimist'} ${P0((a + k) / (a + b + t))}`};
+    });
+    tag(ctx, 'old drug: 50%', xs(.5) - 6, G.T0 - 16, ink3, 'right');
+    peakTags(ctx, items, xs, ys, G.X0, G.X1, G.T1 - 4);
+    /* the gap scale */
+    const xg = g => G.X0 + g / GMAX * (G.X1 - G.X0);
+    panelTitle(ctx, G.w < 520 ? 'gap after 50 patients (points)' : 'gap between their averages after 50 patients (points)', G.X0, G.GT, C('--ink'));
+    ctx.fillStyle = C('--surface-2'); ctx.fillRect(G.X0, G.G1, G.X1 - G.X0, G.G0 - G.G1);
+    ctx.strokeStyle = ink3; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(G.X0, G.G0 + .5); ctx.lineTo(G.X1, G.G0 + .5); ctx.stroke();
+    for (let g = 0; g <= GMAX; g += 10) { vline(ctx, xg(g), G.G0, G.G0 + 4, ink3, null, 1); txt(ctx, String(g), xg(g), G.G0 + 6, ink3, 'center'); }
+    tri(ctx, xg(GMAX), G.G0 - 7, ink3);
+    if (guess != null) {
+      vline(ctx, xg(guess), G.G1, G.G0, C('--gold'), null, 2.5);
+      tagAt(ctx, `your guess: ${Math.round(guess)}`, xg(guess), G.G1 + 3, C('--gold'), G.X0, G.X1);
+    }
+    if (t > 0) {
+      const g = gapAt(t);
+      vline(ctx, xg(g), G.G1, G.G0, C('--ink'), null, 2.5);
+      tagAt(ctx, `gap now: ${g.toFixed(t >= 50 ? 1 : 0)}`, xg(g), G.G1 + 21, C('--ink'), G.X0, G.X1);
+    } else tagAt(ctx, 'before any patients: 50', xg(GMAX), G.G1 + 21, ink3, G.X0, G.X1);
+  }
+  function fromEv(e){ const r = cv.getBoundingClientRect(), G = geo(); return {y: e.clientY - r.top, g: clamp((e.clientX - r.left - G.X0) / (G.X1 - G.X0) * GMAX, 0, GMAX)}; }
+  cv.addEventListener('pointerdown', e => {
+    const {y, g} = fromEv(e), G = geo();
+    if (y < G.GT - 8 || timer) return;
+    drag = true; guess = g; try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+    draw();
+  });
+  cv.addEventListener('pointermove', e => { if (!drag) return; guess = fromEv(e).g; draw(); });
+  const end = () => { if (!drag) return; drag = false; go.disabled = false; if (!done) hint.textContent = 'Now treat the patients and watch both beliefs.'; };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  function finish(){
+    done = true;
+    const m = means(50), b = PR.map(([a, bb]) => pBeat(a + 30, bb + 20));
+    hint.innerHTML = (guess != null ? `You guessed <b style="color:var(--gold)">${Math.round(guess)} points</b>. ` : '') +
+      `After 50 patients, 30 of them cured, the optimist’s average is <b>${P0(m[0])}</b> and the skeptic’s <b>${P0(m[1])}</b>: <b>${gapAt(50).toFixed(0)} points</b> apart, down from 50. ` +
+      `They still differ on the decision: the optimist is ${P0(b[0])} sure the new drug beats the old one’s 50%, the skeptic ${P0(b[1])}.`;
+  }
+  go.addEventListener('click', () => {
+    if (timer) clearInterval(timer);
+    if (RM) { t = 50; draw(); finish(); return; }
+    t = 0;
+    timer = setInterval(() => { t++; draw(); if (t >= 50) { clearInterval(timer); timer = null; finish(); } }, 55);
+  });
+  skip.addEventListener('click', () => { go.disabled = false; hint.textContent = 'No guess: just treat the patients.'; });
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- 1. a prior is pretend data ---------- */
+(function(){
+  const cv = $('#psChart'), PRE = {flat: [1, 1], weak: [5, 5], strong: [50, 50]};
+  let a = 5, b = 5, n = 50;
+  function strip(ctx, x0, x1, y0, N, filled, color, cell){
+    const cols = Math.max(1, Math.floor((x1 - x0) / cell)), r = cell * .36;
+    ctx.fillStyle = color; ctx.strokeStyle = color; ctx.lineWidth = 1.2;
+    for (let i = 0; i < N; i++) {
+      const x = x0 + (i % cols + .5) * cell, y = y0 + (Math.floor(i / cols) + .5) * cell;
+      i < filled ? dot(ctx, x, y, r) : ring(ctx, x, y, r);
+    }
+  }
+  function draw(){
+    const {ctx, w, h} = fit(cv), X0 = 18, X1 = w - 18, acc = C('--accent'), ink = C('--ink'), ink3 = C('--ink-3');
+    const k = Math.round(.6 * n), m = n - k, s = a + b, SH = 54;
+    let cell = 8;
+    while (cell > 3 && Math.ceil(Math.max(s, n, 1) / Math.floor((X1 - X0) / cell)) * cell > SH) cell -= .5;
+    const cols = Math.floor((X1 - X0) / cell), r1 = Math.ceil(s / cols) * cell, r2 = Math.max(1, Math.ceil(n / cols)) * cell;
+    panelTitle(ctx, `pretend patients (the prior): ${a} cured, ${b} not`, X0, 2);
+    strip(ctx, X0, X1, 20, s, a, ink3, cell);
+    const y2 = 20 + r1 + 14;
+    panelTitle(ctx, n ? `real patients: ${k} cured, ${m} not` : 'real patients: none yet', X0, y2, acc);
+    strip(ctx, X0, X1, y2 + 18, n, k, acc, cell);
+    const T1 = y2 + 18 + r2 + 44, T0 = h - 26, xs = pAxis(ctx, X0, X1, T0);
+    const prior = betaArr(a, b), post = betaArr(a + k, b + m), L = n ? betaArr(k + 1, m + 1) : null, sp = summary(post);
+    const ymax = Math.max(maxOf(prior), maxOf(post), L ? maxOf(L) : 0) * 1.06, ys = v => T0 - Math.min(v, ymax) / ymax * (T0 - T1);
+    shade(ctx, post, xs, ys, sp.lo, sp.hi, C('--accent-soft'));
+    curve(ctx, prior, xs, ys, ink3, {dash: [5, 4], lw: 1.8});
+    if (L) curve(ctx, L, xs, ys, acc, {lw: 1.8});
+    curve(ctx, post, xs, ys, ink, {lw: 2.6});
+    if (n) { vline(ctx, xs(.6), T1 - 14, T0, acc, [4, 3], 1); tagAt(ctx, 'share cured: 60%', xs(.6), T1 - 26, acc, X0, X1); }
+    const pm = (a + k) / (s + n);
+    $('#psRead').innerHTML = `prior Beta(${a}, ${b}): worth ${s} patients, average ${P0(a / s)} · data: ${n ? `${k} cured of ${n}` : 'none'}<br>` +
+      `posterior Beta(${a + k}, ${b + m}): average (${a} + ${k}) / (${s} + ${n}) = <b>${P1(pm)}</b>, middle 95%: ${P0(sp.lo)}–${P0(sp.hi)}<br>` +
+      `weight on the data: ${n} / (${s} + ${n}) = <b>${P0(n / (s + n))}</b>`;
+  }
+  const sync = () => { const hit = Object.keys(PRE).find(key => PRE[key][0] === a && PRE[key][1] === b); pressSeg('[data-ps]', 'ps', hit || ''); draw(); };
+  bindRange($('#psA'), $('#psAOut'), v => { a = V[v]; sync(); }, vfmt);
+  bindRange($('#psB'), $('#psBOut'), v => { b = V[v]; sync(); }, vfmt);
+  bindRange($('#psN'), $('#psNOut'), v => { n = v; draw(); }, v => String(v));
+  $$('[data-ps]').forEach(btn => btn.addEventListener('click', () => { const [pa, pb] = PRE[btn.dataset.ps]; setRange($('#psA'), V.indexOf(pa)); setRange($('#psB'), V.indexOf(pb)); }));
+  redraws.push(draw);
+})();
+
+/* ---------- 2. ★ two observers ---------- */
+(function(){
+  const cv = $('#toChart'), NMAX = 1000;
+  const PRE = [[[12, 4], [4, 12]], [[150, 50], [4, 12]], [[150, 50], [50, 150]]];
+  const SL = [['#toA1', '#toB1'], ['#toA2', '#toB2']];
+  const P = [[12, 4], [4, 12]];
+  let q = .6, seq = [], K = [0], n = 0, H = null, timer = null, quiet = false;
+  function stop(){ if (timer) { clearInterval(timer); timer = null; } }
+  function grow(to){
+    while (seq.length < to) { const v = Math.random() < q ? 1 : 0; seq.push(v); K.push(K[K.length - 1] + v); }
+  }
+  function rebuild(){ H = {m: [[], []], pb: [[], []]}; extend(); }
+  function extend(){
+    for (let t = H.m[0].length; t <= n; t++) for (let j = 0; j < 2; j++) {
+      const a = P[j][0] + K[t], b = P[j][1] + t - K[t];
+      H.m[j].push(a / (a + b)); H.pb[j].push(pBeat(a, b));
+    }
+  }
+  function add(m){ grow(Math.min(NMAX, n + m)); n = Math.min(NMAX, n + m); extend(); draw(); }
+  function draw(){
+    const {ctx, w, h} = fit(cv), X0 = 18, X1 = w - 18, cols = [C('--axis-1'), C('--cat-3')], names = ['optimist', 'skeptic'];
+    const acc = C('--accent'), ink = C('--ink'), ink3 = C('--ink-3'), k = K[n];
+    /* A: beliefs now */
+    const A1 = 44, A0 = 196;
+    panelTitle(ctx, `beliefs after ${comma(n)} patient${n === 1 ? '' : 's'}${n ? `, ${comma(k)} cured` : ''}`, X0, 2, ink);
+    const xs = pAxis(ctx, X0, X1, A0);
+    const priors = P.map(([a, b]) => betaArr(a, b)), posts = P.map(([a, b]) => betaArr(a + k, b + n - k));
+    const ymax = Math.max(...priors.map(maxOf), ...posts.map(maxOf)) * 1.06, ys = v => A0 - Math.min(v, ymax) / ymax * (A0 - A1);
+    vline(ctx, xs(.5), A1 - 10, A0, ink3, [3, 3], 1);
+    priors.forEach((r, j) => curve(ctx, r, xs, ys, cols[j], {dash: [5, 4], lw: 1.4, ga: .7}));
+    posts.forEach((r, j) => curve(ctx, r, xs, ys, cols[j], {lw: 2.5, fill: cols[j], alpha: .12}));
+    if (n) { vline(ctx, xs(k / n), A1 - 10, A0, acc, [4, 3], 1.2); }
+    tag(ctx, 'old drug', xs(.5) - 6, A0 - 16, ink3, 'right');
+    peakTags(ctx, posts.map((r, j) => ({r, mean: H.m[j][n], color: cols[j], label: `${names[j]} ${P0(H.m[j][n])}`})), xs, ys, X0, X1, A1 - 4);
+    tri(ctx, xs(q), A0 + 18, ink);
+    /* shared x for history */
+    const HX0 = X0 + 34, LN = Math.log(1 + NMAX), hx = t => HX0 + Math.log(1 + t) / LN * (X1 - HX0);
+    const B1 = 262, B0 = 362, C1 = 420, C0 = h - 26;
+    [0, 10, 100, 1000].forEach(t => { vline(ctx, hx(t), B1, B0, C('--line'), null, 1); vline(ctx, hx(t), C1, C0, C('--line'), null, 1); txt(ctx, t === NMAX ? (w < 520 ? '1,000 (log)' : '1,000 patients (log scale)') : comma(t), hx(t), C0 + 6, ink3, t === NMAX ? 'right' : t ? 'center' : 'left'); });
+    /* B: the gap */
+    const g0 = 100 * Math.abs(H.m[0][0] - H.m[1][0]), gmax = Math.max(5, Math.ceil(g0 / 10) * 10), gy = g => B0 - g / gmax * (B0 - B1);
+    panelTitle(ctx, w < 520 ? 'gap between averages (points)' : 'gap between their averages (points)', X0, B1 - 24);
+    yGrid(ctx, HX0, X1, gy, [0, gmax / 2, gmax], v => String(v));
+    const s0 = P[0][0] + P[0][1], s1 = P[1][0] + P[1][1];
+    ctx.save(); ctx.strokeStyle = ink3; ctx.lineWidth = 1.6; ctx.setLineDash([5, 4]); ctx.beginPath();
+    for (let t = 0; t <= NMAX; t += t < 50 ? 1 : 5) { const g = 100 * Math.abs((P[0][0] + q * t) / (s0 + t) - (P[1][0] + q * t) / (s1 + t)); t ? ctx.lineTo(hx(t), gy(g)) : ctx.moveTo(hx(t), gy(g)); }
+    ctx.stroke(); ctx.restore();
+    ctx.strokeStyle = ink; ctx.lineWidth = 2.2; ctx.lineJoin = 'round'; ctx.beginPath();
+    for (let t = 0; t <= n; t++) { const g = 100 * Math.abs(H.m[0][t] - H.m[1][t]); t ? ctx.lineTo(hx(t), gy(g)) : ctx.moveTo(hx(t), gy(g)); }
+    ctx.stroke();
+    const gn = 100 * Math.abs(H.m[0][n] - H.m[1][n]);
+    ctx.fillStyle = ink; dot(ctx, hx(n), gy(gn), 3.5);
+    tagAt(ctx, gn.toFixed(1), hx(n), gy(gn) - 18, ink, HX0, X1);
+    /* C: chance it beats the old drug */
+    const py = p => C0 - p * (C0 - C1);
+    panelTitle(ctx, w < 520 ? 'chance it beats the old drug' : 'chance the new drug beats the old one (cure rate above 50%)', X0, C1 - 24);
+    yGrid(ctx, HX0, X1, py, [0, .5, 1], v => P0(v));
+    for (let j = 0; j < 2; j++) {
+      ctx.strokeStyle = cols[j]; ctx.lineWidth = 2.2; ctx.beginPath();
+      for (let t = 0; t <= n; t++) t ? ctx.lineTo(hx(t), py(H.pb[j][t])) : ctx.moveTo(hx(t), py(H.pb[j][t]));
+      ctx.stroke(); ctx.fillStyle = cols[j]; dot(ctx, hx(n), py(H.pb[j][n]), 3.5);
+    }
+    $('#toRead').innerHTML = `${comma(n)} patients, ${comma(k)} cured${n ? ` (${P0(k / n)})` : ''} · true cure rate ${P0(q)}<br>` +
+      [0, 1].map(j => `<span style="color:var(${j ? '--cat-3' : '--axis-1'})">${names[j]}</span>: Beta(${P[j][0] + k}, ${P[j][1] + n - k}), average <b>${P1(H.m[j][n])}</b>, chance it beats the old drug <b>${P0(H.pb[j][n])}</b>`).join('<br>') +
+      `<br>gap between the averages: <b>${gn.toFixed(1)} points</b> (it started at ${g0.toFixed(0)})`;
+  }
+  function setPrior(){ rebuild(); draw(); }
+  SL.forEach((pair, j) => pair.forEach((id, c) => bindRange($(id), $(id + 'Out'), v => {
+    P[j][c] = V[v];
+    if (!quiet) { const hit = PRE.findIndex(pr => pr.every((o, jj) => o[0] === P[jj][0] && o[1] === P[jj][1])); pressSeg('[data-to]', 'to', hit < 0 ? '' : hit); if (H) setPrior(); }
+  }, vfmt)));
+  $$('[data-to]').forEach(btn => btn.addEventListener('click', () => {
+    const pr = PRE[+btn.dataset.to]; quiet = true;
+    SL.forEach((pair, j) => pair.forEach((id, c) => setRange($(id), V.indexOf(pr[j][c]))));
+    quiet = false; pressSeg('[data-to]', 'to', btn.dataset.to); setPrior();
+  }));
+  function reset(){ stop(); seq = []; K = [0]; n = 0; rebuild(); draw(); }
+  bindRange($('#toQ'), $('#toQOut'), v => { q = v / 100; if (H) reset(); }, v => v + '%');
+  $('#toOne').addEventListener('click', () => { stop(); add(1); });
+  $('#toTen').addEventListener('click', () => { stop(); add(10); });
+  $('#toHund').addEventListener('click', () => { stop(); add(100); });
+  $('#toReset').addEventListener('click', reset);
+  $('#toRun').addEventListener('click', () => {
+    stop();
+    if (RM) { add(NMAX); return; }
+    timer = setInterval(() => { add(Math.max(1, Math.floor(n * .07))); if (n >= NMAX) stop(); }, 30);
+  });
+  rebuild(); draw(); redraws.push(draw);
+})();
+
+/* ---------- 3. conjugate pairs ---------- */
+(function(){
+  const cv = $('#cjChart'), M = 600;
+  const npdf = (x, m, s) => Math.exp(-.5 * ((x - m) / s) ** 2) / (s * Math.sqrt(2 * Math.PI));
+  const FAM = [
+    {lo: 0, hi: 1, prior: [2, 2],
+     story: 'A drug with a true cure rate of 60%. Prior Beta(2, 2): a weak lean toward the middle, worth 4 patients.',
+     obs: () => Math.random() < .6 ? 1 : 0, ll: (th, x) => x ? Math.log(th) : Math.log(1 - th),
+     pdf: (th, s) => Math.exp(betaLog(s[0], s[1], th)),
+     upd: (s, X) => { const k = X.reduce((u, v) => u + v, 0); return [s[0] + k, s[1] + X.length - k]; },
+     fmt: v => P1(v), short: v => P0(v),
+     rule: (X, s) => { const k = X.reduce((u, v) => u + v, 0); return `Beta(2, 2) + ${k} cured, ${X.length - k} not → Beta(2 + ${k}, 2 + ${X.length - k}) = <b>Beta(${s[0]}, ${s[1]})</b>`; },
+     last: x => x ? 'cured' : 'not cured'},
+    {lo: 0, hi: 10, prior: [2, 1],
+     story: 'A help line that really gets 4 calls an hour on average. Prior Gamma(2, 1): like 2 calls seen in 1 hour of earlier watching.',
+     obs: () => poisS(4), ll: (l, x) => x * Math.log(l) - l,
+     pdf: (l, s) => gPDF(l, s[0], s[1]),
+     upd: (s, X) => [s[0] + X.reduce((u, v) => u + v, 0), s[1] + X.length],
+     fmt: v => v.toFixed(2) + ' calls/hour', short: v => v.toFixed(1),
+     rule: (X, s) => { const S = X.reduce((u, v) => u + v, 0); return `Gamma(2, 1) + ${S} calls in ${X.length} hour${X.length === 1 ? '' : 's'} → Gamma(2 + ${S}, 1 + ${X.length}) = <b>Gamma(${s[0]}, ${s[1]})</b>`; },
+     last: x => `${x} call${x === 1 ? '' : 's'} this hour`},
+    {lo: 228, hi: 266, prior: [250, 5], sig: 4,
+     story: 'A bag of coffee that really weighs 246 g, on a kitchen scale whose readings wobble by 4 g. Prior Normal(250, 5²): the label says 250 g, give or take 5.',
+     obs: () => Math.round(10 * (246 + 4 * gaussS())) / 10, ll: (t, x) => -((x - t) ** 2) / 32,
+     pdf: (t, s) => npdf(t, s[0], s[1]),
+     upd: (s, X) => { const pr = 1 / s[1] ** 2 + X.length / 16, S = X.reduce((u, v) => u + v, 0); return [(s[0] / s[1] ** 2 + S / 16) / pr, 1 / Math.sqrt(pr)]; },
+     fmt: v => v.toFixed(1) + ' g', short: v => v.toFixed(1),
+     rule: (X, s) => { const xb = X.reduce((u, v) => u + v, 0) / X.length; return `Normal(250, 5²) + ${X.length} weighing${X.length === 1 ? '' : 's'} averaging ${xb.toFixed(1)} g → precision 1/5² + ${X.length}/4² = ${(1 / s[1] ** 2).toFixed(2)} → <b>Normal(${s[0].toFixed(1)}, ${s[1].toFixed(2)}²)</b>`; },
+     last: x => `${x.toFixed(1)} g`}
+  ];
+  let fi = 0, X = [], LW = new Float64Array(M), shown = null, timer = null;
+  const F = () => FAM[fi], gx = i => F().lo + (i + .5) / M * (F().hi - F().lo), DX = () => (F().hi - F().lo) / M;
+  function target(){ return X.length ? F().upd(F().prior, X) : F().prior.slice(); }
+  function gridPost(){
+    const f = F(), r = new Float64Array(M); let mx = -Infinity;
+    for (let i = 0; i < M; i++) { const v = Math.log(f.pdf(gx(i), f.prior)) + LW[i]; r[i] = v; if (v > mx) mx = v; }
+    let s = 0; for (let i = 0; i < M; i++) { r[i] = Math.exp(r[i] - mx); s += r[i]; }
+    for (let i = 0; i < M; i++) r[i] /= s * DX();
+    return r;
+  }
+  function stop(){ if (timer) { clearInterval(timer); timer = null; } }
+  function add(m){
+    const from = shown || target();
+    for (let j = 0; j < m; j++) { const x = F().obs(); X.push(x); for (let i = 0; i < M; i++) LW[i] += F().ll(gx(i), x); }
+    const to = target(); stop();
+    if (RM) { shown = to; draw(); return; }
+    const t0 = performance.now();
+    timer = setInterval(() => { const e = Math.min(1, (performance.now() - t0) / 450), u = 1 - (1 - e) ** 3; shown = from.map((v, j) => v + (to[j] - v) * u); draw(); if (e >= 1) stop(); }, 25);
+  }
+  function reset(){ stop(); X = []; LW = new Float64Array(M); shown = F().prior.slice(); $('#cjStory').textContent = F().story; draw(); }
+  function draw(){
+    const {ctx, w, h} = fit(cv), f = F(), X0 = 18, X1 = w - 18, acc = C('--accent'), ink = C('--ink'), ink3 = C('--ink-3');
+    const xs = v => X0 + (v - f.lo) / (f.hi - f.lo) * (X1 - X0), n = X.length;
+    /* observations */
+    if (fi === 0) {
+      const step = Math.min(10, Math.max(7, (X1 - X0) / 80)), cap = Math.floor((X1 - X0) / step), k = X.reduce((u, v) => u + v, 0), last = X.slice(-cap);
+      panelTitle(ctx, n ? `patients: ${k} cured of ${n}${n > cap ? ` (latest ${cap} shown)` : ''}` : 'patients: none yet', X0, 2, acc);
+      ctx.fillStyle = acc; ctx.strokeStyle = acc; ctx.lineWidth = 1.2;
+      last.forEach((v, i) => { const x = X0 + (i + .5) * step; v ? dot(ctx, x, 30, step * .36) : ring(ctx, x, 30, step * .36); });
+    } else {
+      const S = X.reduce((u, v) => u + v, 0);
+      panelTitle(ctx, n ? (fi === 1 ? `calls in each hour: ${n} hours, ${S} calls` : `readings: ${n}, averaging ${(S / n).toFixed(1)} g`) : (fi === 1 ? 'hours watched: none yet' : 'readings: none yet'), X0, 2, acc);
+      const cnt = {}, rr = 3;
+      ctx.fillStyle = acc; ctx.globalAlpha = .75;
+      X.forEach((v, i) => {
+        if (fi === 1) { const c = cnt[v] = (cnt[v] || 0) + 1; if (c <= 8 && v <= f.hi) dot(ctx, xs(v), 66 - (c - .5) * 6, rr - .4); }
+        else dot(ctx, xs(clamp(v, f.lo, f.hi)), 24 + ((i * 37) % 41), rr - .6);
+      });
+      ctx.globalAlpha = 1;
+    }
+    /* curves */
+    const T1 = 96, T0 = h - 26;
+    if (fi === 0) pAxis(ctx, X0, X1, T0); else xAxis(ctx, X0, X1, T0, f.lo, f.hi, fi === 2 ? v => v + ' g' : null);
+    const tgt = target(), gp = gridPost(), pr = new Float64Array(M), ln = new Float64Array(M);
+    for (let i = 0; i < M; i++) { pr[i] = f.pdf(gx(i), f.prior); ln[i] = f.pdf(gx(i), shown); }
+    let ymax = 0, dmax = 0, pk = 0;
+    for (let i = 0; i < M; i++) { const tv = f.pdf(gx(i), tgt); ymax = Math.max(ymax, pr[i], tv); dmax = Math.max(dmax, Math.abs(tv - gp[i])); pk = Math.max(pk, tv); }
+    ymax *= 1.08;
+    const ys = v => T0 - Math.min(v, ymax) / ymax * (T0 - T1);
+    const line = (arr, color, lw, dash) => { ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lw; if (dash) ctx.setLineDash(dash); ctx.beginPath(); for (let i = 0; i < M; i++) i ? ctx.lineTo(xs(gx(i)), ys(arr[i])) : ctx.moveTo(xs(gx(i)), ys(arr[i])); ctx.stroke(); ctx.restore(); };
+    line(pr, ink3, 1.8, [5, 4]);
+    line(ln, ink, 2.4);
+    ctx.fillStyle = ink3;
+    for (let i = 6; i < M; i += 12) if (gp[i] > ymax * .004) dot(ctx, xs(gx(i)), ys(gp[i]), 2.6);
+    /* summary from the grid */
+    let mean = 0, c = 0, lo = null, hi = null;
+    for (let i = 0; i < M; i++) { mean += gx(i) * gp[i] * DX(); c += gp[i] * DX(); if (lo == null && c >= .025) lo = gx(i); if (hi == null && c >= .975) hi = gx(i); }
+    $('#cjRule').innerHTML = n ? f.rule(X, tgt) : (fi === 0 ? 'Beta(2, 2): no patients yet' : fi === 1 ? 'Gamma(2, 1): no hours watched yet' : 'Normal(250, 5²): no readings yet');
+    $('#cjRead').innerHTML = (n ? `latest: ${f.last(X[n - 1])} · ` : '') + `posterior average <b>${f.fmt(mean)}</b> · middle 95%: ${f.short(lo)} to ${f.short(hi)}` +
+      (n ? `<br>largest gap between the dots and the line: ${(100 * dmax / pk).toFixed(2)}% of the peak` : '');
+  }
+  $('#cjOne').addEventListener('click', () => add(1));
+  $('#cjTen').addEventListener('click', () => add(10));
+  $('#cjReset').addEventListener('click', reset);
+  $$('[data-cj]').forEach(b => b.addEventListener('click', () => { fi = +b.dataset.cj; pressSeg('[data-cj]', 'cj', fi); reset(); }));
+  reset(); redraws.push(draw);
+})();
+
+/* ---------- 4. certain versus almost certain ---------- */
+(function(){
+  const cv = $('#crChart'), EPS = [.1, .01, .001, .0001], EL = ['10%', '1%', '0.1%', '0.01%'], Q = .35, NMAX = 1000;
+  const base = betaArr(12, 4), SURE = new Float64Array(GN);
+  for (let i = 0; i < GN; i++) SURE[i] = GP[i] >= .5 ? base[i] : 0;
+  normalize(SURE);
+  let ei = 1, ALM = null, seq = [], K = [0], hist = [];
+  function mkAlm(){ ALM = new Float64Array(GN); for (let i = 0; i < GN; i++) ALM[i] = GP[i] < .5 ? EPS[ei] / .5 : (1 - EPS[ei]) * SURE[i]; }
+  const posts = t => [postArr(SURE, K[t], t - K[t]), postArr(ALM, K[t], t - K[t])];
+  function extend(){ for (let t = hist.length; t <= seq.length; t++) { const p = posts(t); hist.push([below(p[0], .5), below(p[1], .5)]); } }
+  function add(m){ for (let i = 0; i < m && seq.length < NMAX; i++) { const v = Math.random() < Q ? 1 : 0; seq.push(v); K.push(K[K.length - 1] + v); } extend(); draw(); }
+  function draw(){
+    const {ctx, w, h} = fit(cv), X0 = 18, X1 = w - 18, cZ = C('--zero'), cO = C('--one'), acc = C('--accent'), ink3 = C('--ink-3'), ink = C('--ink');
+    const n = seq.length, k = K[n], p = posts(n);
+    const A1 = 44, A0 = 206;
+    panelTitle(ctx, `beliefs after ${comma(n)} patient${n === 1 ? '' : 's'}${n ? `, ${comma(k)} cured` : ''}${w < 520 ? '' : ' (true rate 35%)'}`, X0, 2, ink);
+    const xs = p0 => X0 + p0 * (X1 - X0);
+    ctx.fillStyle = C('--surface-2'); ctx.fillRect(X0, A1 - 10, xs(.5) - X0, A0 - A1 + 10);
+    pAxis(ctx, X0, X1, A0);
+    vline(ctx, xs(.5), A1 - 10, A0, ink3, [3, 3], 1);
+    const ymax = Math.max(maxOf(p[0]), maxOf(p[1]), maxOf(SURE)) * 1.06, ys = v => A0 - Math.min(v, ymax) / ymax * (A0 - A1);
+    curve(ctx, ALM, xs, ys, ink3, {dash: [5, 4], lw: 1.4});
+    curve(ctx, p[1], xs, ys, cO, {lw: 2.5, fill: cO, alpha: .12});
+    curve(ctx, p[0], xs, ys, cZ, {lw: 2.5, fill: cZ, alpha: .12});
+    if (n) vline(ctx, xs(k / n), A1 - 10, A0, acc, [4, 3], 1.2);
+    const ms = p.map(r => summary(r).mean);
+    peakTags(ctx, [{r: p[0], mean: ms[0] + 1e-6, color: cZ, label: 'certain'}, {r: p[1], mean: ms[1], color: cO, label: 'almost certain'}], xs, ys, X0, X1, A1 - 4);
+    /* history */
+    const B1 = 268, B0 = h - 26, HX0 = X0 + 34, tmax = Math.max(100, Math.ceil(n / 100) * 100);
+    const hx = t => HX0 + t / tmax * (X1 - HX0), hy = v => B0 - v * (B0 - B1);
+    panelTitle(ctx, w < 520 ? 'chance it is worse than the old drug' : 'chance the new drug is worse than the old one (cure rate below 50%)', X0, B1 - 26);
+    yGrid(ctx, HX0, X1, hy, [0, .5, 1], v => P0(v));
+    txt(ctx, '0', hx(0), B0 + 6, ink3, 'center'); txt(ctx, comma(tmax) + ' patients', X1, B0 + 6, ink3, 'right');
+    [[1, cO], [0, cZ]].forEach(([j, col]) => {
+      ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.beginPath();
+      for (let t = 0; t <= n; t++) t ? ctx.lineTo(hx(t), hy(hist[t][j])) : ctx.moveTo(hx(t), hy(hist[t][j]));
+      ctx.stroke(); ctx.fillStyle = col; dot(ctx, hx(n), hy(hist[n][j]), 3.5);
+    });
+    $('#crRead').innerHTML = `${comma(n)} patients, ${comma(k)} cured${n ? ` (${P0(k / n)})` : ''}<br>` +
+      `<span style="color:var(--zero)">certain</span>: chance the drug is worse <b>${P1(hist[n][0])}</b>, average ${P1(ms[0])}<br>` +
+      `<span style="color:var(--one)">almost certain</span> (${EL[ei]} doubt): chance the drug is worse <b>${P1(hist[n][1])}</b>, average ${P1(ms[1])}`;
+  }
+  function rebuild(){ mkAlm(); hist = []; extend(); draw(); }
+  bindRange($('#crE'), $('#crEOut'), v => { ei = v; rebuild(); }, v => EL[v]);
+  $('#crTen').addEventListener('click', () => add(10));
+  $('#crHund').addEventListener('click', () => add(100));
+  $('#crReset').addEventListener('click', () => { seq = []; K = [0]; rebuild(); });
+  redraws.push(draw);
+})();
+
+/* ---------- 6. quiz ---------- */
+(function(){
+  const Q = [
+    {s: 'Predict: two doctors have priors worth 20 patients each, with averages of 70% and 30%. After 180 patients, how far apart are their averages?',
+     o: ['It depends on how many of the 180 were cured', 'About 20 points', 'About 4 points'], a: 2,
+     e: 'With equally strong priors the gap is 40 × 20 / (20 + 180) = 4 points, whatever the patients did. The data pulls both averages the same distance toward the share cured.'},
+    {s: 'After 500 patients the optimist and the skeptic agree within 2 points. Which reading is <em>wrong</em>?',
+     o: ['The data now carries far more weight than either prior', 'So the choice of prior never mattered, even at the start', 'With 10 patients their answers would have been far apart'], a: 1,
+     e: 'The prior mattered a lot early on: after 10 patients the averages were 69% and 38%. It stops mattering only once the data outweighs it.'},
+    {s: 'A Beta(30, 10) prior on a cure rate is, for its average, worth how many patients?',
+     o: ['40', '10', '300'], a: 0,
+     e: 'Its 30 and 10 act as 30 cured and 10 not-cured pretend patients, 40 in all, with an average of 30 / 40 = 75%.'},
+    {s: 'A prior gives zero probability to every cure rate below 50%. The true rate is 35%. After 10,000 patients, the posterior…',
+     o: ['finally moves below 50%', 'is piled up just above 50%, the lowest value it allows', 'becomes flat'], a: 1,
+     e: 'Zero times any likelihood is zero. The posterior can only squeeze against the edge of what the prior allowed. That is Cromwell’s rule.'},
+    {s: 'Calls per hour have a Gamma(2, 1) prior. You watch 3 hours and see 14 calls in total. The posterior is…',
+     o: ['Gamma(14, 3)', 'Gamma(5, 15)', 'Gamma(16, 4)'], a: 2,
+     e: 'Add the calls to the first number and the hours to the second: Gamma(2 + 14, 1 + 3), with average 16 / 4 = 4 calls an hour.'},
+    {s: 'Is the flat prior, Beta(1, 1), free of assumptions?',
+     o: ['Yes: it treats every rate as equally likely, so it assumes nothing', 'No: it counts as two pretend patients, and it is flat for the rate but not for, say, the odds', 'Yes, because its posterior average is always the plain share'], a: 1,
+     e: 'Flat on one scale is not flat on another, and Beta(1, 1) still adds one cure and one failure: with 2 of 2 cured, its average is 3 of 4, not 100%.'},
+    {s: 'A report shows the posterior under three different priors, and the answers disagree a lot. The honest reading is…',
+     o: ['the analysis is broken, so throw it out', 'pick the prior that gives the clearest answer', 'the data isn’t yet enough to settle the question without a prior you can defend'], a: 2,
+     e: 'Sensitivity to the prior is information: the data is too thin to speak on its own. A frequentist analysis of the same data would show a wide interval.'}
+  ];
+  XP.quiz(Q);
+})();
+})();
+</script>
+</body>
+</html>
