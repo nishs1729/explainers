@@ -45,7 +45,7 @@ See [Statistics: how every page works](#statistics-conventions) first.
 - [x] [18. Updating beliefs](https://nishs1729.github.io/explainers/statistics/updating-beliefs.html)
 - [x] [19. Choosing priors](https://nishs1729.github.io/explainers/statistics/choosing-priors.html)
 - [x] [20. Credible intervals](https://nishs1729.github.io/explainers/statistics/credible-intervals.html)
-- [ ] [21. Comparing models](#model-comparison)
+- [x] [21. Comparing models](https://nishs1729.github.io/explainers/statistics/model-comparison.html)
 - [ ] [22. Shrinkage](#shrinkage)
 - [ ] [23. MCMC](#mcmc)
 - [ ] [24. ⚠ The prosecutor's fallacy](#prosecutors-fallacy)
@@ -185,28 +185,6 @@ same numbers on every page that uses them.
 
 Probability as degree of belief, updated by data. Uses the Beta page heavily. Every page
 shows, somewhere, the frequentist answer next to the Bayesian one.
-
-<a id="model-comparison"></a>
-### **21. Comparing models**
-
-> **Idea:** Bayes factors weigh how well each model predicted the data, and automatically penalise models that could have predicted anything.
->
-> **Hook:** "A friend's coin came up heads 9 times in 12. Fair coin, or trick coin?"
->
-> **Predict first:** which model wins: "fair" or "any bias at all"?
->
-> **Sections:**
->   - **Models make predictions**: each spreads its bets over possible data
->   - **The Bayes factor**: ratio of how well each bet paid off
->   - **The automatic Occam's razor**: flexible models spread themselves thin
->   - **Bayes factor vs p-value**: the same data can disagree (Lindley's paradox, lightly)
->   - Uses, quiz
->
-> **Widgets:**
->   - ★ Prediction bars: each model's predicted distribution of heads as bars; the observed count highlighted; Bayes factor as a balance scale
->   - Occam demo: simple vs flexible model on growing data
->
-> **Links:** builds on Likelihood, Updating beliefs, p-values. MacKay, ch. 28.
 
 <a id="shrinkage"></a>
 ### **22. Shrinkage**

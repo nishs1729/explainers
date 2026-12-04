@@ -168,7 +168,7 @@ window.EXPLAINERS = {
           "id": "bayesian-inference",
           "title": "Bayesian inference",
           "blurb": "Probability as a degree of belief, updated by data. It starts from likelihood, the idea the classical tests and Bayesian methods share.",
-          "topics": ["likelihood", "bayes-theorem", "updating-beliefs", "choosing-priors", "credible-intervals"]
+          "topics": ["likelihood", "bayes-theorem", "updating-beliefs", "choosing-priors", "credible-intervals", "model-comparison"]
         }
       ],
       "topics": [
@@ -349,6 +349,15 @@ window.EXPLAINERS = {
           "path": "statistics/credible-intervals.html",
           "summary": "A 95% credible interval says what people wish a confidence interval said. Read intervals off a posterior two ways, set them beside confidence intervals, watch what each 95% really promises, and ask the posterior the question you actually have.",
           "tags": ["credible interval", "highest density interval", "confidence interval", "posterior probability", "Bayesian vs frequentist"],
+          "preview": { "select": "#heroPlay", "click": ["#heroSkip", "#heroGo"] }
+        },
+        {
+          "id": "model-comparison",
+          "title": "Comparing Models",
+          "short": "Comparing models",
+          "path": "statistics/model-comparison.html",
+          "summary": "Fair coin or trick coin? Each model bets on the data before it arrives, and the Bayes factor compares the payouts. Watch flexible models spread their bets thin, turn evidence into belief, and see a Bayes factor and a p-value disagree.",
+          "tags": ["Bayes factor", "model comparison", "Occam's razor", "marginal likelihood", "Lindley's paradox"],
           "preview": { "select": "#heroPlay", "click": ["#heroSkip", "#heroGo"] }
         }
       ]

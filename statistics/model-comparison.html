@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Comparing Models — a visual introduction</title>
+<script>try{var t=localStorage.getItem('xp-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/explainer.css">
+<style>
+/* page 21 */
+.eq{font-family:var(--serif);font-size:1.15rem;text-align:center;margin:14px 0;color:var(--ink);overflow-x:auto}
+.eq .fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px}
+.eq .fr > span:first-child{border-bottom:1px solid var(--ink);padding:0 4px 2px}
+.eq .fr > span:last-child{padding:2px 4px 0}
+</style>
+<script src="../assets/catalog.js" defer></script>
+<script src="../assets/site.js" defer></script>
+</head>
+<body>
+<main>
+
+<header class="hero">
+  <p class="kicker">A visual introduction</p>
+  <h1>Comparing Models</h1>
+  <p class="lede">A friend’s coin came up heads 9 times in 12. Is it a fair coin, or a trick coin? To settle it, each explanation has to say in advance what it expects to see, and the one whose forecast came closer wins. An explanation that would have been happy with any result gets little credit for being happy with this one.</p>
+  <div class="hero-play" id="heroPlay">
+    <p class="ask">Two models of the coin. <b style="color:var(--cat-3)">Fair</b>: heads half the time. <b style="color:var(--cat-2)">Any bias</b>: the coin’s chance of heads could be anything from 0% to 100%, and you have no idea which. Your friend flipped it 12 times and got 9 heads. Which model explains that better?</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Your guess">
+        <button class="btn" data-hg="fair" aria-pressed="false">fair</button>
+        <button class="btn" data-hg="tie" aria-pressed="false">about a tie</button>
+        <button class="btn" data-hg="any" aria-pressed="false">any bias</button>
+      </div>
+    </div>
+    <canvas id="heroChart" style="height:300px" role="img" aria-label="Two bar charts of the number of heads in 12 flips, from 0 to 12. Top: runs of a fair coin. Bottom: runs of a coin whose bias is picked at random. The column for 9 heads is highlighted in both"></canvas>
+    <div class="controls">
+      <button class="btn primary" id="heroGo" disabled>Run each model 10,000 times</button>
+      <button class="linkbtn" id="heroSkip">skip the guess</button>
+    </div>
+    <p class="hint" id="heroHint" aria-live="polite">Pick a guess first.</p>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#predictions">Models make predictions</a></li>
+    <li><a href="#factor">The Bayes factor</a></li>
+    <li><a href="#occam">The automatic Occam’s razor</a></li>
+    <li><a href="#pvalue">Bayes factor against p-value</a></li>
+    <li><a href="#uses">Where you will meet it</a></li>
+  </ol>
+</nav>
+
+<!-- 1 -->
+<section id="predictions">
+  <div class="secnum">01</div>
+  <h2>Models make predictions</h2>
+  <p>A <strong>model</strong>, here, is a recipe for making data. Before any flips, it has to say how likely each possible result is: 0 heads, 1 head, and so on up to 12. Those 13 chances add up to 100%, so a model is like a gambler with 100 chips to spread over the 13 results. The fair coin piles its chips in the middle: it puts 22.6% on 6 heads and 5.4% on 9. “Any bias” can’t commit to one coin. It averages over all of them, every coin equally plausible, and every result ends up with the same share: 1 in 13, or 7.7%. That is the flat histogram in the hero.</p>
+  <p>When the flips come in, each model is paid what it bet on the result that actually happened. Nothing else counts: not the results it bet on that didn’t happen, and not how “close” they were. Change the data and the rival below, and watch the scale.</p>
+
+  <div class="widget">
+    <p class="widget-title">★ Prediction bars</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="The rival to the fair coin">
+        <button class="btn on" data-pb="0" aria-pressed="true">any bias</button>
+        <button class="btn" data-pb="1" aria-pressed="false">leans heads (50–100%)</button>
+        <button class="btn" data-pb="2" aria-pressed="false">exactly 75% heads</button>
+        <button class="btn" data-pb="3" aria-pressed="false">two-headed</button>
+      </div>
+    </div>
+    <div class="controls">
+      <label class="ctrl">flips <input type="range" id="pbN" min="1" max="40" step="1" value="12"><output id="pbNOut"></output></label>
+      <label class="ctrl">heads <input type="range" id="pbK" min="0" max="40" step="1" value="9"><output id="pbKOut"></output></label>
+    </div>
+    <canvas id="pbChart" style="height:430px" role="img" aria-label="Top: for every possible number of heads, a pair of bars giving the chance the fair coin and the rival model gave it before the flips; the observed number is highlighted. Bottom: a balance scale with each model's chance for the observed result on its pan, tipping toward the model that predicted it better"></canvas>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--cat-3)"></i><span>fair coin</span></span>
+      <span><i class="sw" style="background:var(--cat-2)"></i><span>the rival model</span></span>
+      <span><i class="sw" style="background:var(--accent-soft);border:1px solid var(--accent)"></i><span>what happened</span></span>
+    </div>
+    <div class="readout" id="pbRead" aria-live="polite"></div>
+  </div>
+
+  <p>Try 6 heads in 12, the result a fair coin likes best: the fair coin wins by 2.9 to 1. Try 12 heads in 12: “any bias” wins by 315 to 1, because the fair coin gave that result only 1 chance in 4,096. With 9 of 12, the two rivals that commit more do better than “any bias”. <strong>Leans heads</strong>, which spreads its chips over coins from 50% to 100% heads, wins by 2.7 to 1: it wasted no chips on mostly-tails results. <strong>Exactly 75%</strong> wins by 4.8 to 1. But anyone who proposed 75% after seeing 9 heads in 12 was reading off the answer; section 3 comes back to that. And <strong>two-headed</strong> makes the sharpest prediction of all, 12 heads every time, so a single tail rules it out.</p>
+</section>
+
+<!-- 2 -->
+<section id="factor">
+  <div class="secnum">02</div>
+  <h2>The Bayes factor</h2>
+  <p>The chance a model gave to the data that actually arrived is called its <strong>evidence</strong>, or <strong>marginal likelihood</strong>: P(data | model). The ratio of two models’ evidence is the <strong>Bayes factor</strong>:</p>
+  <p class="eq">Bayes factor = <span class="fr"><span>P(9 of 12 | any bias)</span><span>P(9 of 12 | fair)</span></span> = <span class="fr"><span>1/13</span><span>220/4,096</span></span> = 1.43</p>
+  <p>For a model with one exact setting, like the fair coin, the evidence is just the likelihood from the <a href="likelihood.html">Likelihood</a> page: 220 of the 4,096 equally likely sequences of 12 flips have exactly 9 heads. For a model with a range of settings, the evidence is the likelihood <em>averaged</em> over the range, weighted by the prior. The hero did this the long way round: each run first picked a coin at random from the prior, then flipped it. With a flat prior the average works out to exactly 1/(<i>n</i> + 1) for every number of heads, the flat bars.</p>
+  <p>A Bayes factor isn’t the chance that a model is true. It says how far the data should move you. <a href="bayes-theorem.html">Bayes’ theorem</a>, written with odds, splits the job in two:</p>
+  <p class="eq">odds after the data = odds before × Bayes factor</p>
+  <p>Before the flips, how likely was a trick coin? That depends on your friend.</p>
+
+  <div class="widget">
+    <p class="widget-title">From evidence to belief</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Data">
+        <button class="btn on" data-od="0" aria-pressed="true">9 heads in 12</button>
+        <button class="btn" data-od="1" aria-pressed="false">11 in 12</button>
+        <button class="btn" data-od="2" aria-pressed="false">12 in 12</button>
+      </div>
+    </div>
+    <div class="controls">
+      <label class="ctrl">chance of a trick coin before the flips <input type="range" id="odP" min="0" max="12" step="1" value="1"><output id="odPOut"></output></label>
+    </div>
+    <canvas id="odChart" style="height:180px" role="img" aria-label="Two bars split between fair and trick coin: your belief before the flips and after, with the Bayes factor that multiplies the odds between them"></canvas>
+    <div class="readout" id="odRead" aria-live="polite"></div>
+  </div>
+
+  <p>If about 1 coin in 100 among your friends is a trick coin, 9 heads in 12 moves the chance only from 1% to 1.4%. Even 11 heads in 12, a Bayes factor of 26, takes it to just 21%. If your friend is a magician with a drawer of trick coins and you started at 50–50, the same 9 heads take you to 59%. The data contribute the same factor either way; the prior decides where you end up. That split is the point of reporting a Bayes factor: readers with different priors can each apply it to their own.</p>
+  <p>Harold Jeffreys, who developed Bayes factors in the 1930s, gave rough words for their sizes. Robert Kass and Adrian Raftery’s 1995 version is the one most often quoted: a factor from 1 to 3 is “not worth more than a bare mention”, 3 to 20 “positive”, 20 to 150 “strong”, and above 150 “very strong”. By that scale, 1.43 is barely worth mentioning.</p>
+</section>
+
+<!-- 3 -->
+<section id="occam">
+  <div class="secnum">03</div>
+  <h2>The automatic Occam’s razor</h2>
+  <p>Why did “any bias” do so poorly with data that looked so lopsided? Because a flexible model has to spread its chips thin. It could have explained 12 tails, or 3 heads, or 12 heads, so it bet only 7.7% on each. The fair coin could explain far fewer results, so it bet heavily on those, and even 9 heads, well away from its favorite, still got 5.4%.</p>
+  <p>Compare the best case. Of all the coins, the 75% coin fits 9 of 12 best, and it beats the fair coin by 4.8 to 1. That is the likelihood ratio from the <a href="likelihood.html">Likelihood</a> page. “Any bias” includes the 75% coin, but it also includes every coin that fits badly, and the Bayes factor averages over all of them, which brings 4.8 down to 1.43. David MacKay called the ratio of a model’s evidence to its best fit the <strong>Occam factor</strong>: the price of flexibility. Nobody added a penalty for complexity; it falls out of the arithmetic of probability. That is the automatic <strong>Occam’s razor</strong>: when two models fit about equally well, the one that could have fit fewer results wins.</p>
+  <p>It cuts both ways as data pile up. Choose a true coin below and flip it 1,000 times; the line tracks the Bayes factor between fair and any bias after every flip.</p>
+
+  <div class="widget">
+    <p class="widget-title">Simple against flexible, flip by flip</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="The true coin">
+        <button class="btn on" data-oc="0" aria-pressed="true">a fair coin</button>
+        <button class="btn" data-oc="1" aria-pressed="false">55% heads</button>
+        <button class="btn" data-oc="2" aria-pressed="false">60% heads</button>
+        <button class="btn" data-oc="3" aria-pressed="false">75% heads</button>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="ocGo">Flip it 1,000 times</button>
+      <button class="btn" id="ocClear">Clear</button>
+    </div>
+    <canvas id="ocChart" style="height:300px" role="img" aria-label="The Bayes factor between the fair and any-bias models on a log scale, against the number of flips from 0 to 1,000, with one line per run and a dashed curve for the most a fair-looking record can earn"></canvas>
+    <div class="legend">
+      <span><i class="sw line" style="border-color:var(--ink)"></i><span>this run</span></span>
+      <span><i class="sw line" style="border-color:var(--ink-3)"></i><span>earlier runs</span></span>
+      <span><i class="sw dash" style="border-color:var(--ink-3)"></i><span>the most “fair” can earn: exactly half heads</span></span>
+    </div>
+    <div class="readout" id="ocRead" aria-live="polite"></div>
+  </div>
+
+  <p>With the fair coin, the evidence for fair grows, but slowly. The best a fair-looking record can do, exactly half heads, gives 8 to 1 after 100 flips and 25 to 1 after 1,000: it grows like the square root of the number of flips, because “any bias” can always say “perhaps the coin is very slightly biased”, and only a long record can rule out slight biases. Against a strongly biased coin the evidence grows much faster. A 75% coin is usually decided within 50 flips at more than 100 to 1, and by 1,000 flips the odds are beyond the chart. A 55% coin is the trap: for the first few hundred flips the fair model usually leads, because 55% heads in a short record is what a fair coin often produces. A Bayes factor reports what the data so far can tell apart. A short record can’t reveal a small bias, and the Bayes factor says so instead of guessing.</p>
+</section>
+
+<!-- 4 -->
+<section id="pvalue">
+  <div class="secnum">04</div>
+  <h2>Bayes factor against p-value</h2>
+  <p>The <a href="p-values.html">p-value</a> for 9 heads in 12 is 0.073: if the coin were fair, 9 or more heads would turn up 7.3% of the time. (It is 0.146 if a trick coin could favor tails too.) Not significant. Now suppose your friend says: “I didn’t plan 12 flips. I flipped until the third tail.” Same flips, same order. But the results “at least as extreme” are now different ones: needing 12 or more flips to get 3 tails. That has probability 0.033 for a fair coin, which <em>is</em> significant. Dennis Lindley and Lawrence Phillips used this example in 1976. A p-value depends on what the experimenter would have done with data that never happened. The Bayes factor depends only on the chances the two models gave to the data that did happen; the stopping plan multiplies both chances by the same number, so it cancels, and the Bayes factor is 1.43 either way.</p>
+  <p>The two can also point in opposite directions. Below, the number of flips grows, but the number of heads is always set to be <em>just</em> significant: the smallest count with a two-sided p-value of 0.05 or less.</p>
+
+  <div class="widget">
+    <p class="widget-title">Always just significant</p>
+    <div class="controls">
+      <label class="ctrl">flips <input type="range" id="lpN" min="0" max="34" step="1" value="16"><output id="lpNOut"></output></label>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="The alternative to the fair coin">
+        <button class="btn on" data-lp="0" aria-pressed="true">any bias (0–100%)</button>
+        <button class="btn" data-lp="1" aria-pressed="false">within 10 points of fair</button>
+        <button class="btn" data-lp="2" aria-pressed="false">within 2 points</button>
+      </div>
+    </div>
+    <canvas id="lpChart" style="height:290px" role="img" aria-label="The Bayes factor between the fair coin and the alternative, on a log scale, against the number of flips from 20 to 10 million on a log scale, when the number of heads is always just significant at the 5% level"></canvas>
+    <div class="legend">
+      <span><i class="sw line" style="border-color:var(--ink)"></i><span>the chosen alternative</span></span>
+      <span><i class="sw line" style="border-color:var(--ink-3)"></i><span>the other two</span></span>
+    </div>
+    <div class="readout" id="lpRead" aria-live="polite"></div>
+  </div>
+
+  <p>At 200 flips, “just significant” is 115 heads, and the Bayes factor is about even. At 10,000 flips it is 5,099 heads, 51.0%, and the Bayes factor favors the fair coin by 11 to 1; at a million flips, by 116 to 1. A result that rejects the fair coin at the 5% level counts as evidence <em>for</em> it, and with enough flips as strong evidence. This is <strong>Lindley’s paradox</strong>, named for Lindley’s 1957 paper. Both numbers are right about different questions. The p-value says that 5,099 heads would be unusual for a perfectly fair coin, and it would be. The Bayes factor asks which model predicted 5,099 better, and a fair coin, which bet on results near 5,000, beats a model that spread its bets over everything from 0 heads to 10,000.</p>
+  <p>That makes the alternative’s prior matter a great deal. Switch to “within 10 points of fair”: the same 10,000 flips favor the fair coin by only 2.2 to 1. “Within 2 points” favors the bias by 2.2 to 1, though at 10 million flips even that alternative loses, by 15 to 1. A narrower prior delays the paradox but doesn’t remove it. Here is the biggest practical difference between a Bayes factor and a posterior. A posterior forgets its prior as data pile up, as <a href="choosing-priors.html">Choosing priors</a> showed; a Bayes factor never does, because the prior is how the flexible model places its bets. An honest report says which prior was used and checks that the conclusion survives a few sensible ones.</p>
+  <p>A real case: a laboratory at Princeton asked volunteers to nudge a machine that produced random bits, by thought alone. In 104,490,000 trials there were 52,263,471 successes, 50.018%, with a two-sided p-value below 0.0003. William Jefferys computed the Bayes factor against “any bias” in 1990: about 12 to 1 in favor of no effect.</p>
+</section>
+
+<!-- 5 -->
+<section id="uses">
+  <div class="secnum">05</div>
+  <h2>Where you will meet it</h2>
+  <div class="cards">
+    <div class="card"><h4>Psychology</h4><p>In 2011 a leading journal published nine experiments claiming that people can sense the future, eight of them significant. Reanalyzing the ten key tests with a standard Bayes factor, Eric-Jan Wagenmakers and colleagues found one with substantial evidence for it, three with substantial evidence against, and six barely worth a mention.</p></div>
+    <div class="card"><h4>Courtrooms</h4><p>Since 2015, European forensic labs have been guided to report evidence as a likelihood ratio: how much more probable the findings are if the prosecution’s account is true than if the defense’s is. The court supplies the prior odds.</p></div>
+    <div class="card"><h4>Codebreaking</h4><p>At Bletchley Park, Alan Turing scored evidence about Enigma settings by the logarithm of the Bayes factor, in units he called bans and decibans, and added up the scores clue by clue. His assistant I. J. Good described the method in 1979.</p></div>
+    <div class="card"><h4>Genetics</h4><p>Linkage studies report a LOD score, the base-10 logarithm of a likelihood ratio. Since Newton Morton’s 1955 paper, a LOD of 3, odds of 1,000 to 1, has been the usual bar, set high because few random pairs of genes are linked to begin with.</p></div>
+    <div class="card"><h4>Astronomy</h4><p>Does a star’s wobble need one planet or two? Exoplanet studies compare the models’ evidence, often computed by an algorithm called nested sampling, so an extra planet has to earn its place.</p></div>
+    <div class="card"><h4>Machine learning</h4><p>BIC, a common score for choosing between models, is a rough approximation to the log evidence, and Gaussian processes tune their settings by maximizing the evidence. Both rely on the same automatic penalty for flexibility.</p></div>
+  </div>
+
+  <h3>Check yourself</h3>
+  <div class="widget">
+    <div class="quiz" id="quiz"></div>
+    <div class="readout" id="quizScore" style="margin-top:10px" aria-live="polite"></div>
+  </div>
+
+  <p>Sources: D. J. C. MacKay, <i>Information Theory, Inference, and Learning Algorithms</i> (Cambridge University Press, 2003), ch. 28, “Model comparison and Occam’s razor”; R. E. Kass and A. E. Raftery, “Bayes factors”, <i>Journal of the American Statistical Association</i> 90 (1995), 773–795; H. Jeffreys, <i>Theory of Probability</i>, 3rd ed. (Oxford, 1961); D. V. Lindley and L. D. Phillips, “Inference for a Bernoulli process (a Bayesian view)”, <i>The American Statistician</i> 30 (1976), 112–119; D. V. Lindley, “A statistical paradox”, <i>Biometrika</i> 44 (1957), 187–192; W. H. Jefferys, “Bayesian analysis of random event generator data”, <i>Journal of Scientific Exploration</i> 4 (1990), 153–169; E.-J. Wagenmakers, R. Wetzels, D. Borsboom and H. L. J. van der Maas, “Why psychologists must change the way they analyze their data: the case of psi”, <i>Journal of Personality and Social Psychology</i> 100 (2011), 426–432; ENFSI, <i>Guideline for Evaluative Reporting in Forensic Science</i> (2015); I. J. Good, “A. M. Turing’s statistical work in World War II”, <i>Biometrika</i> 66 (1979), 393–396; N. E. Morton, “Sequential tests for the detection of linkage”, <i>American Journal of Human Genetics</i> 7 (1955), 277–318.</p>
+  <p>Next, many related questions at once: hospitals, schools, baseball players. Each estimate can borrow strength from the others. <strong>Shrinkage</strong> (coming soon).</p>
+</section>
+</main>
+
+<script src="../assets/explainer.js"></script>
+<script>
+(function(){
+'use strict';
+const {$, $$, C, clamp, comma, MONO, RM, fit, redraws, dot, vline, tag, tagAt, yGrid, xAxis, ticksIn, bindRange, pressSeg, lgam, ibeta} = XP.lib;
+
+/* ---------- shared ---------- */
+const LN2 = Math.LN2, LN10 = Math.LN10;
+const lch = (n, k) => lgam(n + 1) - lgam(k + 1) - lgam(n - k + 1);
+const fairP = (n, k) => Math.exp(lch(n, k) - n * LN2);
+const binP = (n, k, p) => p <= 0 ? (k === 0 ? 1 : 0) : p >= 1 ? (k === n ? 1 : 0) : Math.exp(lch(n, k) + k * Math.log(p) + (n - k) * Math.log(1 - p));
+const lbf01 = (n, k) => n ? (lch(n, k) - n * LN2 + Math.log(n + 1)) / LN10 : 0;   // log10 of P(k | fair) / P(k | any bias)
+function num(v, d){ let s = v.toFixed(d); if (/^-0\.?0*$/.test(s)) s = s.slice(1); return s.replace('-', '−'); }
+const pc = (x, d) => num(100 * x, d == null ? 1 : d) + '%';
+const pcs = x => pc(x, x >= .01 || x === 0 ? 1 : 2);
+const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sup = n => String(n).split('').map(c => SUP[+c]).join('');
+/* a ratio of at least 1, in words */
+function fmtR(r){
+  if (!isFinite(r)) return 'infinity';
+  if (r < 999.5) return String(+r.toPrecision(3));
+  if (r < 999500) return comma(Math.round(r));
+  if (r < 1e9) return +(r / 1e6).toPrecision(3) + ' million';
+  return '10' + sup(Math.round(Math.log10(r)));
+}
+/* a small probability, in words */
+function chance(p){
+  if (p === 0) return '0';
+  if (p >= .001) return pcs(p);
+  const inv = 1 / p;
+  if (inv < 999500) return '1 in ' + comma(Math.round(inv));
+  const u = [[1e12, 'trillion'], [1e9, 'billion'], [1e6, 'million']].find(u => inv >= u[0]);
+  return u ? `1 in ${+(inv / u[0]).toPrecision(2)} ${u[1]}` : '1 in 10' + sup(Math.round(Math.log10(inv)));
+}
+/* log10 of a Bayes factor (simple over flexible) → "x to 1 for …" */
+function bfText(l, simple, flex){
+  if (Math.abs(l) < .002) return '1 to 1: a tie';
+  return `${fmtR(Math.pow(10, Math.abs(l)))} to 1 for ${l > 0 ? simple : flex}`;
+}
+function scale(l){
+  const r = Math.pow(10, Math.abs(l));
+  return r < 3 ? 'not worth more than a bare mention' : r < 20 ? 'positive evidence' : r < 150 ? 'strong evidence' : 'very strong evidence';
+}
+function txt(ctx, s, x, y, color, align, font, base){
+  ctx.font = font || '11px ' + MONO; ctx.fillStyle = color; ctx.textAlign = align || 'left'; ctx.textBaseline = base || 'top'; ctx.fillText(s, x, y);
+}
+function panelTitle(ctx, s, x, y, color){ txt(ctx, s, x, y, color || C('--ink-2'), 'left', '600 12px ' + MONO); }
+const NU = [.05, .1, .15, .2, .25, .3, .4, .5, .6, .8, 1], niceUp = v => NU.find(u => u >= v) || 1;
+const pTick = v => num(100 * v, 0) + '%';
+/* seeded draws, so the hero gives the same answer every time */
+function rng(seed){
+  return function(){ seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+/* log-scale Bayes factor grid: lines at powers of ten, labelled as "x : 1" either way */
+function bfGrid(ctx, X0, X1, ys, lo, hi){
+  for (let v = lo; v <= hi; v++) {
+    const y = Math.round(ys(v)) + .5;
+    ctx.strokeStyle = v === 0 ? C('--ink-3') : C('--line'); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(X0, y); ctx.lineTo(X1, y); ctx.stroke();
+    const a = Math.abs(v), s = a < 3 ? String(Math.pow(10, a)) : a < 6 ? Math.pow(10, a - 3) + 'k' : Math.pow(10, a - 6) + 'M';
+    txt(ctx, s + ':1', X0 - 5, y, C('--ink-3'), 'right', null, 'middle');
+  }
+}
+
+/* ---------- hero: run both models ---------- */
+(function(){
+  const cv = $('#heroChart'), go = $('#heroGo'), skip = $('#heroSkip'), hint = $('#heroHint');
+  const RUNS = 10000, K = 9, YM = .25;
+  const EX = [[], []];
+  for (let k = 0; k <= 12; k++) { EX[0][k] = fairP(12, k); EX[1][k] = 1 / 13; }
+  const GN = {fair: 'fair', tie: 'about a tie', any: 'any bias'};
+  let guess = null, cnt, runs = 0, timer = null, done = false, R = null;
+  const reset = () => { cnt = [new Array(13).fill(0), new Array(13).fill(0)]; runs = 0; done = false; };
+  reset();
+  function add(m){
+    for (let i = 0; i < m && runs < RUNS; i++) {
+      let h = 0; for (let j = 0; j < 12; j++) if (R() < .5) h++;
+      cnt[0][h]++;
+      const p = R(); h = 0; for (let j = 0; j < 12; j++) if (R() < p) h++;
+      cnt[1][h]++; runs++;
+    }
+  }
+  function draw(){
+    const {ctx, w} = fit(cv), X0 = 18, X1 = w - 18, slot = (X1 - X0) / 13, ink = C('--ink'), ink2 = C('--ink-2'), ink3 = C('--ink-3'), acc = C('--accent');
+    const cols = [C('--cat-3'), C('--cat-2')], narrow = w < 560;
+    ctx.fillStyle = C('--accent-soft'); ctx.fillRect(X0 + K * slot, 22, slot, 250);
+    const P = [{t: narrow ? 'fair coin' : 'fair coin: flip it 12 times', top: 0},
+               {t: narrow ? 'any bias' : 'any bias: pick a coin at random, then flip it 12 times', top: 140}];
+    P.forEach((p, i) => {
+      const T = p.top, H1 = T + 36, H0 = T + 112, ys = v => H0 - v / YM * (H0 - H1);
+      panelTitle(ctx, p.t, X0, T + 2, cols[i]);
+      if (!i) txt(ctx, `runs: ${comma(runs)}`, X1, T + 3, ink2, 'right');
+      const bw = slot * .7;
+      for (let k = 0; k <= 12; k++) {
+        const x = X0 + k * slot + (slot - bw) / 2;
+        if (runs) {
+          const y = ys(cnt[i][k] / runs);
+          ctx.globalAlpha = k === K ? 1 : .55; ctx.fillStyle = cols[i]; ctx.fillRect(x, y, bw, H0 - y); ctx.globalAlpha = 1;
+        }
+        if (done) { ctx.strokeStyle = ink; ctx.lineWidth = 2; const y = Math.round(ys(EX[i][k])) + .5; ctx.beginPath(); ctx.moveTo(x - 2, y); ctx.lineTo(x + bw + 2, y); ctx.stroke(); }
+        txt(ctx, String(k), x + bw / 2, H0 + 4, k === K ? acc : ink3, 'center', k === K ? '600 11px ' + MONO : null);
+      }
+      ctx.strokeStyle = ink3; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X0, H0 + .5); ctx.lineTo(X1, H0 + .5); ctx.stroke();
+      if (runs) { const s = cnt[i][K] / runs; txt(ctx, pc(s), X0 + (K + .5) * slot, ys(Math.max(s, EX[i][K])) - 4, acc, 'center', '600 11px ' + MONO, 'bottom'); }
+      else if (!i) txt(ctx, 'each model’s results will pile up here', (X0 + X1) / 2, 80, ink3, 'center', null, 'middle');
+    });
+    if (runs) {
+      const s = `exactly 9 heads: fair ${comma(cnt[0][K])}, any bias ${comma(cnt[1][K])}` + (done ? ` · ratio ${(cnt[1][K] / cnt[0][K]).toFixed(2)}` : '');
+      txt(ctx, narrow && done ? `9 heads: ${comma(cnt[0][K])} vs ${comma(cnt[1][K])} · ratio ${(cnt[1][K] / cnt[0][K]).toFixed(2)}` : s, X0, 282, ink, 'left', '600 11px ' + MONO);
+    }
+    if (done) txt(ctx, narrow ? '— exact' : '— exact chance', X1, 282, ink, 'right');
+  }
+  function finish(){
+    const a = cnt[0][K], b = cnt[1][K];
+    const verdict = {fair: ': in fact the fair coin comes second, though only just', tie: ', and that is the best reading', any: ': it does edge ahead, but only just'};
+    hint.innerHTML = (guess ? `You picked <b style="color:var(--gold)">${GN[guess]}</b>${verdict[guess]}. ` : '') +
+      `The fair coin made exactly 9 heads in ${comma(a)} of 10,000 runs (${pc(a / RUNS)}); “any bias” did it in ${comma(b)} (${pc(b / RUNS)}). ` +
+      `So “any bias” predicted your friend’s result ${(b / a).toFixed(2)} times as well (worked out exactly, 1.43). That ratio is the <b>Bayes factor</b>, and 1.43 to 1 is close to a tie. ` +
+      `Nine heads in 12 looks lopsided, but “any bias” spread its bets evenly over all 13 results, from 0 heads to 12, and most of them didn’t happen.`;
+  }
+  $$('[data-hg]').forEach(btn => btn.addEventListener('click', () => {
+    if (timer) return;
+    guess = btn.dataset.hg; pressSeg('[data-hg]', 'hg', guess); go.disabled = false;
+    if (!done) hint.textContent = 'Now run both models and count how often each one makes exactly 9 heads.'; else finish();
+    draw();
+  }));
+  skip.addEventListener('click', () => { go.disabled = false; if (!done) hint.textContent = 'No guess: just run both models.'; });
+  go.addEventListener('click', () => {
+    if (timer) { clearInterval(timer); timer = null; }
+    reset(); R = rng(59);
+    if (RM) { add(RUNS); done = true; draw(); finish(); return; }
+    timer = setInterval(() => {
+      add(100);
+      if (runs >= RUNS) { clearInterval(timer); timer = null; done = true; finish(); }
+      draw();
+    }, 40);
+  });
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- 1. prediction bars and the balance ---------- */
+(function(){
+  const cv = $('#pbChart');
+  const MB = [
+    {name: 'any bias', f: (n, k) => 1 / (n + 1)},
+    {name: 'leans heads', f: (n, k) => 2 / (n + 1) * (1 - ibeta(.5, k + 1, n - k + 1))},
+    {name: 'exactly 75%', f: (n, k) => binP(n, k, .75)},
+    {name: 'two-headed', f: (n, k) => k === n ? 1 : 0}
+  ];
+  let mi = 0, n = 12, k = 9;
+  function draw(){
+    const {ctx, w} = fit(cv), X0 = 46, X1 = w - 14, T1 = 50, T0 = 206, ink = C('--ink'), ink2 = C('--ink-2'), ink3 = C('--ink-3'), acc = C('--accent');
+    const cols = [C('--cat-3'), C('--cat-2')], M = MB[mi], pa = [], pb = [];
+    for (let j = 0; j <= n; j++) { pa[j] = fairP(n, j); pb[j] = M.f(n, j); }
+    const ym = niceUp(Math.max(...pa, ...pb) * 1.05), ys = v => T0 - v / ym * (T0 - T1);
+    panelTitle(ctx, w < 520 ? 'chances before the flips' : 'each model’s chance for every result, before the flips', 18, 2);
+    yGrid(ctx, X0, X1, ys, ticksIn(0, ym, 4), pTick);
+    const slot = (X1 - X0) / (n + 1), bw = Math.min(16, slot * .4);
+    ctx.fillStyle = C('--accent-soft'); ctx.fillRect(X0 + k * slot, T1 - 8, slot, T0 - T1 + 8);
+    for (let j = 0; j <= n; j++) {
+      const c = X0 + (j + .5) * slot;
+      ctx.globalAlpha = j === k ? 1 : .45;
+      ctx.fillStyle = cols[0]; ctx.fillRect(c - bw - .5, ys(pa[j]), bw, T0 - ys(pa[j]));
+      ctx.fillStyle = cols[1]; ctx.fillRect(c + .5, ys(pb[j]), bw, T0 - ys(pb[j]));
+      ctx.globalAlpha = 1;
+    }
+    ctx.strokeStyle = ink3; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X0, T0 + .5); ctx.lineTo(X1, T0 + .5); ctx.stroke();
+    const st = [1, 2, 5, 10].find(s => s * slot >= 20) || 10;
+    for (let j = 0; j <= n; j++) if (j % st === 0 || j === k) {
+      if (j !== k && Math.abs(j - k) * slot < 18) continue;
+      txt(ctx, String(j), X0 + (j + .5) * slot, T0 + 4, j === k ? acc : ink3, 'center', j === k ? '600 11px ' + MONO : null);
+    }
+    txt(ctx, 'heads', X1, T0 + 18, ink3, 'right');
+    tagAt(ctx, `you saw ${k} of ${n}`, X0 + (k + .5) * slot, T1 - 28, acc, 18, X1);
+
+    /* the balance */
+    const A = pa[k], B = pb[k], l = B > 0 ? Math.log10(A / B) : Infinity;   // > 0: fair ahead
+    const cx = w / 2, py = 318, L = Math.min(120, w * .3), ang = clamp(-l * .22, -.3, .3);
+    const cs = Math.cos(ang), sn = Math.sin(ang), ends = [[cx - L * cs, py - L * sn], [cx + L * cs, py + L * sn]];
+    txt(ctx, B > 0 ? 'Bayes factor: ' + bfText(l, 'fair', M.name) : `${M.name} ruled out`, cx, 240, ink, 'center', '600 12px ' + MONO);
+    txt(ctx, B > 0 ? scale(l) : 'it gave this result no chance at all', cx, 258, ink2, 'center');
+    ctx.fillStyle = C('--surface-2'); ctx.strokeStyle = ink3; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(cx, py); ctx.lineTo(cx - 16, py + 62); ctx.lineTo(cx + 16, py + 62); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx - 34, py + 62.5); ctx.lineTo(cx + 34, py + 62.5); ctx.stroke();
+    ctx.strokeStyle = ink2; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(ends[0][0], ends[0][1]); ctx.lineTo(ends[1][0], ends[1][1]); ctx.stroke(); ctx.lineCap = 'butt';
+    ctx.fillStyle = ink2; dot(ctx, cx, py, 4);
+    const pm = Math.max(A, B), names = ['fair', M.name], vals = [A, B];
+    ends.forEach(([ex, ey], i) => {
+      const pyy = ey + 46, PW = 34;
+      ctx.strokeStyle = ink3; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex - PW, pyy); ctx.moveTo(ex, ey); ctx.lineTo(ex + PW, pyy); ctx.stroke();
+      ctx.strokeStyle = ink2; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(ex - PW - 4, pyy); ctx.quadraticCurveTo(ex, pyy + 8, ex + PW + 4, pyy); ctx.stroke();
+      if (vals[i] > 0) { const s = 6 + 26 * Math.sqrt(vals[i] / pm); ctx.fillStyle = cols[i]; ctx.fillRect(ex - s / 2, pyy - s + 2, s, s); }
+      const lab = `${names[i]}: ${chance(vals[i])}`;
+      ctx.font = '600 11px ' + MONO; const tw = ctx.measureText(lab).width;
+      txt(ctx, lab, clamp(ex, 6 + tw / 2, w - 6 - tw / 2), pyy + 10, cols[i], 'center', '600 11px ' + MONO);
+    });
+    $('#pbRead').innerHTML = `${k} heads in ${n} flips. Before the flips, the fair coin gave this result a chance of <b>${chance(A)}</b>; ${M.name} gave it <b>${chance(B)}</b>. ` +
+      (B > 0 ? `Bayes factor: <b>${bfText(l, 'the fair coin', M.name)}</b>, ${scale(l)}.` : `A two-headed coin can’t land tails, so one tail rules it out completely.`);
+  }
+  bindRange($('#pbN'), $('#pbNOut'), v => {
+    n = v; const kk = $('#pbK'); kk.max = n; if (+kk.value > n) kk.value = n;
+    k = +kk.value; $('#pbKOut').textContent = k; draw();
+  }, 0);
+  bindRange($('#pbK'), $('#pbKOut'), v => { k = v; draw(); }, 0);
+  $$('[data-pb]').forEach(btn => btn.addEventListener('click', () => { mi = +btn.dataset.pb; pressSeg('[data-pb]', 'pb', mi); draw(); }));
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- 2. prior odds × Bayes factor ---------- */
+(function(){
+  const cv = $('#odChart');
+  const DS = [{k: 9, bf: 4096 / 13 / 220}, {k: 11, bf: 4096 / 13 / 12}, {k: 12, bf: 4096 / 13}];
+  const PV = [.001, .01, .02, .05, .1, .2, 1 / 3, .5, 2 / 3, .8, .9, .95, .99];
+  let di = 0, pi = PV[1];
+  const pcP = x => x >= .995 || x < .1 ? (x > .9995 ? '>99.9%' : pc(x, x < .01 ? 2 : 1)) : pc(x, 0);
+  const odds = o => o >= 1 ? `${fmtR(o)} to 1` : `1 to ${fmtR(1 / o)}`;
+  function bar(ctx, X0, X1, y, h, q, cols, lab){
+    const xm = X0 + (1 - q) * (X1 - X0);
+    ctx.globalAlpha = .85; ctx.fillStyle = cols[0]; ctx.fillRect(X0, y, xm - X0, h); ctx.fillStyle = cols[1]; ctx.fillRect(xm, y, X1 - xm, h); ctx.globalAlpha = 1;
+    const bg = C('--surface');
+    ctx.font = '600 11px ' + MONO;
+    const l0 = `fair ${pcP(1 - q)}`, l1 = `trick ${pcP(q)}`, w0 = ctx.measureText(l0).width, w1 = ctx.measureText(l1).width;
+    if (xm - X0 > w0 + 12) txt(ctx, l0, X0 + 6, y + h / 2, bg, 'left', '600 11px ' + MONO, 'middle');
+    if (X1 - xm > w1 + 12) txt(ctx, l1, X1 - 6, y + h / 2, bg, 'right', '600 11px ' + MONO, 'middle');
+    else txt(ctx, l1, X1, y + h + 4, cols[1], 'right', '600 11px ' + MONO);
+    txt(ctx, lab, X0, y - 18, C('--ink-2'), 'left', '600 11px ' + MONO);
+  }
+  function draw(){
+    const {ctx, w} = fit(cv), X0 = 18, X1 = w - 18, D = DS[di], cols = [C('--cat-3'), C('--cat-2')];
+    const o0 = pi / (1 - pi), o1 = o0 * D.bf, q1 = o1 / (1 + o1);
+    bar(ctx, X0, X1, 22, 28, pi, cols, `before the flips: odds ${odds(o0)} on a trick coin`);
+    txt(ctx, `× ${fmtR(D.bf)}, the Bayes factor for ${D.k} heads in 12`, (X0 + X1) / 2, 88, C('--ink'), 'center', '600 12px ' + MONO, 'middle');
+    ctx.strokeStyle = C('--ink-3'); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(X0 + 10, 70); ctx.lineTo(X0 + 10, 112); ctx.lineTo(X0 + 6, 106); ctx.moveTo(X0 + 10, 112); ctx.lineTo(X0 + 14, 106); ctx.stroke();
+    bar(ctx, X0, X1, 134, 28, q1, cols, `after: odds ${odds(o1)}`);
+    $('#odRead').innerHTML = `Before: odds of ${odds(o0)} that it’s a trick coin (${pcP(pi)}). ${D.k} heads in 12 multiply the odds by ${fmtR(D.bf)}. ` +
+      `After: odds of ${odds(o1)}, a <b>${pcP(q1)}</b> chance it’s a trick coin.`;
+  }
+  bindRange($('#odP'), $('#odPOut'), v => { pi = PV[v]; draw(); }, v => pcP(PV[v]));
+  $$('[data-od]').forEach(btn => btn.addEventListener('click', () => { di = +btn.dataset.od; pressSeg('[data-od]', 'od', di); draw(); }));
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- 3. Occam: the Bayes factor flip by flip ---------- */
+(function(){
+  const cv = $('#ocChart'), TR = [.5, .55, .6, .75], LO = [-2, -3, -6, -6], NF = 1000, YH = 2, KEEP = 12;
+  let ti = 0, hist = [], cur = null, timer = null;
+  const env = new Float64Array(NF + 1);
+  for (let m = 1; m <= NF; m++) env[m] = (lgam(m + 1) - 2 * lgam(m / 2 + 1) - m * LN2 + Math.log(m + 1)) / LN10;
+  function flip(c){
+    for (let i = 0; i < c && cur.n < NF; i++) { if (Math.random() < TR[ti]) cur.k++; cur.n++; cur.y[cur.n] = lbf01(cur.n, cur.k); }
+  }
+  function stop(){ if (timer) { clearInterval(timer); timer = null; } }
+  function draw(){
+    const {ctx, w} = fit(cv), X0 = 50, X1 = w - 24, T1 = 22, T0 = 262, ink = C('--ink'), ink3 = C('--ink-3'), YL = LO[ti];
+    const xs = m => X0 + m / NF * (X1 - X0), ys = v => T0 - (clamp(v, YL, YH) - YL) / (YH - YL) * (T0 - T1);
+    panelTitle(ctx, w < 520 ? 'Bayes factor, flip by flip' : 'Bayes factor between fair and any bias, flip by flip', 18, 2);
+    bfGrid(ctx, X0, X1, ys, YL, YH);
+    xAxis(ctx, X0, X1, T0, 0, NF, v => comma(v));
+    txt(ctx, 'flips', X1, T0 + 18, ink3, 'right');
+    ctx.save(); ctx.strokeStyle = ink3; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.beginPath();
+    for (let m = 1; m <= NF; m++) m === 1 ? ctx.moveTo(xs(m), ys(env[m])) : ctx.lineTo(xs(m), ys(env[m]));
+    ctx.stroke(); ctx.restore();
+    const path = (r, color, lw, a) => {
+      ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(xs(0), ys(0));
+      for (let m = 1; m <= r.n; m++) ctx.lineTo(xs(m), ys(r.y[m]));
+      ctx.stroke(); ctx.restore();
+    };
+    hist.forEach(r => path(r, ink3, 1.2, .6));
+    tag(ctx, '↑ fair ahead', X1 - 4, ys(0) - 17, C('--cat-3'), 'right');
+    tag(ctx, '↓ any bias ahead', X1 - 4, ys(0) + 3, C('--cat-2'), 'right');
+    if (cur) {
+      path(cur, ink, 2.2, 1);
+      const v = cur.y[cur.n]; ctx.fillStyle = ink; dot(ctx, xs(cur.n), ys(v), 3.5);
+      if (cur.n) tagAt(ctx, bfText(v, 'fair', 'any bias'), xs(cur.n), clamp(ys(v) - 18, T1, T0 - 16), ink, X0, X1);
+    }
+    const all = hist.concat(cur && cur.n === NF ? [cur] : []);
+    $('#ocRead').innerHTML = cur
+      ? `After ${comma(cur.n)} flips: ${comma(cur.k)} heads (${cur.n ? pc(cur.k / cur.n) : '—'}). Bayes factor: <b>${bfText(cur.y[cur.n], 'fair', 'any bias')}</b>.` +
+        (all.length > 1 ? ` Finished runs with this coin: fair ahead at the end in ${all.filter(r => r.y[NF] > 0).length} of ${all.length}.` : '')
+      : `True coin: ${TR[ti] === .5 ? 'fair' : pc(TR[ti], 0) + ' heads'}. Flip it and watch the evidence build.`;
+  }
+  $('#ocGo').addEventListener('click', () => {
+    stop();
+    if (cur) { hist.push(cur); if (hist.length > KEEP) hist.shift(); }
+    cur = {y: new Float64Array(NF + 1), n: 0, k: 0};
+    if (RM) { flip(NF); draw(); return; }
+    timer = setInterval(() => { flip(20); if (cur.n >= NF) stop(); draw(); }, 30);
+  });
+  const clear = () => { stop(); hist = []; cur = null; draw(); };
+  $('#ocClear').addEventListener('click', clear);
+  $$('[data-oc]').forEach(btn => btn.addEventListener('click', () => { ti = +btn.dataset.oc; pressSeg('[data-oc]', 'oc', ti); clear(); }));
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- 4. Lindley's paradox ---------- */
+(function(){
+  const cv = $('#lpChart'), W = [.5, .1, .02], NAME = ['any bias', 'within 10 points of fair', 'within 2 points of fair'];
+  const NS = [];
+  for (let e = 1; e <= 6; e++) [1, 1.5, 2, 3, 5, 7].forEach(m => { const v = Math.round(m * Math.pow(10, e)); if (v >= 20) NS.push(v); });
+  NS.push(1e7);
+  function upper(n, k){   // P(X >= k) for a fair coin
+    let s = 0;
+    for (let j = k; j <= n; j++) { const t = fairP(n, j); s += t; if (t < s * 1e-15) break; }
+    return s;
+  }
+  function pAlt(n, k, w){   // average binomial likelihood over a flat prior on [0.5 − w, 0.5 + w]
+    const m = k / n, sd = Math.sqrt(Math.max(m * (1 - m), 1e-9) / n);
+    const a = Math.max(.5 - w, m - 12 * sd, 1e-12), b = Math.min(.5 + w, m + 12 * sd, 1 - 1e-12);
+    if (!(b > a)) return 0;
+    const N = 400, h = (b - a) / N, lc = lch(n, k); let s = 0;
+    for (let i = 0; i <= N; i++) { const p = a + i * h; s += (i === 0 || i === N ? 1 : i % 2 ? 4 : 2) * Math.exp(lc + k * Math.log(p) + (n - k) * Math.log(1 - p)); }
+    return s * h / 3 / (2 * w);
+  }
+  const T = NS.map(n => {
+    let k = Math.max(Math.ceil(n / 2), Math.floor(n / 2 + .98 * Math.sqrt(n)) - 3);
+    while (2 * upper(n, k) > .05) k++;
+    const pf = fairP(n, k);
+    return {n, k, p: Math.min(1, 2 * upper(n, k)), l: W.map(w => Math.log10(pf / pAlt(n, k, w)))};
+  });
+  let ni = 16, ai = 0;
+  const YL = -1, YH = 3, LX0 = Math.log10(20), LX1 = 7;
+  function draw(){
+    const {ctx, w} = fit(cv), X0 = 50, X1 = w - 20, T1 = 22, T0 = 250, ink = C('--ink'), ink3 = C('--ink-3');
+    const xs = n => X0 + (Math.log10(n) - LX0) / (LX1 - LX0) * (X1 - X0), ys = v => T0 - (clamp(v, YL, YH) - YL) / (YH - YL) * (T0 - T1);
+    panelTitle(ctx, w < 520 ? 'just significant: p ≈ 0.05' : 'Bayes factor when the heads are just significant (p ≈ 0.05)', 18, 2);
+    bfGrid(ctx, X0, X1, ys, YL, YH);
+    ctx.strokeStyle = ink3; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X0, T0 + .5); ctx.lineTo(X1, T0 + .5); ctx.stroke();
+    [[100, '100'], [1e3, '1k'], [1e4, '10k'], [1e5, '100k'], [1e6, '1M'], [1e7, '10M']].forEach(([v, s]) => { vline(ctx, xs(v), T0, T0 + 4, ink3, null, 1); txt(ctx, s, xs(v), T0 + 6, ink3, 'center'); });
+    txt(ctx, 'flips', X1, T0 + 22, ink3, 'right');
+    tag(ctx, '↑ fair ahead', X1 - 4, ys(0) - 17, C('--cat-3'), 'right');
+    tag(ctx, '↓ alternative ahead', X1 - 4, ys(0) + 3, C('--cat-2'), 'right');
+    [0, 1, 2].forEach(a => {
+      const on = a === ai;
+      ctx.save(); ctx.strokeStyle = on ? ink : ink3; ctx.lineWidth = on ? 2.2 : 1.2; ctx.globalAlpha = on ? 1 : .6; ctx.lineJoin = 'round'; ctx.beginPath();
+      T.forEach((t, i) => i ? ctx.lineTo(xs(t.n), ys(t.l[a])) : ctx.moveTo(xs(t.n), ys(t.l[a])));
+      ctx.stroke(); ctx.restore();
+      if (on) { ctx.fillStyle = ink; T.forEach(t => dot(ctx, xs(t.n), ys(t.l[a]), 2)); }
+    });
+    const t = T[ni], v = t.l[ai];
+    vline(ctx, xs(t.n), T1, T0, C('--gold'), [3, 3], 1.2);
+    ctx.fillStyle = C('--gold'); dot(ctx, xs(t.n), ys(v), 5.5);
+    tagAt(ctx, bfText(v, 'fair', 'alt.'), xs(t.n), clamp(ys(v) + 8, T1, T0 - 16), C('--gold'), X0, X1);
+    const share = 100 * t.k / t.n, d = t.n < 1000 ? 1 : t.n < 1e5 ? 2 : 3;
+    $('#lpRead').innerHTML = `${comma(t.n)} flips, ${comma(t.k)} heads (${num(share, d)}%). Two-sided p = ${num(t.p, 3)}: “significant” at 5%, so a test rejects the fair coin. ` +
+      `Bayes factor between fair and ${NAME[ai]}: <b>${bfText(v, 'the fair coin', NAME[ai])}</b>.`;
+  }
+  bindRange($('#lpN'), $('#lpNOut'), v => { ni = v; draw(); }, v => comma(NS[v]));
+  $$('[data-lp]').forEach(btn => btn.addEventListener('click', () => { ai = +btn.dataset.lp; pressSeg('[data-lp]', 'lp', ai); draw(); }));
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- 5. quiz ---------- */
+(function(){
+  const Q = [
+    {s: 'Predict: the coin lands heads 6 times in 12. Which model does the Bayes factor favor, fair or any bias?',
+     o: ['Any bias, because it can explain anything', 'Fair, by about 2.9 to 1', 'Neither: exactly a tie'], a: 1,
+     e: 'The fair coin bet 22.6% on 6 heads; any bias bet only 1/13, 7.7%. Being able to explain anything means betting little on each thing.'},
+    {s: 'For 9 heads in 12, the Bayes factor is 1.43 in favor of any bias. Which reading is <em>wrong</em>?',
+     o: ['The data were 1.43 times as likely under any bias as under fair', 'The coin is 1.43 times as likely to be a trick coin as a fair one', 'Whatever your odds on a trick coin were, the data multiply them by 1.43'], a: 1,
+     e: 'The odds that it is a trick coin also depend on the odds before the flips. Only if those were 1 to 1 would the odds after be 1.43 to 1.'},
+    {s: 'About 1 coin in 100 is a trick coin. Your friend’s coin lands heads 11 times in 12, a Bayes factor of 26 for a trick coin. What is the chance it’s a trick coin now?',
+     o: ['About 96%', 'About 26%', 'About 21%'], a: 2,
+     e: 'Odds before: 1 to 99. After: 26 to 99, which is 26 out of 125, about 21%. A strong-looking factor can still leave a fair coin more likely.'},
+    {s: 'The 75% coin beats the fair coin by 4.8 to 1 on 9 heads in 12. Why is it misleading to report 4.8 as the evidence for a trick coin?',
+     o: ['The 75% coin was chosen after seeing the data, which flatters it', 'A Bayes factor can’t be larger than 2', '75% is not a possible coin'], a: 0,
+     e: 'Picking the best-fitting coin after the fact always flatters the flexible side. The Bayes factor for “any bias” averages over the coins it could have been, giving 1.43.'},
+    {s: 'Your friend says they flipped until the third tail, rather than exactly 12 times. The p-value drops from 0.073 to 0.033. The Bayes factor…',
+     o: ['also drops', 'stays at 1.43', 'becomes undefined'], a: 1,
+     e: 'The stopping plan multiplies both models’ chances for these flips by the same number, so it cancels in the ratio. A Bayes factor depends only on the data that happened.'},
+    {s: '10,000 flips give 5,099 heads: a two-sided p-value of 0.049. With “any bias” as the alternative, the Bayes factor…',
+     o: ['favors a biased coin, as the p-value does', 'favors the fair coin, by about 11 to 1', 'is exactly 1'], a: 1,
+     e: 'This is Lindley’s paradox. 51.0% heads is unusual for a perfectly fair coin, but a fair coin predicted it far better than a model that spread its bets from 0% to 100%.'},
+    {s: 'A fair coin is flipped 1,000 times. Roughly how strong can the evidence for “fair” over “any bias” get?',
+     o: ['About 25 to 1 at most', 'Millions to 1', 'It can never favor fair'], a: 0,
+     e: 'Evidence for a simple model grows only like the square root of the data: exactly 500 heads gives about 25 to 1. Evidence against it, when it is wrong, can grow exponentially.'}
+  ];
+  XP.quiz(Q);
+})();
+})();
+</script>
+</body>
+</html>
