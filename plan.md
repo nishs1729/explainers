@@ -46,7 +46,7 @@ See [Statistics: how every page works](#statistics-conventions) first.
 - [x] [19. Choosing priors](https://nishs1729.github.io/explainers/statistics/choosing-priors.html)
 - [x] [20. Credible intervals](https://nishs1729.github.io/explainers/statistics/credible-intervals.html)
 - [x] [21. Comparing models](https://nishs1729.github.io/explainers/statistics/model-comparison.html)
-- [ ] [22. Shrinkage](#shrinkage)
+- [x] [22. Shrinkage](https://nishs1729.github.io/explainers/statistics/shrinkage.html)
 - [ ] [23. MCMC](#mcmc)
 - [ ] [24. ⚠ The prosecutor's fallacy](#prosecutors-fallacy)
 - [ ] [25. 📖 Finding Air France 447](#air-france-447)
@@ -185,28 +185,6 @@ same numbers on every page that uses them.
 
 Probability as degree of belief, updated by data. Uses the Beta page heavily. Every page
 shows, somewhere, the frequentist answer next to the Bayesian one.
-
-<a id="shrinkage"></a>
-### **22. Shrinkage**
-
-> **Idea:** when estimating many related things, pull each estimate toward the group average; groups borrow strength (hierarchical models / partial pooling).
->
-> **Hook:** "After 45 at-bats in 1970, Roberto Clemente is hitting .400. Will it last?" (Efron & Morris, 1975: shrunk estimates beat raw averages for the rest of the season)
->
-> **Predict first:** for each of 18 players, drag your guess for their end-of-season average; scoreboard vs raw and shrunk estimates.
->
-> **Sections:**
->   - **No pooling, full pooling, partial pooling**
->   - **How much to shrink**: noisy groups shrink more
->   - **The hierarchical model**: a prior learned from the data
->   - **Everywhere**: hospital rankings, small-town cancer rates, school scores
->   - Uses, quiz
->
-> **Widgets:**
->   - ★ Shrinkage slider: 18 raw averages as dots with arrows to the shrunk values; slider from none to full pooling; total error vs the rest-of-season truth
->   - Small-county map: highest and lowest rates are all small counties
->
-> **Links:** builds on Updating beliefs, Choosing priors, What makes a good guess (bias–variance). Leads to Overfitting (regularisation is the same idea).
 
 <a id="mcmc"></a>
 ### **23. MCMC**

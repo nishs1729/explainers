@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shrinkage — a visual introduction</title>
+<script>try{var t=localStorage.getItem('xp-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/explainer.css">
+<style>
+/* page 22 */
+.eq{font-family:var(--serif);font-size:1.15rem;text-align:center;margin:14px 0;color:var(--ink);overflow-x:auto}
+.eq .fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px}
+.eq .fr > span:first-child{border-bottom:1px solid var(--ink);padding:0 4px 2px}
+.eq .fr > span:last-child{padding:2px 4px 0}
+canvas.rows{cursor:ew-resize;touch-action:pan-y}
+.sw.tick{width:3px;height:12px;border-radius:1px}
+.sw.ring{width:9px;height:9px;border-radius:50%;background:transparent;border:2px solid var(--ink)}
+</style>
+<script src="../assets/catalog.js" defer></script>
+<script src="../assets/site.js" defer></script>
+</head>
+<body>
+<main>
+
+<header class="hero">
+  <p class="kicker">A visual introduction</p>
+  <h1>Shrinkage</h1>
+  <p class="lede">Early in the 1970 baseball season, Roberto Clemente had 18 hits in his first 45 at-bats: a batting average of .400. Nobody had hit .400 over a whole season since 1941. Will he keep it up? And what about Max Alvis, stuck at .156? The best guess for each player turns out to depend on all the others.</p>
+  <div class="hero-play" id="heroPlay">
+    <p class="ask">Eighteen players after their first 45 at-bats of 1970. Drag the gold marker in each row to where you think his average for the rest of the season will be.</p>
+    <canvas id="heroChart" class="rows" style="height:528px" role="img" aria-label="One row for each of 18 baseball players, on a scale of batting averages from .100 to .450. Each row has a dot for the player's average after 45 at-bats and a gold marker you drag to guess his average for the rest of the season. After the reveal, each row also shows the rest-of-season average and the shrunk estimate, and a scoreboard compares the total error of your guesses, the raw averages and the shrunk estimates"></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--accent)"></i><span>first 45 at-bats</span></span>
+      <span><i class="sw dot" style="background:var(--gold)"></i><span>your guess</span></span>
+      <span><i class="sw ring"></i><span>shrunk estimate</span></span>
+      <span><i class="sw tick" style="background:var(--zero)"></i><span>rest of the season</span></span>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="heroGo" disabled>Play the rest of the season</button>
+      <button class="linkbtn" id="heroSkip">skip the guess</button>
+    </div>
+    <p class="hint" id="heroHint" aria-live="polite">Drag along any row to move that player’s marker. Rows you leave alone keep his 45-at-bat average.</p>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#pooling">No pooling, full pooling, partial pooling</a></li>
+    <li><a href="#howmuch">How much to shrink</a></li>
+    <li><a href="#hierarchy">A prior learned from the data</a></li>
+    <li><a href="#everywhere">Small places, extreme numbers</a></li>
+    <li><a href="#uses">Where you will meet it</a></li>
+  </ol>
+</nav>
+
+<!-- 1 -->
+<section id="pooling">
+  <div class="secnum">01</div>
+  <h2>No pooling, full pooling, partial pooling</h2>
+  <p>There are two obvious ways to forecast each player. One is to trust his own record: Clemente hit .400, so guess .400. Each player stands alone, and statisticians call this <strong>no pooling</strong>. The other is to ignore the individual records and give every player the group’s average, .265, as if the 18 were interchangeable: <strong>full pooling</strong>. The first takes 45 at-bats at face value. The second throws away everything that tells the players apart.</p>
+  <p>In 1975 Bradley Efron and Carl Morris did something in between. They moved every player’s average 79% of the way toward .265. Clemente’s .400 became .294, and Alvis’s .156 became .242. This is <strong>partial pooling</strong>, better known as <strong>shrinkage</strong>: each estimate is shrunk toward the group’s average. Slide between the two extremes and watch the total error against what each player actually hit for the rest of the season.</p>
+
+  <div class="widget">
+    <p class="widget-title">★ From no pooling to full pooling</p>
+    <div class="controls">
+      <label class="ctrl">pull toward .265 <input type="range" id="poP" min="0" max="100" step="1" value="0"><output id="poPOut"></output></label>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Preset amounts of pooling">
+        <button class="btn" data-po="0" aria-pressed="false">no pooling</button>
+        <button class="btn" data-po="js" aria-pressed="false">Efron and Morris: 79%</button>
+        <button class="btn" data-po="100" aria-pressed="false">full pooling</button>
+      </div>
+    </div>
+    <canvas id="poChart" style="height:440px" role="img" aria-label="Three number lines of batting averages. Top: the 18 averages after 45 at-bats. Middle: the estimates after pulling each one part of the way toward the group average of .265, with a line from each average to its estimate. Bottom: each player's average for the rest of the season, with a dashed line from each estimate showing the miss. Below them, the total squared error against the rest of the season for every amount of pulling from 0% to 100%, with the current setting marked"></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--accent)"></i><span>first 45 at-bats</span></span>
+      <span><i class="sw dot" style="background:var(--ink)"></i><span>estimate</span></span>
+      <span><i class="sw dot" style="background:var(--zero)"></i><span>rest of the season</span></span>
+      <span><i class="sw dash" style="border-color:var(--zero)"></i><span>the miss</span></span>
+    </div>
+    <div class="readout" id="poRead" aria-live="polite"></div>
+  </div>
+
+  <p>With no pooling, the total squared error is .075. Full pooling, which pretends all 18 players are the same hitter, does far better, .024: over 45 at-bats, most of the difference between players is luck. Partial pooling does best of all. The error bottoms out at .021 when the averages are pulled about 80% of the way, and Efron and Morris’s recipe, which never saw the rest of the season, chose 79%. Their estimates had a total error 3.5 times smaller than the raw averages, and they were closer for 16 of the 18 players. The two exceptions, Ron Swoboda and Ellie Rodriguez, went on hitting about as they had started.</p>
+  <p>Shrinkage trades a little <a href="estimation.html#mse">bias</a> for a lot of steadiness. Every shrunk estimate is biased toward the middle. Clemente really was the best hitter of the 18, and his .294 sold him short. But the raw averages swing so wildly from luck that pulling them in removes far more error than it adds.</p>
+</section>
+
+<!-- 2 -->
+<section id="howmuch">
+  <div class="secnum">02</div>
+  <h2>How much to shrink</h2>
+  <p>Why 79%? Because 45 at-bats is very little. Even if every player were a true .265 hitter, luck alone would spread their 45-at-bat averages from about .135 to .395. An average that is mostly luck should be pulled most of the way back; one built on 500 at-bats, where luck has averaged out, should barely move. So players should not all be shrunk by the same amount: <strong>noisy estimates shrink more</strong>.</p>
+  <p>To see it, simulate a league whose true averages you set yourself. Each season, 30 players get between 10 and 600 at-bats. Their true averages are spread around .265 by the amount on the slider. Each estimate is then shrunk by a rule that sees only the hits and at-bats, never the true averages. That rule works out how much luck to expect at each number of at-bats, sees how much more the averages are spread than luck alone explains, and pulls each one back accordingly.</p>
+
+  <div class="widget">
+    <p class="widget-title">A league you invent</p>
+    <div class="controls">
+      <label class="ctrl">how much players really differ (spread of true averages) <input type="range" id="lgT" min="0" max="16" step="1" value="6"><output id="lgTOut"></output></label>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="lgOne">New season</button>
+      <button class="btn" id="lgMany">Play 500 seasons</button>
+      <button class="btn" id="lgClear">Clear</button>
+    </div>
+    <canvas id="lgChart" style="height:470px" role="img" aria-label="Top: a funnel plot of one simulated season, with each player's at-bats on a log scale across and batting average up the side. Each raw average is a dot with a line to its shrunk estimate, and a small mark shows his true average. Dashed curves show where luck alone would put 95% of .265 hitters. Bottom: over all seasons played, the typical miss of raw and shrunk estimates for players with few, some and many at-bats"></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--accent)"></i><span>raw average</span></span>
+      <span><i class="sw dot" style="background:var(--ink)"></i><span>shrunk estimate</span></span>
+      <span><i class="sw line" style="border-color:var(--zero)"></i><span>true average</span></span>
+      <span><i class="sw dash" style="border-color:var(--ink-3)"></i><span>luck alone, for a .265 hitter (95%)</span></span>
+    </div>
+    <div class="readout" id="lgRead" aria-live="polite"></div>
+  </div>
+
+  <p>The picture is a funnel. Players with few at-bats, on the left, have averages scattered everywhere, and the rule drags them almost all the way to the middle. Regulars, on the right, barely move. Play 500 seasons at the starting spread of ±.030 and shrinkage has the smaller total error in almost every one. For players with fewer than 40 at-bats, it cuts the typical miss from about 100 points of batting average to about 35. For regulars with 150 or more, it changes almost nothing.</p>
+  <p>The slider changes the other half of the trade. Set it to zero, so every player really is a .265 hitter, and the rule notices that the spread is all luck and pools almost completely. Push it to ±.080, so players truly differ a lot, and the rule pulls much less, since a high average is now more likely to be real. Shrinkage still wins most seasons, but by less, and the regulars sometimes come out slightly worse. How hard to pull depends on two things: how noisy each estimate is, and how much the groups really differ.</p>
+</section>
+
+<!-- 3 -->
+<section id="hierarchy">
+  <div class="secnum">03</div>
+  <h2>A prior learned from the data</h2>
+  <p>The simulation built each season in two steps. First, nature gave each player a true ability, drawn from the population of abilities in the league. Then each at-bat was a hit or not with that player’s chance. A model built in levels like this is a <strong>hierarchical model</strong>, and it explains shrinkage in the language of <a href="updating-beliefs.html">Updating beliefs</a>. The population of abilities is a prior: before a player has batted, it says what to expect of him. His at-bats are the data. The shrunk estimate is simply the posterior average.</p>
+  <p>The new step is where the prior comes from. Nobody has to choose it, as on <a href="choosing-priors.html">Choosing priors</a>; it is estimated from all 18 players at once. Their averages vary for two reasons, real differences in talent and luck, and the two kinds of spread add up (as variances, the squares of the spreads):</p>
+  <p class="eq">spread of the averages² = talent² + luck²</p>
+  <p>Luck after 45 at-bats is known from the <a href="../probability/binomial.html">binomial</a>: for a .265 hitter, a standard deviation of √(.265 × .735 / 45) = .066. The 18 averages are spread by .074 (by James and Stein’s count, which divides the sum of squared gaps from .265 by 18 − 3 = 15 rather than 18). That leaves a talent spread of √(.074² − .066²) = .034. Almost all of the spread in the averages is luck. The share of each player’s gap from .265 that survives is talent’s share of the spread:</p>
+  <p class="eq">kept = <span class="fr"><span>talent²</span><span>talent² + luck²</span></span> = <span class="fr"><span>.034²</span><span>.034² + .066²</span></span> = .21</p>
+  <p class="eq">estimate = .265 + .21 × (his average − .265)</p>
+  <p>Keep 21%, pull 79%. Written in one line, this is the <strong>James–Stein estimator</strong>: kept = 1 − 15 × luck² / (sum of squared gaps from .265). It also has a reading in pretend data, as on <a href="choosing-priors.html">Choosing priors</a>: a prior with talent spread .034 counts as much as about 168 at-bats, so every player’s estimate is his own record plus 168 at-bats of .265 hitting. For Clemente, 18 hits in 45 at-bats plus 168 at-bats at .265 comes to .294. Each player <strong>borrows strength</strong> from the others: their records set how far his record can be trusted.</p>
+
+  <div class="widget">
+    <p class="widget-title">The crowd as a prior</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Player">
+        <button class="btn on" data-hm="0" aria-pressed="true">Clemente</button>
+        <button class="btn" data-hm="3" aria-pressed="false">Johnstone</button>
+        <button class="btn" data-hm="12" aria-pressed="false">Scott</button>
+        <button class="btn" data-hm="16" aria-pressed="false">Munson</button>
+        <button class="btn" data-hm="17" aria-pressed="false">Alvis</button>
+      </div>
+    </div>
+    <div class="controls">
+      <label class="ctrl">at-bats at the same average <input type="range" id="hmN" min="0" max="5" step="1" value="0"><output id="hmNOut"></output></label>
+    </div>
+    <canvas id="hmChart" style="height:270px" role="img" aria-label="Three curves over batting averages from .100 to .450: the prior learned from all 18 players, the likelihood of the chosen player's own at-bats, and the posterior between them. A mark shows his average for the rest of the season"></canvas>
+    <div class="legend">
+      <span><i class="sw dash" style="border-color:var(--ink-3)"></i><span>prior: talent in the group</span></span>
+      <span><i class="sw line" style="border-color:var(--accent)"></i><span>likelihood of his own at-bats</span></span>
+      <span><i class="sw line" style="border-color:var(--ink)"></i><span>posterior</span></span>
+      <span><i class="sw tick" style="background:var(--zero)"></i><span>rest of the season</span></span>
+    </div>
+    <div class="readout" id="hmRead" aria-live="polite"></div>
+  </div>
+
+  <p>With 45 at-bats, the likelihood is wide and the narrow prior dominates. Slide the at-bats up and the likelihood narrows: give Clemente 180 at-bats at .400 and his estimate rises to .335; give him 1,440 and it reaches .386. A real star does escape the pull, once he has the record to prove it.</p>
+
+  <div class="callout">
+    <p><strong>Two routes to one formula.</strong> Charles Stein found shrinkage in 1955 with no prior at all. As a frequentist, he asked how well a recipe does on average over repeated data, whatever the true values. His answer, made exact by Willard James and Stein in 1961, shocked statisticians. When three or more averages are estimated together, the shrunk estimates have a smaller expected total squared error than the raw ones, <em>whatever</em> the true averages are. The raw averages, the obvious estimates, are beaten everywhere. Efron and Morris showed the same formula is the Bayesian answer when the prior is estimated from the data, an approach called <strong>empirical Bayes</strong>. A fully Bayesian analysis goes one step further: it is unsure of the talent spread too, gives it a prior of its own and averages over it. That usually means a posterior with no formula, which is the subject of the next page.</p>
+  </div>
+
+  <p>The frequentist guarantee is about the <em>total</em>, and that has strange consequences, which is why it was called <strong>Stein’s paradox</strong>. Why should Max Alvis’s slow start change the estimate for Roberto Clemente? Yet it does: had Alvis started hot, the 18 averages would have been more spread out, more of the spread would look like real talent, and every estimate, Clemente’s included, would have been pulled in less. Efron and Morris went further. They added a 19th number that had nothing to do with baseball: the share of foreign cars among 45 seen in Chicago, 9 of 45 or .200, and shrank it with the batting averages to .251. The theorem still promises a lower total error for all 19. But nobody should believe the car estimate. The guarantee covers the total, not each estimate, and shrinkage only makes sense when the things pooled are alike, so that one tells you something about another.</p>
+</section>
+
+<!-- 4 -->
+<section id="everywhere">
+  <div class="secnum">04</div>
+  <h2>Small places, extreme numbers</h2>
+  <p>Wherever many groups are ranked on small samples, the top and bottom of the table belong to the smallest groups. Hospitals that did a handful of operations top and bottom the survival tables. Small schools have both the best and the worst test-score gains, as Thomas Kane and Douglas Staiger found in school accountability data. On maps of cancer death rates in the United States, Andrew Gelman and Phillip Price note, the counties highlighted for the highest rates are almost all counties with few people, and so are the counties with the lowest. Below is an invented country with no hot spots at all: every county’s true rate is within about 20% of 5 deaths per 100,000 people a year, at random. The west is thinly settled.</p>
+
+  <div class="widget">
+    <p class="widget-title">A map of a country with no hot spots</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="What to map">
+        <button class="btn on" data-mp="raw" aria-pressed="true">observed rates</button>
+        <button class="btn" data-mp="eb" aria-pressed="false">shrunk estimates</button>
+      </div>
+      <div class="seg" role="group" aria-label="Which counties to highlight">
+        <button class="btn on" data-mh="hi" aria-pressed="true">highest 10%</button>
+        <button class="btn" data-mh="lo" aria-pressed="false">lowest 10%</button>
+      </div>
+      <button class="btn" id="mpNew">Another 10 years</button>
+    </div>
+    <canvas id="mpChart" style="height:330px" role="img" aria-label="Left: a map of an invented country made of square counties, shaded darker where more people live, with the 10% of counties with the highest (or lowest) rates highlighted. Right: each county's rate against its population on a log scale, with the same counties highlighted"></canvas>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--ink-3);opacity:.45"></i><span>darker: more people</span></span>
+      <span><i class="sw" style="background:var(--accent)"></i><span>highlighted counties</span></span>
+    </div>
+    <div class="readout" id="mpRead" aria-live="polite"></div>
+  </div>
+
+  <p>On the observed map, the highest rates and the lowest rates both land in the empty west, and a reader sees a pattern that isn’t there. One death more or less in a county of 2,000 people moves its rate a long way; in a county of 200,000 it hardly registers. The funnel on the right is the same shape as the league’s. Switch to shrunk estimates and the small counties are pulled to the middle, which is right. But look at the highlights now: Gelman and Price’s point is that shrinkage brings an artifact of its own. Only big counties have enough data to keep an unusual rate, so the highest estimates now cluster in the crowded east. No single map of estimates shows the truth here. The honest display shows each estimate together with how much data stands behind it.</p>
+  <p>Shrinkage can mislead in a few other ways too:</p>
+  <ul>
+    <li><strong>It is a bet that each group is ordinary.</strong> Clemente really was exceptional, and his shrunk estimate undersold him by 52 points. Shrinkage is right on average across the group, not for every member.</li>
+    <li><strong>Pool only what belongs together.</strong> Shrinking a children’s hospital toward the average of all hospitals pulls it toward the wrong middle. Group like with like, or put what distinguishes them (size, case mix) into the model.</li>
+    <li><strong>The group has to be big enough.</strong> With only a few groups, the talent spread is badly estimated, and so is the amount to shrink. Stein’s guarantee needs at least three.</li>
+  </ul>
+</section>
+
+<!-- 5 -->
+<section id="uses">
+  <div class="secnum">05</div>
+  <h2>Where you will meet it</h2>
+  <div class="cards">
+    <div class="card"><h4>Sports</h4><p>Player projections blend a player’s record with the league average, more for players with little playing time. In the pretend-data form, they add a block of league-average at-bats to every record, exactly as above.</p></div>
+    <div class="card"><h4>Hospital ratings</h4><p>The death rates that Medicare publishes for US hospitals come from hierarchical models, so a hospital that treated few patients is pulled toward the national average instead of topping or propping up the table by luck.</p></div>
+    <div class="card"><h4>Teachers and schools</h4><p>“Value-added” ratings of teachers are usually shrunk toward the average, since one class of 25 pupils is a small, noisy sample of a teacher’s effect.</p></div>
+    <div class="card"><h4>Insurance</h4><p>Actuaries have blended a policyholder’s own claims with the rate for its class since the 1910s. Hans Bühlmann’s 1967 credibility formula put it on a Bayesian footing: the longer a policyholder’s record, the more weight it gets.</p></div>
+    <div class="card"><h4>Polling</h4><p>National surveys have few respondents in small states. Multilevel regression and poststratification (MRP) estimates each state’s opinion by borrowing strength from similar states and voters.</p></div>
+    <div class="card"><h4>Machine learning</h4><p>Ridge regression and the lasso shrink a model’s coefficients toward zero, trading a little fit for steadier predictions. It is the same idea, as <strong>Overfitting</strong>, later in the series, shows.</p></div>
+  </div>
+
+  <h3>Check yourself</h3>
+  <div class="widget">
+    <div class="quiz" id="quiz"></div>
+    <div class="readout" id="quizScore" style="margin-top:10px" aria-live="polite"></div>
+  </div>
+
+  <p>Sources: the batting data are from B. Efron and C. Morris, “Data analysis using Stein’s estimator and its generalizations”, <i>Journal of the American Statistical Association</i> 70 (1975), 311–319, as distributed in the <code>EfronMorris</code> dataset of the R package pscl; B. Efron and C. Morris, “Stein’s paradox in statistics”, <i>Scientific American</i> 236:5 (May 1977), 119–127, which also gives the foreign-car example. (Both name the twelfth player Billy Williams, but the original table puts him on Chicago’s American League team, the White Sox, while Billy Williams played for the Cubs and hit .322 that year; the numbers are those of the original table.) C. Stein, “Inadmissibility of the usual estimator for the mean of a multivariate normal distribution”, <i>Proceedings of the Third Berkeley Symposium</i> 1 (1956), 197–206; W. James and C. Stein, “Estimation with quadratic loss”, <i>Proceedings of the Fourth Berkeley Symposium</i> 1 (1961), 361–379; A. Gelman and P. N. Price, “All maps of parameter estimates are misleading”, <i>Statistics in Medicine</i> 18 (1999), 3221–3234; H. Bühlmann, “Experience rating and credibility”, <i>ASTIN Bulletin</i> 4 (1967), 199–207; A. Gelman and T. C. Little, “Poststratification into many categories using hierarchical logistic regression”, <i>Survey Methodology</i> 23 (1997), 127–135; T. J. Kane and D. O. Staiger, “The promise and pitfalls of using imprecise school accountability measures”, <i>Journal of Economic Perspectives</i> 16:4 (2002), 91–114; A. E. Hoerl and R. W. Kennard, “Ridge regression: biased estimation for nonorthogonal problems”, <i>Technometrics</i> 12 (1970), 55–67. The league and the map are simulations.</p>
+  <p>Next, what to do when a model like this one has a posterior with no formula: explore it with a random walk. <strong>MCMC</strong> (coming soon).</p>
+</section>
+</main>
+
+<script src="../assets/explainer.js"></script>
+<script>
+(function(){
+'use strict';
+const {$, $$, C, clamp, comma, MONO, RM, fit, redraws, dot, vline, tag, tagAt, yGrid, ticksIn, bindRange, setRange, pressSeg, setH, gaussS, binom, poisS} = XP.lib;
+
+/* ---------- the 18 players: Efron & Morris (1975) ---------- */
+/* name, hits in the first 45 at-bats, average over the rest of 1970 */
+const PL = [
+  ['Clemente', 18, .346], ['Robinson', 17, .298], ['Howard', 16, .276], ['Johnstone', 15, .222],
+  ['Berry', 14, .273], ['Spencer', 14, .270], ['Kessinger', 13, .263], ['Alvarado', 12, .210],
+  ['Santo', 11, .269], ['Swoboda', 11, .230], ['Unser', 10, .264], ['Williams', 10, .256],
+  ['Scott', 10, .303], ['Petrocelli', 10, .264], ['Rodriguez', 10, .226], ['Campaneris', 9, .285],
+  ['Munson', 8, .316], ['Alvis', 7, .200]
+];
+const K = PL.length, AB = 45;
+const Y = PL.map(p => p[1] / AB), T = PL.map(p => p[2]);
+const YB = Y.reduce((a, b) => a + b) / K;                 // .265
+const LUCK2 = YB * (1 - YB) / AB;                          // luck variance after 45 at-bats
+const SSQ = Y.reduce((s, v) => s + (v - YB) * (v - YB), 0);
+const KEEP = 1 - (K - 3) * LUCK2 / SSQ;                    // James–Stein: share of each gap kept (.212)
+const PULL = 1 - KEEP;                                     // .788
+const TAL2 = LUCK2 * KEEP / PULL;                          // talent variance implied (.034²)
+const est = pull => Y.map(v => v + pull * (YB - v));
+const sse = e => e.reduce((s, v, i) => s + (v - T[i]) * (v - T[i]), 0);
+const JS = est(PULL), E_RAW = sse(Y), E_JS = sse(JS), E_POOL = sse(est(1));
+const AX0 = .1, AX1 = .45;
+
+/* ---------- shared ---------- */
+const avg = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(3).replace(/^0/, '');
+const e4 = v => v.toFixed(4).replace(/^0/, '');
+const pts = (e, n) => Math.round(1000 * Math.sqrt(e / n));
+const pc = (x, d) => (100 * x).toFixed(d || 0) + '%';
+function txt(ctx, s, x, y, color, align, font, base){
+  ctx.font = font || '11px ' + MONO; ctx.fillStyle = color; ctx.textAlign = align || 'left'; ctx.textBaseline = base || 'top'; ctx.fillText(s, x, y);
+}
+function panelTitle(ctx, s, x, y, color){ txt(ctx, s, x, y, color || C('--ink-2'), 'left', '600 12px ' + MONO); }
+function rng(seed){
+  return function(){ seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+function hline(ctx, x0, x1, y, color, lw){ ctx.strokeStyle = color; ctx.lineWidth = lw || 1; ctx.beginPath(); ctx.moveTo(x0, Math.round(y) + .5); ctx.lineTo(x1, Math.round(y) + .5); ctx.stroke(); }
+function seg(ctx, x0, y0, x1, y1, color, lw, dash, alpha){
+  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lw || 1; if (dash) ctx.setLineDash(dash); if (alpha != null) ctx.globalAlpha = alpha;
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.restore();
+}
+function ring(ctx, x, y, r, color, lw){ ctx.strokeStyle = color; ctx.lineWidth = lw || 2; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke(); }
+/* batting-average axis labels */
+function avgTicks(ctx, xs, y, color, step){
+  for (let v = AX0; v <= AX1 + 1e-9; v += step || .05) txt(ctx, avg(v), xs(v), y, color, 'center');
+}
+/* same values stacked: index of each value within its group */
+function stackIdx(vals){
+  const seen = {};
+  return vals.map(v => { const k = v.toFixed(4); seen[k] = (seen[k] || 0) + 1; return seen[k] - 1; });
+}
+
+/* ---------- hero: forecast 18 players ---------- */
+(function(){
+  const cv = $('#heroChart'), go = $('#heroGo'), skip = $('#heroSkip'), hint = $('#heroHint');
+  const G = Y.slice(), touched = new Array(K).fill(false);
+  let drag = -1, shown = 0, timer = null, done = false, moved = false;
+  function geo(){
+    const w = cv.getBoundingClientRect().width, X0 = w < 520 ? 82 : 104, X1 = w - 16, R0 = 48, RH = 20;
+    return {w, X0, X1, R0, RH, xs: v => X0 + (v - AX0) / (AX1 - AX0) * (X1 - X0), iv: px => AX0 + (px - X0) / (X1 - X0) * (AX1 - AX0)};
+  }
+  function draw(){
+    const {ctx, w} = fit(cv), g = geo(), {X0, X1, R0, RH, xs} = g, ink = C('--ink'), ink2 = C('--ink-2'), ink3 = C('--ink-3'), acc = C('--accent'), gold = C('--gold'), zero = C('--zero'), line = C('--line');
+    const RB = R0 + K * RH;
+    panelTitle(ctx, w < 520 ? 'batting average' : 'batting average: first 45 at-bats, and your forecast', 8, 2);
+    for (let v = AX0; v <= AX1 + 1e-9; v += .05) vline(ctx, xs(v), R0 - 2, RB, line, null, 1);
+    vline(ctx, xs(YB), R0 - 14, RB, ink3, [4, 3], 1.2);
+    txt(ctx, `all 18: ${avg(YB)}`, xs(YB), R0 - 16, ink3, 'center', null, 'bottom');
+    avgTicks(ctx, xs, RB + 5, ink3);
+    for (let i = 0; i < K; i++) {
+      const yc = R0 + i * RH + RH / 2;
+      txt(ctx, PL[i][0], X0 - 10, yc, ink2, 'right', null, 'middle');
+      if (i < shown) {
+        ctx.fillStyle = zero; ctx.fillRect(xs(T[i]) - 1.5, yc - 7, 3, 14);
+        ring(ctx, xs(JS[i]), yc, 4, ink, 1.6);
+      }
+      ctx.fillStyle = acc; dot(ctx, xs(Y[i]), yc, 4.5);
+      if (touched[i]) seg(ctx, xs(Y[i]), yc, xs(G[i]), yc, gold, 1.5, null, .6);
+      const gx = xs(G[i]), gr = touched[i] ? 6 : 8;
+      ctx.beginPath(); ctx.moveTo(gx, yc - gr); ctx.lineTo(gx + gr, yc); ctx.lineTo(gx, yc + gr); ctx.lineTo(gx - gr, yc); ctx.closePath();
+      if (touched[i]) { ctx.fillStyle = gold; ctx.fill(); } else { ctx.strokeStyle = gold; ctx.lineWidth = 1.5; ctx.stroke(); }
+    }
+    /* scoreboard */
+    const S0 = RB + 30;
+    panelTitle(ctx, 'total squared error against the rest of the season', 8, S0);
+    if (!done) { txt(ctx, 'the scoreboard fills in when the season is played', 8, S0 + 30, ink3); return; }
+    const f = Math.min(1, shown / K), eu = sse(G);
+    const rows = [['raw', E_RAW, acc]].concat(moved ? [['yours', eu, gold]] : [], [['shrunk', E_JS, ink]]);
+    const em = Math.max(E_RAW, eu) * 1.02;
+    rows.forEach(([lab, e, col], j) => {
+      const y = S0 + 20 + j * 21, bx = X0 + (X1 - X0 - 120) * e / em * f;
+      txt(ctx, lab, X0 - 10, y + 7, ink2, 'right', null, 'middle');
+      ctx.fillStyle = col; ctx.globalAlpha = .85; ctx.fillRect(X0, y, Math.max(1, bx - X0), 14); ctx.globalAlpha = 1;
+      if (f >= 1) txt(ctx, `${e4(e)} · miss ${pts(e, K)} pts`, bx + 6, y + 7, col, 'left', '600 11px ' + MONO, 'middle');
+    });
+  }
+  const rowAt = e => {
+    const r = cv.getBoundingClientRect(), g = geo(), y = e.clientY - r.top, i = Math.floor((y - g.R0) / g.RH);
+    return {i: i >= 0 && i < K ? i : -1, v: clamp(g.iv(e.clientX - r.left), AX0, AX1)};
+  };
+  function setG(i, v){ G[i] = Math.round(v * 1000) / 1000; touched[i] = true; moved = true; }
+  cv.addEventListener('pointerdown', e => {
+    if (timer) return;
+    const {i, v} = rowAt(e); if (i < 0) return;
+    drag = i; setG(i, v); try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+    draw(); if (done) finish();
+  });
+  cv.addEventListener('pointermove', e => { if (drag < 0) return; setG(drag, rowAt(e).v); draw(); if (done) finish(); });
+  const end = () => {
+    if (drag < 0) return; drag = -1; go.disabled = false;
+    if (!done) hint.textContent = `${touched.filter(Boolean).length} of 18 moved. Move as many as you like, then play the rest of the season.`;
+  };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  function finish(){
+    const eu = sse(G), nb = G.filter((v, i) => Math.abs(v - T[i]) < Math.abs(Y[i] - T[i])).length;
+    let you = '';
+    if (moved) {
+      const verdict = eu < E_JS ? 'You beat even the shrunk estimates: you pulled the averages hard toward the middle, which is the whole idea of this page.'
+        : eu < E_RAW ? 'You beat the raw averages; the shrunk estimates did better still.'
+        : 'The raw averages beat you, and the shrunk estimates beat both.';
+      you = `Your forecasts: total squared error <b style="color:var(--gold)">${e4(eu)}</b>, closer than the 45-at-bat average for ${nb} of 18 players. ${verdict} `;
+    }
+    hint.innerHTML = you + `The 45-at-bat averages themselves have a total squared error of ${e4(E_RAW)}, a typical miss of ${pts(E_RAW, K)} points of batting average. Pulling every one ${pc(PULL)} of the way to the group’s ${avg(YB)}, as Efron and Morris did: <b>${e4(E_JS)}</b>, 3.5 times smaller, a typical miss of ${pts(E_JS, K)} points. ` +
+      `Clemente cooled to .346; Munson, at .178, warmed up to .316.`;
+  }
+  go.addEventListener('click', () => {
+    if (timer) return;
+    done = true;
+    if (RM) { shown = K; draw(); finish(); return; }
+    shown = 0;
+    timer = setInterval(() => { shown++; draw(); if (shown >= K) { clearInterval(timer); timer = null; finish(); } }, 45);
+  });
+  skip.addEventListener('click', () => { go.disabled = false; if (!done) hint.textContent = 'No guess: just play the rest of the season.'; });
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- 1. the pooling slider ---------- */
+(function(){
+  const cv = $('#poChart');
+  const EC = []; for (let i = 0; i <= 100; i++) EC.push(sse(est(i / 100)));
+  const EMAX = .08, sT = stackIdx(T), sY = stackIdx(Y);
+  let pull = 0;
+  function draw(){
+    const {ctx, w} = fit(cv), X0 = 40, X1 = w - 20, ink = C('--ink'), ink2 = C('--ink-2'), ink3 = C('--ink-3'), acc = C('--accent'), zero = C('--zero');
+    const xs = v => X0 + (v - AX0) / (AX1 - AX0) * (X1 - X0), A = [64, 156, 248], DY = 7;
+    const E = est(pull), sE = stackIdx(E);
+    const yAt = (a, k) => A[a] - 6 - k * DY;
+    vline(ctx, xs(YB), 22, A[2] + 2, ink3, [4, 3], 1.2);
+    txt(ctx, `group average ${avg(YB)}`, xs(YB) + 5, 10, ink3);
+    panelTitle(ctx, 'first 45 at-bats', X0 - 30, 4, acc);
+    A.forEach(a => { hline(ctx, X0, X1, a, ink3); for (let v = AX0; v <= AX1 + 1e-9; v += .05) vline(ctx, xs(v), a, a + 4, ink3, null, 1); });
+    avgTicks(ctx, xs, A[2] + 7, ink3);
+    tag(ctx, pull === 0 ? 'estimate: no pooling' : pull === 1 ? 'estimate: full pooling' : `estimate: pulled ${pc(pull)}`, X0 - 30, A[1] - 52, ink);
+    tag(ctx, 'rest of the season', X0 - 30, A[2] - 50, zero);
+    for (let i = 0; i < K; i++) {
+      const x1 = xs(Y[i]), y1 = yAt(0, sY[i]), x2 = xs(E[i]), y2 = yAt(1, sE[i]), x3 = xs(T[i]), y3 = yAt(2, sT[i]);
+      seg(ctx, x1, y1, x2, y2, ink3, 1, null, .55);
+      seg(ctx, x2, y2, x3, y3, zero, 1, [3, 3], .55);
+    }
+    for (let i = 0; i < K; i++) {
+      ctx.fillStyle = acc; dot(ctx, xs(Y[i]), yAt(0, sY[i]), 3.5);
+      ctx.fillStyle = ink; dot(ctx, xs(E[i]), yAt(1, sE[i]), 3.5);
+      ctx.fillStyle = zero; dot(ctx, xs(T[i]), yAt(2, sT[i]), 3.5);
+    }
+    txt(ctx, 'Clemente', xs(Y[0]), yAt(0, 0) - 6, acc, 'center', null, 'bottom');
+    txt(ctx, 'Alvis', xs(Y[17]), yAt(0, 0) - 6, acc, 'center', null, 'bottom');
+    /* the error curve */
+    const T1 = 312, T0 = 410, ps = p => X0 + p * (X1 - X0), es = e => T0 - Math.min(e, EMAX) / EMAX * (T0 - T1);
+    panelTitle(ctx, w < 520 ? 'total squared error' : 'total squared error against the rest of the season', X0 - 30, 284);
+    yGrid(ctx, X0, X1, es, [0, .02, .04, .06, .08], v => v ? e4(v).slice(0, 3) : '0');
+    hline(ctx, X0, X1, T0, ink3);
+    [0, .25, .5, .75, 1].forEach(p => txt(ctx, pc(p), ps(p), T0 + 5, ink3, 'center'));
+    txt(ctx, 'no pooling', X0, T0 + 18, ink3, 'left'); txt(ctx, 'full pooling', X1, T0 + 18, ink3, 'right');
+    vline(ctx, ps(PULL), T1, T0, ink3, [3, 3], 1);
+    txt(ctx, 'Efron & Morris', ps(PULL) - 4, T1 - 2, ink3, 'right');
+    ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.beginPath();
+    EC.forEach((e, i) => i ? ctx.lineTo(ps(i / 100), es(e)) : ctx.moveTo(ps(0), es(e))); ctx.stroke();
+    const ec = sse(E); ctx.fillStyle = C('--gold'); dot(ctx, ps(pull), es(ec), 5.5);
+    tagAt(ctx, e4(ec), ps(pull), es(ec) - 22, C('--gold'), X0, X1);
+    const nb = E.filter((v, i) => Math.abs(v - T[i]) < Math.abs(Y[i] - T[i]) - 1e-12).length;
+    $('#poRead').innerHTML = `Pull ${pc(pull)} of the way to ${avg(YB)}: Clemente ${avg(Y[0])} → <b>${avg(E[0])}</b>, Alvis ${avg(Y[17])} → <b>${avg(E[17])}</b>. ` +
+      `Total squared error against the rest of the season: <b>${e4(ec)}</b> (no pooling ${e4(E_RAW)}, full pooling ${e4(E_POOL)}).` +
+      (pull > 0 ? ` Closer than the raw average for ${nb} of 18 players.` : '');
+  }
+  bindRange($('#poP'), $('#poPOut'), v => {
+    pull = v / 100;
+    pressSeg('[data-po]', 'po', v === 0 ? '0' : v === 100 ? '100' : v === Math.round(100 * PULL) ? 'js' : '-');
+    draw();
+  }, v => v + '%');
+  $$('[data-po]').forEach(b => b.addEventListener('click', () => setRange($('#poP'), b.dataset.po === 'js' ? Math.round(100 * PULL) : +b.dataset.po)));
+  redraws.push(draw);
+})();
+
+/* ---------- 2. a league you invent ---------- */
+(function(){
+  const cv = $('#lgChart'), NP = 30, MU = .265, BANDS = [[10, 40, 'under 40 at-bats'], [40, 150, '40 to 149'], [150, 601, '150 or more']];
+  let tau = .03, cur = null, timer = null, H;
+  const reset = () => { H = {n: 0, win: 0, sr: [0, 0, 0], ss: [0, 0, 0], c: [0, 0, 0]}; };
+  reset();
+  function season(){
+    const P = [];
+    for (let j = 0; j < NP; j++) {
+      const n = Math.round(10 * Math.pow(60, Math.random())), th = clamp(MU + tau * gaussS(), .05, .6);
+      P.push({n, th, y: binom(n, th) / n});
+    }
+    const N = P.reduce((s, p) => s + p.n, 0), mu = P.reduce((s, p) => s + p.y * p.n, 0) / N;
+    const sv = P.map(p => mu * (1 - mu) / p.n), msv = sv.reduce((a, b) => a + b) / NP;
+    const vy = P.reduce((s, p) => s + (p.y - mu) * (p.y - mu), 0) / (NP - 1), t2 = Math.max(0, vy - msv);
+    let er = 0, es = 0;
+    P.forEach((p, j) => {
+      p.z = mu + t2 / (t2 + sv[j]) * (p.y - mu);
+      const a = (p.y - p.th) * (p.y - p.th), b = (p.z - p.th) * (p.z - p.th); er += a; es += b;
+      const k = BANDS.findIndex(B => p.n >= B[0] && p.n < B[1]); H.sr[k] += a; H.ss[k] += b; H.c[k]++;
+    });
+    H.n++; if (es < er) H.win++;
+    return {P, mu, t2, er, es};
+  }
+  function stop(){ if (timer) { clearInterval(timer); timer = null; } }
+  function draw(){
+    const {ctx, w} = fit(cv), X0 = 46, X1 = w - 16, T1 = 26, T0 = 270, ink = C('--ink'), ink2 = C('--ink-2'), ink3 = C('--ink-3'), acc = C('--accent'), zero = C('--zero');
+    const L0 = 1, L1 = Math.log10(600), xs = n => X0 + (Math.log10(n) - L0) / (L1 - L0) * (X1 - X0), YM = .6, ys = v => T0 - clamp(v, 0, YM) / YM * (T0 - T1);
+    panelTitle(ctx, w < 520 ? 'one season: average vs at-bats' : 'one season: each player’s average against his at-bats', 8, 2);
+    yGrid(ctx, X0, X1, ys, [0, .1, .2, .3, .4, .5, .6], v => avg(v));
+    hline(ctx, X0, X1, T0, ink3);
+    [10, 20, 50, 100, 200, 500].forEach(n => { vline(ctx, xs(n), T0, T0 + 4, ink3, null, 1); txt(ctx, String(n), xs(n), T0 + 6, ink3, 'center'); });
+    txt(ctx, 'at-bats', X1, T0 + 19, ink3, 'right');
+    /* luck-alone funnel */
+    [-1, 1].forEach(sgn => {
+      ctx.save(); ctx.strokeStyle = ink3; ctx.lineWidth = 1.2; ctx.setLineDash([5, 4]); ctx.beginPath();
+      for (let i = 0; i <= 80; i++) { const n = Math.pow(10, L0 + (L1 - L0) * i / 80), v = MU + sgn * 1.96 * Math.sqrt(MU * (1 - MU) / n); i ? ctx.lineTo(xs(n), ys(v)) : ctx.moveTo(xs(n), ys(v)); }
+      ctx.stroke(); ctx.restore();
+    });
+    if (cur) {
+      vline(ctx, X0, T1, T0, ink3, null, 1);
+      hline(ctx, X0, X1, ys(cur.mu), C('--line'));
+      cur.P.forEach(p => {
+        const x = xs(p.n);
+        seg(ctx, x, ys(p.y), x, ys(p.z), ink3, 1.2, null, .7);
+        ctx.fillStyle = zero; ctx.fillRect(x - 4, ys(p.th) - 1, 8, 2);
+        ctx.fillStyle = acc; dot(ctx, x, ys(p.y), 3.2);
+        ctx.fillStyle = ink; dot(ctx, x, ys(p.z), 2.6);
+      });
+    } else txt(ctx, 'press New season', (X0 + X1) / 2, (T0 + T1) / 2, ink3, 'center', '13px ' + MONO, 'middle');
+    /* typical miss by at-bats, over all seasons */
+    const B1 = 330, B0 = 440;
+    panelTitle(ctx, `typical miss, in points of batting average${H.n ? ` · ${comma(H.n)} season${H.n > 1 ? 's' : ''}` : ''}`, 8, 304);
+    hline(ctx, X0, X1, B0, ink3);
+    const mx = Math.max(60, ...H.sr.map((s, k) => H.c[k] ? 1000 * Math.sqrt(s / H.c[k]) : 0)) * 1.1, bs = v => B0 - v / mx * (B0 - B1);
+    const gw = (X1 - X0) / 3, bw = Math.min(46, gw * .28);
+    BANDS.forEach((B, k) => {
+      const cx = X0 + gw * (k + .5);
+      txt(ctx, B[2], cx, B0 + 6, ink3, 'center');
+      if (!H.c[k]) return;
+      const r = 1000 * Math.sqrt(H.sr[k] / H.c[k]), s = 1000 * Math.sqrt(H.ss[k] / H.c[k]);
+      [[r, acc, -1], [s, ink, 1]].forEach(([v, col, side]) => {
+        const x = side < 0 ? cx - bw - 2 : cx + 2;
+        ctx.fillStyle = col; ctx.globalAlpha = .85; ctx.fillRect(x, bs(v), bw, B0 - bs(v)); ctx.globalAlpha = 1;
+        txt(ctx, String(Math.round(v)), x + bw / 2, bs(v) - 3, col, 'center', '600 11px ' + MONO, 'bottom');
+      });
+    });
+    $('#lgRead').innerHTML = cur
+      ? `This season: the rule estimated a talent spread of ±${avg(Math.sqrt(cur.t2))} (true: ±${avg(tau)}). Total squared error: raw <b>${e4(cur.er)}</b>, shrunk <b>${e4(cur.es)}</b>. ` +
+        `Seasons played: ${comma(H.n)}; shrinkage had the smaller total in <b>${comma(H.win)}</b> (${pc(H.win / H.n, H.win < H.n && H.win / H.n > .99 ? 1 : 0)}).`
+      : `True averages spread ±${avg(tau)} around .265. Play a season.`;
+  }
+  $('#lgOne').addEventListener('click', () => { stop(); cur = season(); draw(); });
+  $('#lgMany').addEventListener('click', () => {
+    stop();
+    if (RM) { for (let i = 0; i < 500; i++) cur = season(); draw(); return; }
+    let left = 500;
+    timer = setInterval(() => { for (let i = 0; i < 20 && left > 0; i++, left--) cur = season(); draw(); if (!left) stop(); }, 30);
+  });
+  const clear = () => { stop(); reset(); cur = null; draw(); };
+  $('#lgClear').addEventListener('click', clear);
+  bindRange($('#lgT'), $('#lgTOut'), v => { tau = v * .005; stop(); reset(); cur = season(); draw(); }, v => '±' + avg(v * .005));
+  redraws.push(draw);
+})();
+
+/* ---------- 3. the crowd as a prior ---------- */
+(function(){
+  const cv = $('#hmChart'), NS = [45, 90, 180, 360, 720, 1440], TAL = Math.sqrt(TAL2);
+  let pi = 0, n = 45;
+  const npdf = (x, m, s) => Math.exp(-.5 * ((x - m) / s) * ((x - m) / s)) / (s * Math.sqrt(2 * Math.PI));
+  function draw(){
+    const {ctx, w} = fit(cv), X0 = 18, X1 = w - 18, T1 = 30, T0 = 230, ink = C('--ink'), ink3 = C('--ink-3'), acc = C('--accent'), zero = C('--zero');
+    const xs = v => X0 + (v - AX0) / (AX1 - AX0) * (X1 - X0);
+    const y = Y[pi], lk2 = YB * (1 - YB) / n, kept = TAL2 / (TAL2 + lk2), pm = YB + kept * (y - YB), ps = Math.sqrt(1 / (1 / TAL2 + 1 / lk2));
+    const curves = [[YB, TAL, ink3, [5, 4], 1.5], [y, Math.sqrt(lk2), acc, null, 2], [pm, ps, ink, null, 2.4]];
+    const ym = Math.max(...curves.map(c => npdf(c[0], c[0], c[1]))) * 1.1, ysc = v => T0 - v / ym * (T0 - T1);
+    panelTitle(ctx, w < 520 ? `${PL[pi][0]}: ${n} at-bats` : `${PL[pi][0]}: ${avg(y)} in ${comma(n)} at-bats${n !== 45 ? ' (pretend)' : ''}`, X0, 2);
+    hline(ctx, X0, X1, T0, ink3);
+    avgTicks(ctx, xs, T0 + 5, ink3);
+    curves.forEach(([m, s, col, dash, lw]) => {
+      ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = lw; if (dash) ctx.setLineDash(dash); ctx.beginPath();
+      for (let i = 0; i <= 300; i++) { const x = AX0 + (AX1 - AX0) * i / 300, v = ysc(npdf(x, m, s)); i ? ctx.lineTo(xs(x), v) : ctx.moveTo(xs(x), v); }
+      ctx.stroke(); ctx.restore();
+    });
+    ctx.save(); ctx.globalAlpha = .12; ctx.fillStyle = ink; ctx.beginPath(); ctx.moveTo(xs(AX0), T0);
+    for (let i = 0; i <= 300; i++) { const x = AX0 + (AX1 - AX0) * i / 300; ctx.lineTo(xs(x), ysc(npdf(x, pm, ps))); }
+    ctx.lineTo(xs(AX1), T0); ctx.closePath(); ctx.fill(); ctx.restore();
+    vline(ctx, xs(T[pi]), T1, T0, zero, null, 2);
+    tagAt(ctx, `rest of 1970: ${avg(T[pi])}`, xs(T[pi]), T1 - 20, zero, X0, X1);
+    vline(ctx, xs(pm), ysc(npdf(pm, pm, ps)), T0, ink, [2, 2], 1);
+    tagAt(ctx, `estimate ${avg(pm)}`, xs(pm), T0 - 18, ink, X0, X1);
+    const m = Math.round(lk2 * n / TAL2);
+    $('#hmRead').innerHTML = `${PL[pi][0]}: ${avg(y)} in ${comma(n)} at-bats${n !== 45 ? ' (pretend; he really had 45)' : ''}. The group’s talent: ${avg(YB)} ± ${avg(TAL)}. ` +
+      `Estimate: <b>${avg(pm)}</b>. His own record keeps <b>${pc(kept)}</b> of its gap from ${avg(YB)}: his ${comma(n)} at-bats weighed against the prior’s ${comma(m)} pretend ones. Rest of the season: ${avg(T[pi])}.`;
+  }
+  bindRange($('#hmN'), $('#hmNOut'), v => { n = NS[v]; draw(); }, v => comma(NS[v]));
+  $$('[data-hm]').forEach(b => b.addEventListener('click', () => { pi = +b.dataset.hm; pressSeg('[data-hm]', 'hm', pi); draw(); }));
+  redraws.push(draw);
+})();
+
+/* ---------- 4. a map of a country with no hot spots ---------- */
+(function(){
+  const cv = $('#mpChart'), COLS = 30, ROWS = 17, RATE = 5e-5, YEARS = 10, WEST = .55;
+  const R = rng(22), CT = [];
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const u = (c + .5) / COLS * 2 - 1, v = (r + .5) / ROWS * 2 - 1;
+    if (Math.pow(Math.abs(u), 3.2) + Math.pow(Math.abs(v), 3.2) > 1 + .35 * (R() - .5)) continue;
+    const west = c < COLS * WEST;
+    let lp = west ? 3.25 + .35 * Math.sqrt(-2 * Math.log(R() + 1e-12)) * Math.cos(6.2832 * R()) : 4.55 + .45 * Math.sqrt(-2 * Math.log(R() + 1e-12)) * Math.cos(6.2832 * R());
+    if (!west && R() < .06) lp = 5.7 + .5 * R();
+    lp = clamp(lp, 2.7, 6.4);
+    CT.push({r, c, west, pop: Math.round(Math.pow(10, lp)), lp, rr: Math.exp(.1 * gaussS())});
+  }
+  const NC = CT.length, NH = Math.round(NC * .1);
+  let mode = 'raw', hi = true, rate = null, ebr = null;
+  function decade(){
+    let D = 0, Ex = 0;
+    CT.forEach(t => { t.E = t.pop * YEARS * RATE; t.d = poisS(t.E * t.rr); D += t.d; Ex += t.E; t.tb = Math.random(); });
+    /* empirical Bayes: a gamma prior for each county's relative risk, fitted by moments */
+    const m = D / Ex, Eb = Ex / NC;
+    const s2 = CT.reduce((s, t) => s + t.E * (t.d / t.E - m) * (t.d / t.E - m), 0) / Ex;
+    const vr = Math.max(s2 - m / Eb, .002), a = m * m / vr, b = m / vr;
+    CT.forEach(t => { t.raw = t.d / (t.pop * YEARS) * 1e5; t.eb = (t.d + a) / (t.E + b) * RATE * 1e5; });
+  }
+  function draw(){
+    const narrow = cv.getBoundingClientRect().width < 600;
+    setH(cv, 330, 600);
+    const {ctx, w, h} = fit(cv), ink = C('--ink'), ink2 = C('--ink-2'), ink3 = C('--ink-3'), acc = C('--accent'), surf = C('--surface');
+    const key = mode, sorted = CT.slice().sort((p, q) => hi ? (q[key] - p[key]) || (p.tb - q.tb) : (p[key] - q[key]) || (p.tb - q.tb));
+    const on = new Set(sorted.slice(0, NH));
+    /* map */
+    const MW = narrow ? w : w * .56, MH = narrow ? 300 : h - 20, cs = Math.min((MW - 16) / COLS, (MH - 24) / ROWS), mx = (MW - cs * COLS) / 2, my = 22;
+    panelTitle(ctx, `${mode === 'raw' ? 'observed rates' : 'shrunk estimates'}: ${hi ? 'highest' : 'lowest'} 10%`, 8, 2);
+    CT.forEach(t => {
+      const x = mx + t.c * cs, y = my + t.r * cs;
+      if (on.has(t)) { ctx.fillStyle = acc; ctx.globalAlpha = 1; }
+      else { ctx.fillStyle = ink3; ctx.globalAlpha = .06 + .7 * clamp((t.lp - 2.7) / 3.7, 0, 1); }
+      ctx.fillRect(x + .5, y + .5, cs - 1, cs - 1);
+    });
+    ctx.globalAlpha = 1;
+    vline(ctx, mx + COLS * WEST * cs, my - 4, my + ROWS * cs + 2, ink3, [3, 3], 1);
+    txt(ctx, '← thinly settled west', mx + COLS * WEST * cs - 4, my + ROWS * cs + 4, ink3, 'right');
+    txt(ctx, 'crowded east →', mx + COLS * WEST * cs + 4, my + ROWS * cs + 4, ink3, 'left');
+    /* funnel: rate against population */
+    const FX0 = narrow ? 46 : MW + 46, FX1 = w - 12, FT = narrow ? 350 : 28, FB = h - 30, YM = 25;
+    const xs = p => FX0 + (Math.log10(p) - 2.7) / (6.4 - 2.7) * (FX1 - FX0), ys = v => FB - Math.min(v, YM) / YM * (FB - FT);
+    panelTitle(ctx, 'rate per 100,000 a year', FX0 - 38, FT - 22);
+    yGrid(ctx, FX0, FX1, ys, [0, 5, 10, 15, 20, 25], v => String(v));
+    hline(ctx, FX0, FX1, FB, ink3);
+    [[1e3, '1k'], [1e4, '10k'], [1e5, '100k'], [1e6, '1M']].forEach(([p, s]) => { vline(ctx, xs(p), FB, FB + 4, ink3, null, 1); txt(ctx, s, xs(p), FB + 6, ink3, 'center'); });
+    txt(ctx, 'people', FX1, FB + 18, ink3, 'right');
+    CT.forEach(t => { if (!on.has(t)) { ctx.fillStyle = ink3; ctx.globalAlpha = .5; dot(ctx, xs(t.pop), ys(t[key]), 2.2); } });
+    ctx.globalAlpha = 1;
+    on.forEach(t => { ctx.fillStyle = acc; dot(ctx, xs(t.pop), ys(t[key]), 3); });
+    const med = a => { const s = a.slice().sort((p, q) => p - q); return s[Math.floor(s.length / 2)]; };
+    const hp = med([...on].map(t => t.pop)), ap = med(CT.map(t => t.pop)), nw = [...on].filter(t => t.west).length, cw = CT.filter(t => t.west).length;
+    $('#mpRead').innerHTML = `${comma(NC)} counties, ${comma(cw)} of them in the west. The ${NH} highlighted (${hi ? 'highest' : 'lowest'} ${mode === 'raw' ? 'observed rates' : 'shrunk estimates'}): ` +
+      `<b>${nw} in the west</b>; their median population is <b>${comma(hp)}</b>, against ${comma(ap)} for all counties. True rates have no pattern at all.`;
+  }
+  $('#mpNew').addEventListener('click', () => { decade(); draw(); });
+  $$('[data-mp]').forEach(b => b.addEventListener('click', () => { mode = b.dataset.mp; pressSeg('[data-mp]', 'mp', mode); draw(); }));
+  $$('[data-mh]').forEach(b => b.addEventListener('click', () => { hi = b.dataset.mh === 'hi'; pressSeg('[data-mh]', 'mh', b.dataset.mh); draw(); }));
+  decade(); draw(); redraws.push(draw);
+})();
+
+/* ---------- 5. quiz ---------- */
+(function(){
+  const Q = [
+    {s: 'Predict: one player hits .350 in 45 at-bats, another hits .350 in 450. With the same group behind them, whose estimate is pulled further toward the group average?',
+     o: ['The one with 45 at-bats', 'The one with 450 at-bats', 'Both the same: they have the same average'], a: 0,
+     e: 'Luck is a much bigger part of a 45-at-bat average, so it is trusted less and pulled further. Noisy estimates shrink more.'},
+    {s: 'Shrinkage cut the total squared error of the 18 forecasts from .075 to .021. Which reading is <em>wrong</em>?',
+     o: ['Taken together, the shrunk estimates were much closer to the rest of the season', 'Every player’s shrunk estimate was closer than his raw average', 'The raw averages overrated the hot starters and underrated the slow ones'], a: 1,
+     e: 'Shrinkage was closer for 16 of the 18, not all of them. Its guarantee is for the total error, not for each estimate.'},
+    {s: 'On a map of observed county cancer rates, both the highest and the lowest rates are in thinly populated counties. Why?',
+     o: ['Rural life is both healthier and riskier', 'Small counties’ rates swing the most from chance alone', 'Big counties report their deaths more carefully'], a: 1,
+     e: 'With few people, one death more or less moves the rate a long way, so small counties fill both ends of the ranking even when the true rates are the same everywhere.'},
+    {s: 'You switch the map to shrunk estimates. Where do the highest estimates now tend to be?',
+     o: ['In the small counties, as before', 'Spread evenly over the map', 'In the big counties'], a: 2,
+     e: 'Small counties are pulled almost all the way to the middle, so only big counties, with enough data to hold an unusual rate, can stand out. Shrinkage has an artifact of its own.'},
+    {s: 'Suppose the 18 averages had been spread far more widely than luck alone could explain. The James–Stein estimates would be pulled toward .265…',
+     o: ['less', 'more', 'by the same 79%'], a: 0,
+     e: 'A wider spread means more of it is real talent, so each player’s own record is trusted more and pulled in less.'},
+    {s: 'Efron and Morris shrank the share of foreign cars in Chicago (9 of 45) together with the 18 batting averages, pulling it from .200 to .251. What is the catch?',
+     o: ['The theorem fails for 19 numbers', 'The total error is still expected to be lower, but there is no reason to pull a car share toward batting averages', 'Car shares can’t be estimated from 45 cars'], a: 1,
+     e: 'Stein’s guarantee is about the total. Shrinkage only makes sense for each estimate when the things pooled are alike.'},
+    {s: 'Shrinking a 45-at-bat average 79% of the way toward .265 is the same as adding roughly how many at-bats of .265 hitting to his record?',
+     o: ['About 12', 'About 45', 'About 168'], a: 2,
+     e: 'Keeping 21% means his 45 at-bats carry 21% of the weight: 45 / (45 + 168) ≈ 0.21. The prior counts as 168 pretend at-bats.'}
+  ];
+  XP.quiz(Q);
+})();
+})();
+</script>
+</body>
+</html>
