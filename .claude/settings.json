@@ -1,0 +1,20 @@
+{
+  "effortLevel": "medium",
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "medium"
+    }
+  },
+  "permissions": {
+    "deny": [
+      "Read(**/assets/digits.js)",
+      "Read(**/assets/digits32.js)",
+      "Read(**/assets/digit-maps.js)",
+      "Read(**/assets/digit-parts.js)",
+      "Read(**/assets/portrait.js)",
+      "Read(**/assets/voices.js)",
+      "Read(**/assets/europe-genes.js)",
+      "Read(**/assets/quotes.js)"
+    ]
+  }
+}

@@ -9,6 +9,7 @@ Checks that:
   - every .html page under a category folder is in the catalog;
   - every explainer page loads the shared site files;
   - every relative link and src in every page resolves, including #anchors;
+  - no TODO is left in a catalog entry or a page (from tools/new.py);
   - every topic has light and dark card images (warning only).
 Exits with status 1 if anything other than a warning fails.
 """
@@ -63,6 +64,8 @@ def main():
             for field in ("title", "path", "summary"):
                 if not t.get(field):
                     errors.append(f"catalog: '{t['id']}' has no {field}")
+            if "TODO" in json.dumps(t):
+                errors.append(f"catalog: '{t['id']}' still has a TODO")
             p = ROOT / t["path"]
             paths.add(p.resolve())
             if not p.is_file():
@@ -81,6 +84,8 @@ def main():
         if p.parent != ROOT and p.resolve() not in paths:
             errors.append(f"{rel}: not listed in assets/catalog.js")
         text = p.read_text()
+        if "TODO" in text:
+            errors.append(f"{rel}: {text.count('TODO')} TODO(s) left (grep -n TODO {rel})")
         if p.resolve() in paths:
             for need in ("assets/site.css", "assets/explainer.css", "assets/catalog.js", "assets/site.js", "assets/explainer.js"):
                 if need not in text:

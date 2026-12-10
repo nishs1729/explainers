@@ -412,6 +412,23 @@
     return gPDF(x1 * 0.03, a, l);
   }
 
+  /* ---------- common page helpers (were copied into many pages) ---------- */
+  /* seeded PRNG (mulberry32): const r = rng(7); r() → [0,1) */
+  function rng(seed) {
+    let s = seed >>> 0;
+    return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  function txt(ctx, s, x, y, color, align, font, base) {
+    ctx.font = font || '11px ' + MONO; ctx.fillStyle = color; ctx.textAlign = align || 'left'; ctx.textBaseline = base || 'top'; ctx.fillText(s, x, y);
+  }
+  function panelTitle(ctx, s, x, y, color) { txt(ctx, s, x, y, color || C('--ink-2'), 'left', '600 12px ' + MONO); }
+  function ring(ctx, x, y, r, color, lw) { ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lw || 1.5; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke(); ctx.restore(); }
+  function hline(ctx, x0, x1, y, color, lw) { ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lw || 1; ctx.beginPath(); ctx.moveTo(x0, Math.round(y) + .5); ctx.lineTo(x1, Math.round(y) + .5); ctx.stroke(); ctx.restore(); }
+  function seg(ctx, x0, y0, x1, y1, color, lw, dash, alpha) {
+    ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lw || 1; if (dash) ctx.setLineDash(dash); if (alpha != null) ctx.globalAlpha = alpha;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.restore();
+  }
+
   /* ---------- quiz runner ---------- */
   function quiz(Q, opts) {
     opts = opts || {};
@@ -452,6 +469,7 @@
     erfc, Phi, lf, lgam, gammaln: lgam, lchoose, gammaPQ, gammaP, gammaQuantile, gPDF, gCDF, gQ,
     phi, nPDF, poisPMF, betacf, ibeta, expS, gammaS, poisS,
     nf, fmtSig, pp, pickBtns, onScreen, histDraw, gYmax,
+    rng, txt, panelTitle, ring, hline, seg,
     quiz
   };
 

@@ -18,7 +18,7 @@
 - [x] [A Field Guide to Distributions](https://nishs1729.github.io/explainers/probability/field-guide.html)
 
 ## Statistics
-See [Statistics: how every page works](#statistics-conventions) first.
+See [docs/conventions-statistics.md](docs/conventions-statistics.md) first.
 
 ### Learning from data
 - [x] [1. Is that pattern real?](https://nishs1729.github.io/explainers/statistics/is-it-real.html)
@@ -68,7 +68,8 @@ See [Statistics: how every page works](#statistics-conventions) first.
 - [ ] [37. A field guide to tests](#test-guide)
 
 ## Data science
-See [Dimensionality reduction: how these pages work](#dimred-conventions) first.
+
+See [docs/conventions-dimred.md](docs/conventions-dimred.md) first.
 
 ### Dimensionality reduction
 - [x] [38. Matrices as transformations](https://nishs1729.github.io/explainers/data-science/transformations.html)
@@ -85,98 +86,7 @@ See [Dimensionality reduction: how these pages work](#dimred-conventions) first.
 
 # Statistics
 
-<a id="statistics-conventions"></a>
-## Statistics: how every page works
-
-Probability pages are each about *a thing* (a distribution). Statistics pages are each about
-*a way of reasoning*, so they are built differently. These rules apply to all 37 statistics pages; the
-per-page entries below only list what is specific to each page.
-
-### One idea per page
-- Every page has a single central idea, stated in one sentence (the **Idea** line below).
-  If a section doesn't serve that idea, it belongs on another page.
-- 5–7 sections, **one centrepiece widget** (marked ★) that carries the idea, plus 1–3 small
-  supporting widgets. Shorter than the probability pages.
-
-### Page anatomy (in this order)
-1. **Hook.** Open with the concrete question or true story (the **Hook** line). No jargon in
-   the first screen; the concept gets its name only once the reader needs it.
-2. **Predict.** Before any reveal, the reader commits a guess: drags a marker, picks an answer,
-   types a number (the **Predict first** line). Afterwards, show their guess next to the truth.
-3. **Simulate.** Answer the question by brute force: sampling, shuffling, resampling, live in
-   the browser. This is where the idea is *felt*.
-4. **Shortcut.** Only now the formula or named test, presented as a fast approximation to the
-   simulation the reader just watched. Overlay formula and simulation in one chart.
-5. **When it fails / how it fools you.** Assumptions, misreadings, the trap.
-6. **Uses** and **quiz.** The quiz always includes one "predict" question and one
-   "which of these readings is wrong" question.
-
-### Simulation first
-- Resampling (bootstrap, shuffling) is introduced on pages 5–6, *before* any named test.
-  Every later test (t, χ², F, regression slopes) is shown next to its shuffle/bootstrap
-  equivalent so the reader sees they agree.
-- Downey's frame, used throughout: *every test is the same test*: compute a number from the
-  data, build the world where nothing is going on, see where your number lands.
-
-### Games and interaction patterns (reused across pages)
-- **Line-up:** 20 small plots, 19 made by chance and one real; click the real one.
-  Used on pages 1, 26, 29, 31.
-- **Predict slider:** drag where you think the answer is, then reveal.
-- **Scoreboard:** the reader makes many decisions; the page tallies their hits and misses.
-  Used on pages 9, 10, 22.
-- **Cheat sandbox:** the reader tries to get a "result" out of noise. Pages 14, 32.
-- **Your own data:** most centrepieces have a "use my data" mode: draw a population, paste
-  numbers, or flip a real coin and type the results.
-
-### Running datasets (the cast)
-Introduced on page 1, reused everywhere so the reader never re-learns a context. Embed the
-same numbers on every page that uses them.
-- **Button test (A/B):** a website tests its gray button (A) against an orange one (B).
-  A: 1,000 visitors, 50 clicks (5.0%). B: 1,000 visitors, 64 clicks (6.4%).
-  Deliberately *ambiguous*: two-proportion z ≈ 1.35, p ≈ 0.21 by shuffling (0.18 by formula), yet with flat priors
-  P(B better) ≈ 0.91. Needs ~4,300 per arm for 80% power. Pages 1, 6–10, 12, 18, 20, 36.
-- **Sleep trial:** the real Cushny & Peebles (1905) data that Student used in 1908
-  (R's `sleep` dataset): extra hours of sleep for 10 patients on two drugs.
-  Drug 1: 0.7, −1.6, −0.2, −1.2, −0.1, 3.4, 3.7, 0.8, 0.0, 2.0.
-  Drug 2: 1.9, 0.8, 1.1, 0.1, −0.1, 4.4, 5.5, 1.6, 4.6, 3.4.
-  Paired differences: mean 1.58, t ≈ 4.06 (df 9). Small n makes it perfect for exact
-  shuffles (2¹⁰ = 1,024 sign flips) and for t. Pages 4, 5, 6, 11, 20.
-- **Heights:** Galton's family records as transcribed by Hanley (2004), the `GaltonFamilies`
-  dataset: 205 families, 934 adult children (481 sons). Mid-parent = (father + 1.08 × mother)/2.
-  Sons vs mid-parent: r = 0.48. The full data is in `assets/datasets.js` as a compact string
-  (father, mother, children in tenths of an inch; daughters negative), along with the sleep
-  trial; load it rather than copying it. Pages 1, 26–30, 36.
-
-### Visual language (consistent on every page)
-- Same theme tokens as the probability pages. **Real data** = `--accent`; **chance /
-  simulated** worlds = `--ink-3` (muted gray); **the reader's own guess or data** = `--gold`;
-  right/wrong = `--one`/`--zero`. Coin heads/tails = `--one`/`--zero`.
-- The observed value is always a solid vertical line in `--accent` (its mirror for two-sided
-  comparisons dashed); null-distribution bars beyond it turn `--accent`.
-- In a line-up all panels are drawn in `--ink-2` until the reveal; then the real one turns
-  `--accent` and a wrong pick is outlined in `--zero`.
-- Individual observations are dots; collections of statistics are histograms that build up
-  live as samples arrive (never appear all at once).
-
-### Words and notation
-- Say "chance alone" before "null hypothesis", "how much it wobbles" before "standard
-  error"; introduce the technical term in bold right after the plain one, once.
-- n, x̄, s, θ (true value), θ̂ (estimate), SE. Bayesian pages: prior, likelihood, posterior.
-- American spelling on the pages, as in the probability series.
-
-### Accuracy
-- Every historical number (polio trial, Challenger, AF447, Berkeley, tank counts…) is checked
-  against the cited source before publishing, and the source is named on the page.
-- The usual simplified tellings (Wald's bombers, Mendel) say so where the record is more
-  nuanced.
-
-### Catalog
-- Category `statistics`, folder `statistics/`, file name = the anchor id below
-  (`statistics/is-it-real.html`, …). `chi-square-tests` keeps its `-tests` suffix so ids
-  stay unique across the site.
-- Series: **Learning from data** (1–15), **Bayesian inference** (16–25, with Likelihood as
-  its first step), **Relationships and regression** (26–35). The two capstones (36–37) are
-  standalone.
+See [docs/conventions-statistics.md](docs/conventions-statistics.md) for how every statistics page works.
 
 ---
 
@@ -565,114 +475,4 @@ shown with its bootstrap and shuffle counterparts.
 
 # Data science
 
-<a id="dimred-conventions"></a>
-## Dimensionality reduction: how these pages work
-
-The statistics pages are about ways of reasoning under chance. These pages are about
-**shape**: a dataset is a cloud of points, and most of what we do to it is move, squash or
-redraw that cloud. The intuition is geometric, so it is taught by *watching space move* and
-*moving it yourself*. Every rule in [Statistics: how every page works](#statistics-conventions)
-still applies (one idea per page, hook → predict → … → uses and quiz, the visual language,
-plain words first, accuracy, the line-up and scoreboard patterns). Only the additions and
-changes are listed here.
-
-### Page anatomy: "Simulate" becomes "Move it"
-1. **Hook** and **Predict**, as before.
-2. **Move it.** Before any formula, the reader moves the geometry: drags arrows, spins a
-   line, turns a 3-D cloud, flattens a picture. The algorithm is then *played* as an
-   animation from where the reader left off, so their attempt and the answer share one
-   picture.
-3. **Name it.** The matrix, eigenvector or formula arrives as a name for the motion the
-   reader just watched. Symbols are coloured like the objects they stand for (below).
-4. **When it fails / how it fools you**, **uses**, **quiz**, as before.
-
-### The 2 → 3 → many ladder
-Every page meets its idea three times: in **2-D**, where everything is visible; in **3-D**,
-on a cloud the reader can orbit by dragging; and in **many dimensions**, where only shadows,
-summaries and reconstructions can be shown. The reader should feel that the 2-D picture
-*was* the high-dimensional idea, just small enough to see.
-
-### The stage (shared component)
-One reusable widget, `assets/stage.js`, used by every page in the series (38–46) and meant
-for the planned neural-network page too, so every transformation looks and behaves the same.
-Linear algebra (symmetric eigen, truncated SVD) is in `assets/linalg.js`.
-- Background grid, the two basis arrows **î** and **ĵ** (three in 3-D), a unit circle, an
-  optional data layer (points, a doodle, or an image), and a live matrix readout.
-- **Two-way binding.** Drag an arrow tip and the matrix entries change; type an entry and
-  the arrow moves.
-- **Ghost.** The untransformed grid stays behind, faint, so "before" is always visible.
-- **Scrubber.** Every animation can be paused and dragged back and forth with a time slider.
-  Replay and step buttons are always present.
-- **Identity kept.** Points keep their colour and identity through every move. Clicking a
-  point highlights it on every linked panel. Optional faint trails show where points went.
-- **3-D mode.** Drag to orbit, double-click to reset the view. Projections play as points
-  sliding along their drop lines onto the plane or line.
-
-### Motion rules (the Manim feel)
-These pages use the visual style of 3Blue1Brown's Manim, built live in the browser, not as
-video, so the reader can always step in.
-- **Never jump.** Every change of view (applying a matrix, switching coordinates, rotating
-  onto principal components, switching a distance metric) animates from the old state to the
-  new one. Default 1.2 s, ease-in-out.
-- **Straight paths by default.** Points travel along straight lines (the map moves through
-  (1−t)I + tA), which is what Manim does and which is honest about area: a reflection visibly
-  squashes through zero area on its way. Pure rotations are the exception and turn rigidly
-  (the angle is interpolated).
-- **Staged decompositions.** A product of matrices plays one factor at a time, with a step
-  label ("rotate", "stretch", "rotate") and the matching factor highlighted in the formula.
-  The end state is checked against the one-shot map by overlaying the two.
-- **Colour links symbols to geometry.** The first matrix column, the image of î, the first
-  eigenvector and PC1 all use `--axis-1`; the second set uses `--axis-2`; the third uses
-  `--axis-3`. In KaTeX formulas the matching entries and symbols take those colours, so the
-  reader can see which number moves which arrow.
-- **Reduced motion.** Under `prefers-reduced-motion` animations become instant cuts, but the
-  scrubber stays, so the in-between states are still available on demand.
-
-### Visual language (additions)
-- New theme tokens `--axis-1`, `--axis-2`, `--axis-3` for basis arrows, eigenvectors and
-  components (light and dark versions, distinct from `--one`/`--zero`, which keep meaning
-  right/wrong).
-- Real data `--accent`, chance or noise `--ink-3`, the reader's attempt `--gold`, as before.
-  The reader's attempt is always drawn next to the algorithm's answer.
-- Projection drop lines and residuals: dashed `--ink-3`. Lost variance or reconstruction
-  error is always shown as a quantity (a bar or meter), never only described.
-- Image data (digits, photographs) is drawn in grayscale. Components that can be negative
-  use a diverging scale (`--axis-1` positive, `--axis-2` negative) with zero as the page
-  background.
-
-### Running datasets (the cast for this series)
-Each dataset lives in its own file in `assets/` and is loaded, not copied; files built from
-outside sources are made by a script in `tools/` whose header names the source.
-- **Heights** (from the statistics cast, `datasets.js`): sons vs mid-parent as the standard
-  2-D cloud (r = 0.48). Pages 38–41.
-- **Palmer penguins:** 344 penguins, 3 species, 4 measurements (bill length, bill depth,
-  flipper length, body mass; 333 complete). Gorman, Williams & Fraser (2014); CC0 via the
-  `palmerpenguins` package (`penguins.js`). The standard 3-D/4-D cloud with labels the
-  methods never see. Pages 41, 42, 44.
-- **Handwritten digits:** the UCI optical digits set (1,797 images, 8 × 8 pixels, 0–16
-  ink; `digits.js`, and the first 300 as full 32 × 32 bitmaps in `digits32.js`). The
-  standard "many dimensions" dataset: 64 numbers per point, and every point can be drawn.
-  Pages 41, 43, 44, 45.
-- **Cities:** latitude and longitude of about 15 European and 15 world cities. Distances are
-  computed great-circle, so they are exact and need no source table. Page 42.
-- **Dune meadows:** 20 sites × 30 plant species (Jongman, ter Braak & van Tongeren 1987;
-  R `vegan::dune`). The standard ecological distance table. Page 42.
-- **A photograph:** a public-domain portrait of Francis Galton by Eveleen Myers (grayscale,
-  256 × 256, `portrait.js`), linking back to the heights. Page 40.
-- **Two voices:** 8 s each of two LibriVox readings (public domain; `voices.js`). Page 45.
-- **European genomes:** the top 10 principal components of 1,387 Europeans published with
-  Novembre et al. (2008), plus an outline map (`europe-genes.js`). Page 46.
-
-### Compute
-- Everything runs live in the browser where it can: matrices up to 64 × 64, PCA on the
-  datasets above, exact t-SNE up to about 500 points, ICA on two signals.
-- Heavier runs (t-SNE and UMAP on all 1,797 digits, NMF on the digits) are precomputed by
-  `tools/maps.py` and `tools/parts.py` into `digit-maps.js` and `digit-parts.js`. Each page with a precomputed result also has a live
-  version on a subsample, so the reader can still change the settings.
-
-### Catalog
-- Category `data-science`, folder `data-science/`, file name = the page id
-  (`data-science/pca.html`, …). Series **Dimensionality reduction** (38–46). Numbering
-  continues from the statistics series so cross-references like "page 26" stay unique.
-- Assumes the probability series and statistics pages 1–16 and 26–28 (Normal, Correlation,
-  Least squares, Regression to the mean). No prior linear algebra: page 38 builds it.
+See [docs/conventions-dimred.md](docs/conventions-dimred.md) for how these pages work.

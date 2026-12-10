@@ -30,8 +30,13 @@ assets/
 probability/            one folder per category, one file per topic
   bernoulli.html …
 statistics/, data-science/
+docs/
+  conventions-*.md      how every statistics / dimensionality-reduction page is built
+  xp-lib.md             reference for XP.lib, XP.data, XP.stage, CSS classes and theme tokens
 tools/
-  check.py              checks catalog, files and every link/#anchor
+  new.py                scaffolds a page from its plan.md entry and does the catalog/plan bookkeeping
+  entry.py              sets a catalog entry's summary, tags and preview from the command line
+  check.py              checks catalog, files, every link/#anchor, and leftover TODOs
   thumbs.py             regenerates the card images with headless Chrome
   verify.py             runs headless-Chrome runtime & visual diff checks
   portrait.py           rebuilds assets/portrait.js from the source photograph
@@ -47,6 +52,17 @@ and widget scripts; shared theme tokens (`--bg`, `--ink`, `--accent`, …),
 components, and chart helpers come from `assets/`.
 
 ## Adding an explainer
+
+Quick way, for a page planned in `plan.md`:
+
+1. `python3 tools/new.py <id>` writes a skeleton `<category>/<id>.html` from the
+   plan entry, adds it to `assets/catalog.js` and its series, links it from the
+   previous page, and ticks it off in `plan.md`.
+2. Fill in every `TODO` in the page, then
+   `python3 tools/entry.py <id> --summary "…" --tags "a|b|c" --click "#heroGo"`.
+3. `python3 tools/verify.py <id>`, `python3 tools/check.py`, `python3 tools/thumbs.py <id>`.
+
+By hand:
 
 1. Write the page at `<category>/<topic>.html`. Link other pages relatively
    (`binomial.html`, `../probability/binomial.html`).
