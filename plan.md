@@ -47,7 +47,7 @@ See [docs/conventions-statistics.md](docs/conventions-statistics.md) first.
 - [x] [20. Credible intervals](https://nishs1729.github.io/explainers/statistics/credible-intervals.html)
 - [x] [21. Comparing models](https://nishs1729.github.io/explainers/statistics/model-comparison.html)
 - [x] [22. Shrinkage](https://nishs1729.github.io/explainers/statistics/shrinkage.html)
-- [ ] [23. MCMC](#mcmc)
+- [x] [23. MCMC](https://nishs1729.github.io/explainers/statistics/mcmc.html)
 - [ ] [24. ⚠ The prosecutor's fallacy](#prosecutors-fallacy)
 - [ ] [25. 📖 Finding Air France 447](#air-france-447)
 
@@ -95,28 +95,6 @@ See [docs/conventions-statistics.md](docs/conventions-statistics.md) for how eve
 
 Probability as degree of belief, updated by data. Uses the Beta page heavily. Every page
 shows, somewhere, the frequentist answer next to the Bayesian one.
-
-<a id="mcmc"></a>
-### **23. MCMC**
-
-> **Idea:** when you can't compute a posterior, you can explore it by a random walk that visits each region in proportion to its probability.
->
-> **Hook:** "How do you map a landscape you can only feel one step at a time?"
->
-> **Predict first:** after 200 steps, will the walker's histogram match the target? (Usually not yet.)
->
-> **Sections:**
->   - **Why we need it**: posteriors with no formula
->   - **The Metropolis walk**: propose, compare heights, accept or stay
->   - **The histogram becomes the posterior**
->   - **Tuning**: step size, burn-in, stuck chains, multiple chains
->   - Uses, quiz
->
-> **Widgets:**
->   - ★ Metropolis walker on a 2-D posterior landscape: trail, accept/reject flashes, histogram on the margins; step-size slider; a two-peak target to show it getting stuck
->   - Trace plots: good vs bad mixing
->
-> **Links:** builds on Updating beliefs, Shrinkage (a model that needs MCMC). Metropolis et al. (1953).
 
 <a id="prosecutors-fallacy"></a>
 ### **24. ⚠ The prosecutor's fallacy**

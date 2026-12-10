@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MCMC — a visual introduction</title>
+<script>try{var t=localStorage.getItem('xp-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/explainer.css">
+<style>
+/* page 23 */
+.sw.bar{width:10px;height:10px;border-radius:2px}
+ol.steps{margin:10px 0 14px 1.2em}
+ol.steps li{margin:4px 0}
+</style>
+<script src="../assets/catalog.js" defer></script>
+<script src="../assets/site.js" defer></script>
+</head>
+<body>
+<main>
+
+<header class="hero">
+  <p class="kicker">A visual introduction</p>
+  <h1>MCMC</h1>
+  <p class="lede">You are on a hillside in thick fog, with an altimeter. You cannot see the land. You can only read the height where you stand, and take a step. Your job is not to find the summit but to make a map: to spend time in each place in proportion to how high it is. How do you map a landscape you can only feel one step at a time? A Bayesian posterior is exactly this kind of landscape, and this page maps it by wandering.</p>
+  <div class="hero-play" id="heroPlay">
+    <p class="ask">A walker follows one simple rule (you will meet it below) and keeps a tally of where it has stood. Over a long walk, the tally takes the shape of the landscape. After 200 steps, will it match yet?</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Your prediction">
+        <button class="btn" data-hg="yes" aria-pressed="false">Yes, already</button>
+        <button class="btn" data-hg="no" aria-pressed="false">Not yet</button>
+      </div>
+    </div>
+    <canvas id="heroChart" style="height:360px" role="img" aria-label="Top: a one-dimensional landscape with a big hill on the left and a smaller hill on the right, hidden until the walk ends; dots show the heights the walker has felt. Bottom: a histogram of where the walker has stood, with the true landscape drawn over it after the walk."></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--ink-3)"></i><span>heights the walker felt</span></span>
+      <span><i class="sw bar" style="background:var(--ink-3)"></i><span>the walker’s tally</span></span>
+      <span><i class="sw line" style="border-color:var(--accent)"></i><span>the true landscape (shown after the walk)</span></span>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="heroGo" disabled>Walk 200 steps</button>
+      <button class="linkbtn" id="heroSkip">skip the guess</button>
+    </div>
+    <p class="hint" id="heroHint" aria-live="polite">Pick an answer, then walk.</p>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#why-we-need-it">Why we need it</a></li>
+    <li><a href="#the-metropolis-walk">The Metropolis walk</a></li>
+    <li><a href="#the-histogram-becomes">The histogram becomes the posterior</a></li>
+    <li><a href="#tuning">Tuning, and how it fools you</a></li>
+    <li><a href="#uses">Where you will meet it</a></li>
+  </ol>
+</nav>
+
+<!-- 1 -->
+<section id="why-we-need-it">
+  <div class="secnum">01</div>
+  <h2>Why we need it</h2>
+  <p>On the earlier Bayesian pages every posterior could be drawn exactly. <a href="bayes-theorem.html">Bayes’ rule</a> says the posterior is the prior times the likelihood, divided by one number: the total of prior × likelihood over every possible value.</p>
+  $$\text{posterior}(\theta) = \frac{\text{prior}(\theta) \times \text{likelihood}(\theta)}{\text{total over every possible }\theta}$$
+  <p>The top is easy. For any one candidate value you can work it out in a moment: that is the height of the landscape at one spot. The bottom is the hard part. For a coin’s bias, θ is one number, and you can add up the top over a grid of 100 candidate values. For the button test there are two click rates, so the grid is 100 × 100. Every extra unknown multiplies the work by 100.</p>
+
+  <div class="widget">
+    <p class="widget-title">The grid explodes</p>
+    <div class="controls">
+      <label class="ctrl">unknown numbers <input type="range" id="grD" min="1" max="20" step="1" value="2"><output id="grDOut"></output></label>
+      <div class="seg" role="group" aria-label="Examples">
+        <button class="btn" data-gd="1" aria-pressed="false">a coin’s bias (1)</button>
+        <button class="btn" data-gd="2" aria-pressed="false">the button test (2)</button>
+        <button class="btn" data-gd="20" aria-pressed="false">the 18 players (20)</button>
+      </div>
+    </div>
+    <canvas id="grChart" style="height:140px" role="img" aria-label="A bar on a logarithmic scale showing how many heights a grid of 100 values per unknown needs, against markers for one second, one day, one year and the age of the universe at a billion heights per second."></canvas>
+    <div class="readout" id="grRead" aria-live="polite"></div>
+  </div>
+
+  <p>The <a href="shrinkage.html">shrinkage</a> model on the previous page has 20 unknowns: the true averages of the 18 players, plus the league’s average and how much players really differ. A grid of 100 values each is 10<sup>40</sup> heights. No computer will ever add them up. Algebra sometimes finds the total for you (that is what the Beta priors of the earlier pages were for), but most real models have no such luck.</p>
+  <p>So we give up on the exact map and settle for something that turns out to be just as useful: a big bag of samples, drawn so that each region turns up in proportion to its probability. The average of the samples estimates the posterior mean; the middle 95% of them is a <a href="credible-intervals.html">credible interval</a>. The question is how to draw them without ever knowing the total.</p>
+</section>
+
+<!-- 2 -->
+<section id="the-metropolis-walk">
+  <div class="secnum">02</div>
+  <h2>The Metropolis walk</h2>
+  <p>In 1953 five physicists at Los Alamos (Nicholas Metropolis, Arianna and Marshall Rosenbluth, and Augusta and Edward Teller) needed exactly this. They were simulating a gas of a few hundred hard disks, where the probability of each arrangement is known only up to an impossible total. Their recipe, run on the laboratory’s MANIAC computer, is a walk:</p>
+  <ol class="steps">
+    <li><strong>Stand</strong> somewhere.</li>
+    <li><strong>Propose</strong> a step: a random jump to a nearby spot.</li>
+    <li><strong>Compare heights.</strong> If the new spot is higher, move there. If it is lower, move only with probability equal to new height ÷ old height; otherwise stay where you are.</li>
+    <li><strong>Write down</strong> where you are now, even if you stayed, and go back to step 2.</li>
+  </ol>
+  $$\text{move with probability } \min\!\left(1,\ \frac{p(\theta_\text{new})}{p(\theta_\text{now})}\right)$$
+  <p>The rule only ever uses the ratio of two heights. The impossible total divides both, so it cancels: prior × likelihood is all you need. Multiply the whole landscape by a thousand and the walk does not change.</p>
+
+  <div class="widget">
+    <p class="widget-title">One step at a time</p>
+    <div class="controls">
+      <button class="btn primary" id="stStep">Propose a step</button>
+      <button class="btn" id="stRun">Take 100 steps</button>
+      <button class="linkbtn" id="stReset">start over</button>
+    </div>
+    <canvas id="stChart" style="height:290px" role="img" aria-label="The landscape from the top of the page, with the walker’s current spot and a proposed spot, their heights, and a bar showing the chance of moving with a random draw that decides it."></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--ink)"></i><span>here</span></span>
+      <span><i class="sw dot" style="background:var(--ink-2)"></i><span>proposed spot</span></span>
+      <span><i class="sw bar" style="background:var(--one)"></i><span>draws that move</span></span>
+      <span><i class="sw bar" style="background:var(--zero)"></i><span>draws that stay</span></span>
+    </div>
+    <div class="readout" id="stRead" aria-live="polite"></div>
+  </div>
+
+  <p>Two details matter. A walker that only went uphill would climb to a summit and stay there: it would find the single most likely value, not the map. The occasional downhill step is what makes it explore. And a rejected step still counts: the walker writes down its current spot again. Those repeats are how high places get their extra weight.</p>
+  <p>Each step depends only on where the walker is now, which makes the sequence a <strong>Markov chain</strong>; the dice make it <strong>Monte Carlo</strong>, after the casino. Together: <strong>Markov chain Monte Carlo</strong>, or MCMC. W. K. Hastings extended the rule in 1970 to proposals that are not symmetric, and statisticians took it up widely after Alan Gelfand and Adrian Smith showed in 1990 what such sampling could do for Bayesian models.</p>
+</section>
+
+<!-- 3 -->
+<section id="the-histogram-becomes">
+  <div class="secnum">03</div>
+  <h2>The histogram becomes the posterior</h2>
+  <p>Here is the walk in two dimensions. The shading is the true landscape, worked out on a fine grid, which is possible here only because there are just two unknowns. The walker cannot see it. The bars along the edges are the walker’s tally; the lines are what the tally should become.</p>
+  <p>The first landscape is a real posterior: the two numbers behind the <a href="shrinkage.html">shrinkage</a> page, from the same 18 batting averages. Across is μ, the league’s true average; up is τ, how much the players’ true talents really differ.</p>
+
+  <div class="widget">
+    <p class="widget-title">★ A walker on a posterior landscape</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Landscape">
+        <button class="btn on" data-mt="baseball" aria-pressed="true">the 18 players</button>
+        <button class="btn" data-mt="ridge" aria-pressed="false">a narrow ridge</button>
+        <button class="btn" data-mt="hills" aria-pressed="false">two hills</button>
+      </div>
+      <label class="ctrl">step size <input type="range" id="mwS" min="0" max="10" step="1" value="6"><output id="mwSOut"></output></label>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="mwRun">Run</button>
+      <button class="btn" id="mwStep">One step</button>
+      <div class="seg" role="group" aria-label="Speed">
+        <button class="btn" data-mw="1" aria-pressed="false">slow</button>
+        <button class="btn on" data-mw="25" aria-pressed="true">fast</button>
+        <button class="btn" data-mw="400" aria-pressed="false">faster</button>
+      </div>
+      <button class="linkbtn" id="mwReset">start over</button>
+    </div>
+    <canvas id="mwChart" style="height:480px" role="img" aria-label="A shaded two-dimensional landscape with a walker’s path, its recent accepted and rejected proposals, and histograms of its positions along the top and right edges compared with the true marginal curves."></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--ink-2)"></i><span>walker’s samples</span></span>
+      <span><i class="sw line" style="border-color:var(--one)"></i><span>accepted step</span></span>
+      <span><i class="sw dot" style="background:var(--zero)"></i><span>rejected proposal</span></span>
+      <span><i class="sw line" style="border-color:var(--accent)"></i><span>true landscape, from the grid</span></span>
+    </div>
+    <div class="readout" id="mwRead" aria-live="polite"></div>
+  </div>
+
+  <p>Run the 18 players for a few thousand steps. The walker’s average for τ settles near .032, close to the talent spread of .034 that James and Stein’s rule found on the shrinkage page, and its tally of τ piles up against zero: the data cannot rule out that the players are all the same hitter. A grid could tell you this too, in two dimensions. In twenty, only the walker can.</p>
+  <p>Now try the narrow ridge. Round steps fit badly along a thin diagonal: big ones fall off the sides, small ones take ages to travel its length. On two hills, with steps of 0.5, the walker finds one hill and stays there. Its tally looks smooth and confident, and it is wrong about the other hill. At 1 it crosses only now and then, so the split between the hills stays wrong for a long time. At 3 or 5 it jumps the valley often, at the price of rejecting most proposals.</p>
+
+  <div class="callout">
+    <p><strong>Why it works.</strong> Take two spots, A higher than B. Once the walker’s time is spread in proportion to height, it stands at A a share p(A) of the time, and from there a proposal to B is accepted with probability p(B)/p(A). So the flow from A to B is \(p(A) \cdot \tfrac{p(B)}{p(A)} = p(B)\). From B, a proposal to A is always accepted, so the flow back is \(p(B) \cdot 1 = p(B)\). The flows balance for every pair of spots (<strong>detailed balance</strong>), so a spread proportional to height stays that way. From any start, the walk drifts toward that spread, as long as it can reach every region. That last condition is the catch: “can reach” is not “will reach soon”.</p>
+  </div>
+</section>
+
+<!-- 4 -->
+<section id="tuning">
+  <div class="secnum">04</div>
+  <h2>Tuning, and how it fools you</h2>
+  <p>The guarantee is about the long run. How long is long depends on choices the guarantee says nothing about.</p>
+  <p><strong>Step size.</strong> Too small, and nearly every step is accepted but the walker crawls, so each sample is almost a copy of the last. Too large, and proposals land far out where the landscape is low, so the walker sits still for long stretches. For a single bell-shaped hill the best step is about 2.4 times the hill’s spread, which accepts about 44% of proposals; with many unknowns the best acceptance rate drops to about 23% (Roberts, Gelman and Gilks, 1997).</p>
+  <p><strong>Effective sample size.</strong> Because neighboring samples are alike, 600 of them can carry as little information as 5 independent draws. The <strong>effective sample size</strong> says how many independent draws a chain is worth.</p>
+  <p><strong>Burn-in.</strong> The walker starts wherever you put it, often somewhere unlikely. Its first steps describe the start, not the landscape, so they are thrown away: the <strong>burn-in</strong>, or warm-up.</p>
+  <p><strong>Stuck chains and multiple chains.</strong> On two hills a small-step walker stays on the one it found, and its trace looks perfectly healthy. Nothing inside one chain warns you. So run several chains from scattered starts and compare them. Andrew Gelman and Donald Rubin’s <strong>R̂</strong> (“R-hat”) compares the spread between chains with the spread within them; it is close to 1 when they agree. Current advice is to worry when it is above 1.01 (Vehtari and colleagues, 2021).</p>
+
+  <div class="widget">
+    <p class="widget-title">Trace plots: good and bad mixing</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Experiment">
+        <button class="btn on" data-tr="size" aria-pressed="true">three step sizes</button>
+        <button class="btn" data-tr="hills" aria-pressed="false">two hills, three chains</button>
+        <button class="btn" data-tr="big" aria-pressed="false">two hills, big steps</button>
+      </div>
+      <button class="btn primary" id="trNew">Run again</button>
+    </div>
+    <canvas id="trChart" style="height:450px" role="img" aria-label="Three trace plots of a chain’s position over 800 steps, with the burn-in shaded, and beside each a histogram of the kept draws against the true curve."></canvas>
+    <div class="legend">
+      <span><i class="sw line" style="border-color:var(--ink-2)"></i><span>chain’s position at each step</span></span>
+      <span><i class="sw bar" style="background:var(--ink-3)"></i><span>kept draws</span></span>
+      <span><i class="sw line" style="border-color:var(--accent)"></i><span>true curve</span></span>
+    </div>
+    <div class="readout" id="trRead" aria-live="polite"></div>
+  </div>
+
+  <p>Modern samplers such as Stan and PyMC use <strong>Hamiltonian Monte Carlo</strong>, which reads the slope of the landscape to make long moves that are still usually accepted, and tunes its step size during warm-up. The checks are the same: look at the traces, the effective sample size and R̂. And keep their limit in mind. No diagnostic can prove that a chain has found every hill; it can only catch the failures that show.</p>
+</section>
+
+<!-- 5 -->
+<section id="uses">
+  <div class="secnum">05</div>
+  <h2>Where you will meet it</h2>
+  <div class="cards">
+    <div class="card"><h4>Hierarchical models</h4><p>Models like the shrinkage one, with an unknown for every player, school or county, are fitted with MCMC in Stan or PyMC, usually with the No-U-Turn Sampler of Hoffman and Gelman (2014).</p></div>
+    <div class="card"><h4>Physics</h4><p>Where it began: sampling arrangements of particles, or of atomic magnets in models of magnetism, whose probabilities are known only up to an enormous total.</p></div>
+    <div class="card"><h4>Evolutionary trees</h4><p>Programs such as MrBayes (Huelsenbeck and Ronquist, 2001) walk through the space of possible family trees of species, a space far too big to list.</p></div>
+    <div class="card"><h4>Cosmology</h4><p>The handful of numbers that describe the universe are estimated from the cosmic microwave background by MCMC, for example with CosmoMC (Lewis and Bridle, 2002).</p></div>
+  </div>
+
+  <h3>Check yourself</h3>
+  <div class="widget">
+    <div class="quiz" id="quiz"></div>
+    <div class="readout" id="quizScore" style="margin-top:10px" aria-live="polite"></div>
+  </div>
+
+  <p>Sources: N. Metropolis, A. W. Rosenbluth, M. N. Rosenbluth, A. H. Teller and E. Teller, “Equation of state calculations by fast computing machines”, <i>Journal of Chemical Physics</i> 21 (1953), 1087–1092. W. K. Hastings, “Monte Carlo sampling methods using Markov chains and their applications”, <i>Biometrika</i> 57 (1970), 97–109. A. E. Gelfand and A. F. M. Smith, “Sampling-based approaches to calculating marginal densities”, <i>Journal of the American Statistical Association</i> 85 (1990), 398–409. A. Gelman and D. B. Rubin, “Inference from iterative simulation using multiple sequences”, <i>Statistical Science</i> 7 (1992), 457–472. G. O. Roberts, A. Gelman and W. R. Gilks, “Weak convergence and optimal scaling of random walk Metropolis algorithms”, <i>Annals of Applied Probability</i> 7 (1997), 110–120. A. Vehtari, A. Gelman, D. Simpson, B. Carpenter and P.-C. Bürkner, “Rank-normalization, folding, and localization: an improved R̂ for assessing convergence of MCMC”, <i>Bayesian Analysis</i> 16 (2021), 667–718. M. D. Hoffman and A. Gelman, “The No-U-Turn Sampler”, <i>Journal of Machine Learning Research</i> 15 (2014), 1593–1623. The batting data are from B. Efron and C. Morris (1975), as on the shrinkage page; the two-dimensional posterior treats each 45-at-bat average as normal around the player’s true average, with flat priors on μ and τ.</p>
+  <p>Next, a misreading of conditional probability that has sent innocent people to prison: <strong>The prosecutor's fallacy</strong> (coming soon).</p>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../assets/explainer.js"></script>
+<script>
+(function(){
+'use strict';
+const {$, $$, C, clamp, comma, MONO, RM, fit, redraws, bindRange, setRange, pickBtns, setH, dot, ring, vline, hline, seg, txt, panelTitle, onScreen, gaussS, nPDF} = XP.lib;
+
+/* ---------- shared ---------- */
+const pc = (x, d) => (100 * x).toFixed(d || 0) + '%';
+const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹', sup = n => String(n).split('').map(c => SUP[+c]).join('');
+const neg = s => String(s).replace('-', '−');
+/* the one-dimensional landscape used by the hero and the stepper */
+const LO = -4, HI = 4;
+const P1 = x => (x < LO || x > HI) ? 0 : .65 * nPDF(x, -1.2, .7) + .35 * nPDF(x, 1.6, .5);
+let P1MAX = 0; for (let i = 0; i <= 800; i++) P1MAX = Math.max(P1MAX, P1(LO + i / 100));
+function curve(ctx, xs, ys, f, color, lw){
+  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lw || 2; ctx.beginPath();
+  for (let i = 0; i <= 240; i++) { const v = LO + (HI - LO) * i / 240, X = xs(v), Y = ys(f(v)); i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }
+  ctx.stroke(); ctx.restore();
+}
+
+/* ---------- hero: walk in the fog ---------- */
+(function(){
+  const cv = $('#heroChart'), NB = 32, BW = (HI - LO) / NB, STEP = .8, START = -3.5, N1 = 200, N2 = 20000, CUT = .5;
+  const TB = []; let tt = 0;
+  for (let k = 0; k < NB; k++) { let s = 0; for (let i = 0; i < 40; i++) s += P1(LO + (k + (i + .5) / 40) * BW); TB.push(s); tt += s; }
+  for (let k = 0; k < NB; k++) TB[k] /= tt;
+  const TL = TB.reduce((s, p, k) => s + (LO + (k + .5) * BW < CUT ? p : 0), 0);
+  const bin = v => clamp(Math.floor((v - LO) / BW), 0, NB - 1);
+  const go = $('#heroGo'), hint = $('#heroHint'), gb = $$('[data-hg]');
+  let x, px, n, cnt, felt, shown = false, guess = null, busy = false, stage = 0;
+  function reset(){ x = START; px = P1(x); n = 0; cnt = new Array(NB).fill(0); felt = []; }
+  reset();
+  function step(){
+    const y = x + STEP * gaussS(), py = P1(y);
+    if (felt.length < 900) felt.push(y);
+    if (py > 0 && Math.random() * px < py) { x = y; px = py; }
+    cnt[bin(x)]++; n++;
+  }
+  const overlap = () => cnt.reduce((s, c, k) => s + Math.min(c / n, TB[k]), 0);
+  const left = () => cnt.reduce((s, c, k) => s + (LO + (k + .5) * BW < CUT ? c : 0), 0) / n;
+  function walk(to, per, done){
+    busy = true; go.disabled = true;
+    const end = () => { busy = false; go.disabled = false; done(); draw(); };
+    if (RM) { while (n < to) step(); end(); return; }
+    (function f(){ for (let i = 0; i < per && n < to; i++) step(); draw(); if (n < to) setTimeout(f, 16); else end(); })();
+  }
+  function draw(){
+    const {ctx, w, h} = fit(cv), X0 = 40, X1 = w - 14, ink = C('--ink'), ink3 = C('--ink-3'), acc = C('--accent');
+    const T1 = 26, T0 = 150, B1 = 204, B0 = h - 14;
+    const xs = v => X0 + (v - LO) / (HI - LO) * (X1 - X0), ys1 = v => T0 - v / (P1MAX * 1.15) * (T0 - T1);
+    panelTitle(ctx, shown ? 'the landscape' : 'the landscape, hidden in fog', 8, 4);
+    hline(ctx, X0, X1, T0, ink3);
+    ctx.fillStyle = ink3; felt.forEach(v => { if (v > LO && v < HI) dot(ctx, xs(v), ys1(P1(v)), 1.6); });
+    if (shown) curve(ctx, xs, ys1, P1, acc, 2);
+    vline(ctx, xs(x), T0, ys1(px), ink, [3, 3], 1);
+    ctx.fillStyle = ink; dot(ctx, xs(x), ys1(px), 5);
+    if (!n) txt(ctx, 'start', xs(x), ys1(px) - 8, ink, 'center', '11px ' + MONO, 'bottom');
+    panelTitle(ctx, n ? `where the walker has stood · ${comma(n)} steps` : 'where the walker has stood', 8, B1 - 24);
+    let dm = P1MAX * 1.15; cnt.forEach(c => { if (n) dm = Math.max(dm, c / (n * BW) * 1.05); });
+    const ys2 = v => B0 - v / dm * (B0 - B1), bp = (X1 - X0) / NB;
+    ctx.fillStyle = ink3;
+    if (n) cnt.forEach((c, k) => { if (c) { const y = ys2(c / (n * BW)); ctx.fillRect(X0 + k * bp + 1, y, bp - 2, B0 - y); } });
+    if (shown) curve(ctx, xs, ys2, P1, acc, 2);
+    hline(ctx, X0, X1, B0, ink3);
+  }
+  function mark(){
+    const right = overlap() >= .9 ? 'yes' : 'no';
+    gb.forEach(b => { b.classList.remove('right', 'wrong'); if (b.dataset.hg === guess) b.classList.add(guess === right ? 'right' : 'wrong'); });
+    return guess ? (guess === right ? ' You called it.' : (right === 'no' ? ' You said yes: not this time.' : ' You said not yet, but this walk got lucky.')) : '';
+  }
+  function first(){
+    reset(); shown = false; stage = 0;
+    walk(N1, 3, () => {
+      shown = true; stage = 1; go.textContent = 'Keep walking to 20,000';
+      const o = overlap();
+      hint.innerHTML = `After 200 steps the tally overlaps the landscape by <b>${pc(o)}</b>${o < .9 ? ': not a match yet' : ''}.${mark()} ` +
+        `It has spent ${pc(left())} of its time on the left-hand hill, which holds ${pc(TL)} of the land. Keep walking.`;
+    });
+  }
+  gb.forEach(b => b.addEventListener('click', () => {
+    if (busy || stage) return;
+    guess = b.dataset.hg;
+    gb.forEach(x => { const on = x === b; x.classList.toggle('guess', on); x.setAttribute('aria-pressed', on); });
+    go.disabled = false; hint.textContent = 'Now walk.';
+  }));
+  $('#heroSkip').addEventListener('click', () => { if (busy) return; guess = null; go.disabled = false; hint.textContent = 'Walk and see.'; });
+  go.addEventListener('click', () => {
+    if (busy) return;
+    if (stage === 1) {
+      walk(N2, 160, () => {
+        stage = 2; go.textContent = 'Start a new walk';
+        hint.innerHTML = `After 20,000 steps the overlap is <b>${pc(overlap())}</b>, and the walker has spent ${pc(left())} of its time on the left-hand hill, against ${pc(TL)} in the landscape. ` +
+          `It never saw the landscape. It only compared two heights at a time.`;
+      });
+    } else first();
+  });
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- 1. the grid explodes ---------- */
+(function(){
+  const cv = $('#grChart'), LMAX = 42, UNI = 26.64;
+  const MK = [[9, '1 second'], [13.94, '1 day'], [16.5, '1 year'], [UNI, 'age of the universe']];
+  let d = 2;
+  function dur(s){
+    if (s < 1e-3) return 'less than a thousandth of a second';
+    if (s < 60) return `${+s.toPrecision(2)} seconds`;
+    if (s < 3600) return `${Math.round(s / 60)} minutes`;
+    if (s < 86400 * 2) return `${+(s / 3600).toPrecision(2)} hours`;
+    const y = s / 3.156e7;
+    if (y < 1) return `${Math.round(s / 86400)} days`;
+    if (y < 1e9) return `${comma(Math.round(y))} years`;
+    const r = y / 1.38e10;
+    if (r < 1) return `${+(y / 1e9).toPrecision(2)} billion years`;
+    if (r < 1000) return `${Math.round(r)} times the age of the universe`;
+    return `10${sup(Math.floor(Math.log10(r)))} times the age of the universe`;
+  }
+  function draw(){
+    const {ctx, w} = fit(cv), X0 = 16, X1 = w - 16, ink2 = C('--ink-2'), ink3 = C('--ink-3'), zero = C('--zero');
+    const xs = l => X0 + l / LMAX * (X1 - X0), small = w < 520;
+    MK.forEach(([l, s], i) => {
+      vline(ctx, xs(l), 34 - (i % 2) * 16, 104, ink3, [3, 3], 1);
+      txt(ctx, small && i === 1 ? '1 day' : s, xs(l) + 3, 26 - (i % 2) * 16, ink3, 'left');
+    });
+    const L = 2 * d, big = L > UNI;
+    ctx.fillStyle = big ? zero : ink2; ctx.fillRect(X0, 62, Math.max(2, xs(L) - X0), 24);
+    const lab = `100${sup(d)} heights`;
+    ctx.font = '600 12px ' + MONO;
+    const tw = ctx.measureText(lab).width;
+    if (xs(L) + 6 + tw < X1) txt(ctx, lab, xs(L) + 6, 74, big ? zero : C('--ink'), 'left', '600 12px ' + MONO, 'middle');
+    else txt(ctx, lab, xs(L) - 6, 74, C('--surface'), 'right', '600 12px ' + MONO, 'middle');
+    hline(ctx, X0, X1, 104, ink3);
+    for (let k = 0; k <= 40; k += 10) { vline(ctx, xs(k), 104, 108, ink3, null, 1); txt(ctx, k ? '10' + sup(k) : '1', xs(k), 111, ink3, 'center'); }
+    const s = Math.pow(10, L - 9);
+    $('#grRead').innerHTML = `${d} unknown${d > 1 ? 's' : ''}: a grid of 100${sup(d)} = <b>${d <= 3 ? comma(Math.pow(100, d)) : '10' + sup(L)}</b> heights. ` +
+      `Adding them up at a billion heights a second would take <b>${dur(s)}</b>.`;
+  }
+  bindRange($('#grD'), $('#grDOut'), v => { d = v; draw(); }, 0);
+  pickBtns('gd', v => setRange($('#grD'), +v));
+  redraws.push(draw);
+})();
+
+/* ---------- 2. one step at a time ---------- */
+(function(){
+  const cv = $('#stChart'), STEP = .8, bS = $('#stStep');
+  let x, px, prop, pp, u, N, moved, trail, phase;
+  function reset(){ x = .4; px = P1(x); prop = null; u = null; N = 0; moved = 0; trail = [x]; phase = 0; bS.textContent = 'Propose a step'; }
+  reset();
+  function decide(){
+    u = Math.random(); N++;
+    if (u < pp / px) { x = prop; px = pp; moved++; }
+    trail.push(x); if (trail.length > 300) trail.shift();
+  }
+  function draw(){
+    const {ctx, w} = fit(cv), X0 = 40, X1 = w - 16, ink = C('--ink'), ink2 = C('--ink-2'), ink3 = C('--ink-3'), one = C('--one'), zero = C('--zero');
+    const T1 = 28, T0 = 170, xs = v => X0 + (v - LO) / (HI - LO) * (X1 - X0), ys = v => T0 - v / (P1MAX * 1.2) * (T0 - T1);
+    panelTitle(ctx, 'the landscape (the walker only feels two heights)', 8, 4);
+    hline(ctx, X0, X1, T0, ink3);
+    curve(ctx, xs, ys, P1, C('--accent'), 2);
+    ctx.save(); ctx.globalAlpha = .5; trail.forEach(v => vline(ctx, xs(v), T0, T0 + 6, ink3, null, 1)); ctx.restore();
+    const lab = (v, p, s, col, other) => txt(ctx, s, xs(v) + (other != null && other > v ? -8 : 8), ys(p) - 4, col, other != null && other > v ? 'right' : 'left', '600 11px ' + MONO, 'bottom');
+    vline(ctx, xs(x), T0, ys(px), ink, null, 2); ctx.fillStyle = ink; dot(ctx, xs(x), ys(px), 5);
+    const showP = prop != null && !(u != null && x === prop);
+    lab(x, px, `here ${px.toFixed(2)}`, ink, showP ? prop : null);
+    if (showP) {
+      const pv = clamp(prop, LO, HI);
+      vline(ctx, xs(pv), T0, ys(pp), ink2, [4, 3], 1.5); ring(ctx, xs(pv), ys(pp), 5, ink2, 2);
+      lab(pv, pp, prop < LO || prop > HI ? 'off the map: 0' : `there ${pp.toFixed(2)}`, ink2, x);
+    }
+    /* the weighted coin */
+    const Y = 236, H = 18;
+    if (prop == null) { txt(ctx, 'press Propose a step', (X0 + X1) / 2, Y + H / 2, ink3, 'center', '12px ' + MONO, 'middle'); return; }
+    const r = pp / px, m = Math.min(1, r), cx = v => X0 + v * (X1 - X0);
+    txt(ctx, r >= 1 ? 'there ÷ here ≥ 1: uphill, always move' : `there ÷ here = ${r.toFixed(2)}: move if the draw is below it`, X0, Y - 20, ink2, 'left', '600 11px ' + MONO);
+    ctx.save(); ctx.globalAlpha = .55;
+    ctx.fillStyle = one; ctx.fillRect(cx(0), Y, cx(m) - cx(0), H);
+    ctx.fillStyle = zero; ctx.fillRect(cx(m), Y, cx(1) - cx(m), H);
+    ctx.restore();
+    txt(ctx, '0', cx(0), Y + H + 4, ink3, 'left'); txt(ctx, '1', cx(1), Y + H + 4, ink3, 'right');
+    if (u != null) {
+      const ok = u < r;
+      vline(ctx, cx(u), Y - 4, Y + H + 4, ink, null, 2.5);
+      txt(ctx, `draw ${u.toFixed(2)} → ${ok ? 'move' : 'stay'}`, clamp(cx(u), X0 + 60, X1 - 60), Y + H + 6, ok ? one : zero, 'center', '600 11px ' + MONO);
+    }
+  }
+  function read(){
+    let s = `${comma(N)} step${N === 1 ? '' : 's'}: moved ${comma(moved)}, stayed ${comma(N - moved)}. `;
+    if (phase === 1) s += pp >= px ? 'The proposed spot is higher, so the walker will move.' : `The proposed spot is lower: the walker moves with probability <b>${pc(pp / px)}</b>.`;
+    else if (u != null) s += u < pp / px ? 'It moved, and writes down its new spot.' : 'It stayed, and writes down its current spot <b>again</b>.';
+    $('#stRead').innerHTML = s;
+  }
+  bS.addEventListener('click', () => {
+    if (phase === 0) { prop = x + STEP * gaussS(); pp = P1(prop); u = null; phase = 1; bS.textContent = 'Draw: move or stay?'; }
+    else { decide(); phase = 0; bS.textContent = 'Propose a step'; }
+    draw(); read();
+  });
+  $('#stRun').addEventListener('click', () => {
+    if (phase === 1) decide();
+    for (let i = 0; i < 100; i++) { prop = x + STEP * gaussS(); pp = P1(prop); decide(); }
+    phase = 0; bS.textContent = 'Propose a step'; draw(); read();
+  });
+  $('#stReset').addEventListener('click', () => { reset(); draw(); read(); });
+  draw(); read(); redraws.push(draw);
+})();
+
+/* ---------- 3. ★ the two-dimensional walker ---------- */
+(function(){
+  const cv = $('#mwChart'), G = 160, NBM = 40, PMAX = 4000, SS = [.05, .1, .2, .3, .5, .7, 1, 1.5, 2, 3, 5];
+  /* Efron & Morris (1975): hits in the first 45 at-bats of 1970 */
+  const HITS = [18, 17, 16, 15, 14, 14, 13, 12, 11, 11, 10, 10, 10, 10, 10, 9, 8, 7];
+  const YS = HITS.map(h => h / 45), YB = YS.reduce((a, b) => a + b) / YS.length, LUCK2 = YB * (1 - YB) / 45;
+  const MU = u => .265 + .016 * u, TAU = v => (v + 4) / 8 * .11;
+  const syn = [-4, -2, 0, 2, 4].map(u => [u, neg(u)]);
+  const TG = {
+    baseball: {
+      lp: (u, v) => { const t = TAU(v), m = MU(u), V = LUCK2 + t * t; let s = 0; for (const y of YS) s -= .5 * Math.log(V) + .5 * (y - m) * (y - m) / V; return s; },
+      xl: 'μ: the league’s true average', yl: 'τ: how much players differ',
+      xt: [.22, .25, .28, .31].map(m => [(m - .265) / .016, m.toFixed(3).slice(1)]),
+      yt: [0, .03, .06, .09].map(t => [t / .11 * 8 - 4, t ? t.toFixed(2).slice(1) : '0'])
+    },
+    ridge: { lp: (u, v) => -(u * u - 1.8 * u * v + v * v) / (2 * 2.25 * .19), xl: 'θ₁', yl: 'θ₂', xt: syn, yt: syn },
+    hills: { lp: (u, v) => Math.log(.6 * Math.exp(-((u + 2.2) ** 2 + (v + 2) ** 2) / .5) + .4 * Math.exp(-((u - 2.2) ** 2 + (v - 2) ** 2) / .5)), xl: 'θ₁', yl: 'θ₂', xt: syn, yt: syn }
+  };
+  /* the true landscape on a grid: shading, marginals, means */
+  Object.values(TG).forEach(T => {
+    const L = new Float64Array(G * G); let mx = -Infinity;
+    for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { const v = T.lp(-4 + (i + .5) * 8 / G, -4 + (j + .5) * 8 / G); L[j * G + i] = v; if (v > mx) mx = v; }
+    const D = new Float64Array(G * G), mu = new Array(NBM).fill(0), mv = new Array(NBM).fill(0); let Z = 0, su = 0, sv = 0, rt = 0;
+    for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) {
+      const d = Math.exp(L[j * G + i] - mx), u = -4 + (i + .5) * 8 / G, v = -4 + (j + .5) * 8 / G;
+      D[j * G + i] = d; Z += d; su += d * u; sv += d * v; if (u > 0) rt += d;
+      mu[Math.floor(i * NBM / G)] += d; mv[Math.floor(j * NBM / G)] += d;
+    }
+    Object.assign(T, {D, mu: mu.map(x => x / Z), mv: mv.map(x => x / Z), eu: su / Z, ev: sv / Z, right: rt / Z, img: null, key: ''});
+  });
+  function image(T){
+    const col = C('--accent'), key = col;
+    if (T.key === key) return T.img;
+    const t = document.createElement('canvas'); t.width = t.height = 1; const tc = t.getContext('2d'); tc.fillStyle = col; tc.fillRect(0, 0, 1, 1);
+    const [r, g, b] = tc.getImageData(0, 0, 1, 1).data;
+    const off = document.createElement('canvas'); off.width = off.height = G; const oc = off.getContext('2d'), im = oc.createImageData(G, G);
+    const LV = [.01, .05, .15, .3, .5, .7, .9];
+    for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) {
+      const d = T.D[j * G + i]; let band = 0; while (band < LV.length && d >= LV[band]) band++;
+      const p = ((G - 1 - j) * G + i) * 4;
+      im.data[p] = r; im.data[p + 1] = g; im.data[p + 2] = b; im.data[p + 3] = band ? Math.round(255 * (.04 + .075 * band)) : 0;
+    }
+    oc.putImageData(im, 0, 0); T.img = off; T.key = key; return off;
+  }
+  let T = TG.baseball, s = 1, speed = 25, x, y, lpc, n, acc, cx, cy, pts, trail, fl, last = null;
+  let running = false, vis = true, raf = null, fr = 0;
+  const bin = v => clamp(Math.floor((v + 4) / 8 * NBM), 0, NBM - 1);
+  function reset(){
+    x = -3.4; y = 3.4; lpc = T.lp(x, y); n = 0; acc = 0; cx = new Array(NBM).fill(0); cy = new Array(NBM).fill(0);
+    pts = new Float32Array(2 * PMAX); trail = [[x, y]]; fl = []; last = null;
+  }
+  function step(){
+    const pu = x + s * gaussS(), pv = y + s * gaussS();
+    const ln = (Math.abs(pu) <= 4 && Math.abs(pv) <= 4) ? T.lp(pu, pv) : -Infinity;
+    const ok = Math.log(Math.random()) < ln - lpc;
+    fl.push([x, y, pu, pv, ok]); if (fl.length > 8) fl.shift();
+    last = {ok, r: Math.exp(Math.min(0, ln - lpc))};
+    if (ok) { x = pu; y = pv; lpc = ln; acc++; }
+    const k = n % PMAX; pts[2 * k] = x; pts[2 * k + 1] = y;
+    n++; cx[bin(x)]++; cy[bin(y)]++;
+    trail.push([x, y]); if (trail.length > 30) trail.shift();
+  }
+  function draw(){
+    setH(cv, 480, 420);
+    const {ctx, w, h} = fit(cv), ink = C('--ink'), ink2 = C('--ink-2'), ink3 = C('--ink-3'), acc_ = C('--accent'), one = C('--one'), zero = C('--zero');
+    const L = 50, RW = Math.min(70, w * .15), top = 22, TH = 60;
+    const S = Math.max(120, Math.min(w - L - RW - 18, h - top - TH - 8 - 36));
+    const MX0 = L, MY0 = top + TH + 8, MX1 = MX0 + S, MY1 = MY0 + S;
+    const xs = u => MX0 + (u + 4) / 8 * S, ys = v => MY1 - (v + 4) / 8 * S;
+    panelTitle(ctx, n ? `${comma(n)} steps · ${pc(acc / n)} of proposals accepted` : 'press Run', MX0, 2);
+    ctx.imageSmoothingEnabled = true; ctx.drawImage(image(T), MX0, MY0, S, S);
+    ctx.strokeStyle = C('--line'); ctx.lineWidth = 1; ctx.strokeRect(MX0 + .5, MY0 + .5, S - 1, S - 1);
+    T.xt.forEach(([u, l]) => { vline(ctx, xs(u), MY1, MY1 + 4, ink3, null, 1); txt(ctx, l, xs(u), MY1 + 6, ink3, 'center'); });
+    T.yt.forEach(([v, l]) => { hline(ctx, MX0 - 4, MX0, ys(v), ink3); txt(ctx, l, MX0 - 6, ys(v), ink3, 'right', '11px ' + MONO, 'middle'); });
+    txt(ctx, T.xl, MX0 + S / 2, MY1 + 21, ink2, 'center');
+    ctx.save(); ctx.translate(10, MY0 + S / 2); ctx.rotate(-Math.PI / 2); txt(ctx, T.yl, 0, 0, ink2, 'center'); ctx.restore();
+    /* samples */
+    ctx.save(); ctx.fillStyle = ink2; ctx.globalAlpha = .4;
+    for (let k = 0, m = Math.min(n, PMAX); k < m; k++) ctx.fillRect(xs(pts[2 * k]) - .75, ys(pts[2 * k + 1]) - .75, 1.5, 1.5);
+    ctx.restore();
+    /* trail */
+    ctx.save(); ctx.strokeStyle = ink; ctx.globalAlpha = .5; ctx.lineWidth = 1.2; ctx.beginPath();
+    trail.forEach(([u, v], i) => i ? ctx.lineTo(xs(u), ys(v)) : ctx.moveTo(xs(u), ys(v))); ctx.stroke(); ctx.restore();
+    /* recent proposals */
+    ctx.save(); ctx.beginPath(); ctx.rect(MX0, MY0, S, S); ctx.clip();
+    fl.forEach(([a, b, c, d, ok], i) => {
+      const al = (i + 1) / fl.length;
+      if (ok) seg(ctx, xs(a), ys(b), xs(c), ys(d), one, 2, null, al);
+      else {
+        seg(ctx, xs(a), ys(b), xs(c), ys(d), zero, 1, [3, 3], al * .6);
+        seg(ctx, xs(c) - 4, ys(d) - 4, xs(c) + 4, ys(d) + 4, zero, 2, null, al);
+        seg(ctx, xs(c) - 4, ys(d) + 4, xs(c) + 4, ys(d) - 4, zero, 2, null, al);
+      }
+    });
+    ctx.restore();
+    ctx.fillStyle = ink; dot(ctx, xs(x), ys(y), 4); ring(ctx, xs(x), ys(y), 7, ink, 1.5);
+    /* margins */
+    const bw = 8 / NBM, bp = S / NBM;
+    let tm = Math.max(...T.mu, ...T.mv) / bw;
+    if (n) tm = Math.max(tm, Math.max(...cx, ...cy) / n / bw);
+    tm *= 1.08;
+    const hy = d => top + TH - d / tm * TH, hx = d => MX1 + 8 + d / tm * RW;
+    ctx.fillStyle = ink3;
+    if (n) {
+      cx.forEach((c, k) => { if (c) { const Y = hy(c / n / bw); ctx.fillRect(MX0 + k * bp + .5, Y, bp - 1, top + TH - Y); } });
+      cy.forEach((c, k) => { if (c) ctx.fillRect(MX1 + 8, MY1 - (k + 1) * bp + .5, hx(c / n / bw) - MX1 - 8, bp - 1); });
+    }
+    hline(ctx, MX0, MX1, top + TH, ink3); vline(ctx, MX1 + 8, MY0, MY1, ink3, null, 1);
+    ctx.save(); ctx.strokeStyle = acc_; ctx.lineWidth = 1.8;
+    ctx.beginPath(); T.mu.forEach((p, k) => { const X = MX0 + (k + .5) * bp, Y = hy(p / bw); k ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.stroke();
+    ctx.beginPath(); T.mv.forEach((p, k) => { const X = hx(p / bw), Y = MY1 - (k + .5) * bp; k ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.stroke();
+    ctx.restore();
+    read();
+  }
+  function read(){
+    let m = '';
+    if (!n) m = 'The walker starts in the top-left corner, far from anything likely. Press Run, or One step.';
+    else {
+      let su = 0, sv = 0, rt = 0; const M = Math.min(n, PMAX);
+      for (let k = 0; k < M; k++) { su += pts[2 * k]; sv += pts[2 * k + 1]; if (pts[2 * k] > 0) rt++; }
+      const au = su / M, av = sv / M;
+      const lastS = last ? (last.ok ? `Last step: moved (chance ${pc(last.r)}). ` : `Last step: stayed (chance of moving was ${pc(last.r)}). `) : '';
+      const tail = n > PMAX ? ` (averages over the last ${comma(PMAX)} steps)` : '';
+      if (T === TG.baseball) m = `${lastS}Walker’s averages${tail}: μ ≈ <b>${MU(au).toFixed(3).slice(1)}</b>, τ ≈ <b>${TAU(av).toFixed(3).slice(1)}</b>. From the grid: μ = ${MU(T.eu).toFixed(3).slice(1)}, τ = ${TAU(T.ev).toFixed(3).slice(1)}.`;
+      else if (T === TG.ridge) m = `${lastS}Walker’s average${tail}: (${neg(au.toFixed(2))}, ${neg(av.toFixed(2))}). The true center is (0, 0).`;
+      else m = `${lastS}Share of time on the right-hand hill${tail}: <b>${pc(rt / M)}</b>. The landscape holds ${pc(T.right)} there.`;
+    }
+    $('#mwRead').innerHTML = m;
+  }
+  function loop(){
+    if (!running || !vis) { raf = null; return; }
+    fr++;
+    if (speed === 1) { if (fr % 10 === 0) step(); } else for (let i = 0; i < speed; i++) step();
+    if (n >= 200000) stop();
+    draw(); raf = setTimeout(loop, 16);
+  }
+  const bR = $('#mwRun');
+  function stop(){ running = false; bR.textContent = n ? 'Run on' : 'Run'; }
+  function start(){
+    if (RM) { for (let i = 0; i < 5000; i++) step(); draw(); bR.textContent = 'Run on'; return; }
+    running = true; vis = true; bR.textContent = 'Pause'; if (!raf) raf = setTimeout(loop, 16);
+  }
+  bR.addEventListener('click', () => running ? stop() : start());
+  $('#mwStep').addEventListener('click', () => { stop(); step(); draw(); });
+  $('#mwReset').addEventListener('click', () => { stop(); reset(); bR.textContent = 'Run'; draw(); });
+  pickBtns('mt', v => { T = TG[v]; stop(); reset(); bR.textContent = 'Run'; draw(); });
+  pickBtns('mw', v => { speed = +v; });
+  reset();
+  bindRange($('#mwS'), $('#mwSOut'), v => { s = SS[v]; stop(); reset(); bR.textContent = 'Run'; draw(); }, v => String(SS[v]));
+  onScreen(cv, v => { vis = v; if (v && running && !raf) raf = setTimeout(loop, 16); });
+  redraws.push(draw);
+})();
+
+/* ---------- 4. trace plots ---------- */
+(function(){
+  const cv = $('#trChart'), N = 800, B = 200, NBH = 30;
+  const lpN = v => -v * v / 2, dN = v => nPDF(v, 0, 1);
+  const lpH = v => Math.log(.5 * Math.exp(-((v + 3) ** 2) / .5) + .5 * Math.exp(-((v - 3) ** 2) / .5));
+  const dH = v => .5 * nPDF(v, -3, .5) + .5 * nPDF(v, 3, .5);
+  const MODES = {
+    size: {lp: lpN, d: dN, lo: -7, hi: 4, ticks: [-6, -3, 0, 3], band: [[-2, 2]], ch: [[.1, -6], [2.4, -6], [25, -6]]},
+    hills: {lp: lpH, d: dH, lo: -5, hi: 5, ticks: [-4, -2, 0, 2, 4], band: [[-4, -2], [2, 4]], ch: [[1, -4], [1, .4], [1, 4]]},
+    big: {lp: lpH, d: dH, lo: -5, hi: 5, ticks: [-4, -2, 0, 2, 4], band: [[-4, -2], [2, 4]], ch: [[6, -4], [6, .4], [6, 4]]}
+  };
+  let mode = 'size', R = [];
+  function chain(lp, s, st){
+    const a = new Float64Array(N); let x = st, l = lp(x), acc = 0;
+    for (let i = 0; i < N; i++) { const y = x + s * gaussS(), ly = lp(y); if (Math.log(Math.random()) < ly - l) { x = y; l = ly; acc++; } a[i] = x; }
+    return {a, acc: acc / N, kept: Array.from(a.slice(B))};
+  }
+  function ess(a){
+    const n = a.length, m = a.reduce((p, q) => p + q) / n; let c0 = 0; for (const v of a) c0 += (v - m) * (v - m);
+    if (c0 < 1e-12) return 1;
+    const rho = k => { let s = 0; for (let i = 0; i + k < n; i++) s += (a[i] - m) * (a[i + k] - m); return s / c0; };
+    let sum = 0;
+    for (let k = 0; 2 * k + 1 < n; k++) { const g = (k ? rho(2 * k) : 1) + rho(2 * k + 1); if (g <= 0) break; sum += g; }
+    return Math.max(1, Math.min(n, n / (2 * sum - 1)));
+  }
+  function rhat(cs){
+    const m = cs.length, n = cs[0].length, means = cs.map(c => c.reduce((p, q) => p + q) / n), gm = means.reduce((p, q) => p + q) / m;
+    const W = cs.reduce((s, c, j) => s + c.reduce((t, v) => t + (v - means[j]) ** 2, 0) / (n - 1), 0) / m;
+    const Bn = means.reduce((s, v) => s + (v - gm) ** 2, 0) / (m - 1);
+    return Math.sqrt(((n - 1) / n * W + Bn) / W);
+  }
+  function run(){ const M = MODES[mode]; R = M.ch.map(([s, st]) => Object.assign(chain(M.lp, s, st), {s, st})); }
+  function draw(){
+    const {ctx, w, h} = fit(cv), M = MODES[mode], ink2 = C('--ink-2'), ink3 = C('--ink-3'), acc = C('--accent');
+    const HW = Math.min(80, w * .16), X0 = 34, X1 = w - HW - 20, HX0 = X1 + 10, rowH = (h - 20) / 3;
+    const xs = i => X0 + i / N * (X1 - X0);
+    R.forEach((c, r) => {
+      const top = r * rowH, py0 = top + 20, py1 = top + rowH - 10;
+      const ys = v => py1 - (clamp(v, M.lo, M.hi) - M.lo) / (M.hi - M.lo) * (py1 - py0);
+      const col = mode === 'size' ? ink2 : C('--cat-' + (r + 1));
+      const rt = c.kept.filter(v => v > 0).length / c.kept.length;
+      const lab = mode === 'size'
+        ? `step ${c.s}: ${pc(c.acc)} accepted · worth ≈ ${comma(Math.round(ess(c.kept)))} independent draws`
+        : `chain ${r + 1}, from ${neg(c.st)}: ${pc(c.acc)} accepted · ${pc(rt)} on the right hill`;
+      txt(ctx, lab, X0, top + 3, col, 'left', '600 11px ' + MONO);
+      ctx.save(); ctx.fillStyle = C('--surface-2'); ctx.fillRect(X0, py0, xs(B) - X0, py1 - py0); ctx.restore();
+      if (!r) txt(ctx, 'burn-in', X0 + 4, py0 + 2, ink3, 'left');
+      ctx.save(); ctx.fillStyle = acc; ctx.globalAlpha = .1;
+      M.band.forEach(([a, b]) => ctx.fillRect(X0, ys(b), X1 - X0, ys(a) - ys(b))); ctx.restore();
+      M.ticks.forEach(v => txt(ctx, neg(v), X0 - 5, ys(v), ink3, 'right', '10px ' + MONO, 'middle'));
+      hline(ctx, X0, X1, py1, ink3);
+      ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.beginPath();
+      for (let i = 0; i < N; i++) i ? ctx.lineTo(xs(i), ys(c.a[i])) : ctx.moveTo(xs(i), ys(c.a[i]));
+      ctx.stroke(); ctx.restore();
+      /* histogram of kept draws, sideways */
+      const bw = (M.hi - M.lo) / NBH, cnt = new Array(NBH).fill(0);
+      c.kept.forEach(v => cnt[clamp(Math.floor((v - M.lo) / bw), 0, NBH - 1)]++);
+      const nk = c.kept.length; let dm = 0;
+      for (let i = 0; i <= 100; i++) dm = Math.max(dm, M.d(M.lo + (M.hi - M.lo) * i / 100));
+      dm = Math.max(dm, Math.max(...cnt) / nk / bw) * 1.05;
+      const hx = d => HX0 + d / dm * HW, bp = (py1 - py0) / NBH;
+      ctx.fillStyle = ink3;
+      cnt.forEach((k, i) => { if (k) ctx.fillRect(HX0, py1 - (i + 1) * bp + .5, hx(k / nk / bw) - HX0, Math.max(1, bp - 1)); });
+      vline(ctx, HX0, py0, py1, ink3, null, 1);
+      ctx.save(); ctx.strokeStyle = acc; ctx.lineWidth = 1.6; ctx.beginPath();
+      for (let i = 0; i <= 100; i++) { const v = M.lo + (M.hi - M.lo) * i / 100, X = hx(M.d(v)), Y = ys(v); i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }
+      ctx.stroke(); ctx.restore();
+      if (r === 2) [0, 200, 400, 600, 800].forEach(i => txt(ctx, String(i), xs(i), py1 + 1, ink3, i ? (i === N ? 'right' : 'center') : 'left', '10px ' + MONO));
+    });
+    let m;
+    if (mode === 'size') {
+      const e = R.map(c => Math.round(ess(c.kept)));
+      m = `Each chain started at −6, far out on a hill centered at 0, and kept the 600 draws after burn-in. Tiny steps: ${pc(R[0].acc)} accepted, worth about <b>${e[0]}</b> independent draws. ` +
+        `Steps of 2.4: <b>${e[1]}</b>. Huge steps: ${pc(R[2].acc)} accepted, worth about <b>${e[2]}</b>. Busy is not the same as useful.`;
+    } else {
+      const rh = rhat(R.map(c => c.kept));
+      m = `R̂ = <b>${rh.toFixed(2)}</b>. ` + (rh > 1.01
+        ? (mode === 'hills' ? 'Each chain alone looks healthy, but they have settled on different hills and disagree about where the posterior is. R̂ catches it; no single trace would.' : 'The chains still disagree: run them longer.')
+        : (mode === 'big' ? 'With big steps the chains jump the valley and agree, at the cost of rejecting most proposals.' : 'The chains agree.'));
+    }
+    $('#trRead').innerHTML = m;
+  }
+  pickBtns('tr', v => { mode = v; run(); draw(); });
+  $('#trNew').addEventListener('click', () => { run(); draw(); });
+  run(); draw(); redraws.push(draw);
+})();
+
+/* ---------- 5. quiz ---------- */
+(function(){
+  const Q = [
+    {s: 'Predict: on a single bell-shaped hill, you raise the step size from 2.4 times the hill’s spread to 25 times. What happens to the share of proposals accepted?',
+     o: ['It rises: bigger steps cover more ground', 'It falls sharply: most proposals land far out, where the landscape is low', 'It stays near 44%: the rule adjusts itself'], a: 1,
+     e: 'Almost every huge step lands where the height is tiny compared with here, so it is rejected and the walker sits still. In the trace plots only a few percent are accepted.'},
+    {s: 'A colleague’s chain ran 10,000 steps from one starting point; 30% of proposals were accepted and the histogram looks smooth. Which reading is <em>wrong</em>?',
+     o: ['About 7,000 of the steps were the walker staying where it was', 'The repeated values in the chain are part of the method, not a bug', 'The smooth histogram shows the chain has found every hill of the posterior'], a: 2,
+     e: 'A chain stuck on one of two hills also gives a smooth histogram. Only comparing chains from scattered starts (R̂) can catch that, and even then not always.'},
+    {s: 'Why does the Metropolis rule never need the total that turns prior × likelihood into a posterior?',
+     o: ['It only uses the ratio of two heights, and the total cancels', 'The walker estimates the total during burn-in', 'A posterior’s total is always 1, so it is known'], a: 0,
+     e: 'Both heights are divided by the same total, so their ratio is the same with or without it.'},
+    {s: 'A proposal is rejected. What does the walker write down for this step?',
+     o: ['Nothing: only moves are recorded', 'Its current spot, again', 'The rejected spot, with a smaller weight'], a: 1,
+     e: 'Staying counts as another visit. Dropping the repeats would under-count the high places, which are exactly where proposals are most often rejected.'},
+    {s: 'Four chains from scattered starts each look healthy, but R̂ = 2.3. What is the best reading?',
+     o: ['The chains are exploring different regions, so none of them has mapped the whole posterior yet', 'The posterior is 2.3 times wider than the chains suggest', 'Four chains are too many: one long chain would be more reliable'], a: 0,
+     e: 'R̂ compares the spread between chains with the spread within them. Far above 1 means they disagree about where the posterior is.'},
+    {s: 'A chain of 10,000 draws has an effective sample size of 200. How well does its average estimate the posterior mean?',
+     o: ['As well as 10,000 independent draws', 'About as well as 200 independent draws', 'Not at all: correlated draws cannot be averaged'], a: 1,
+     e: 'Neighboring draws are near-copies of each other, so the chain carries the information of about 200 independent ones. The estimate is still fine, just less precise than 10,000 would suggest.'},
+    {s: 'A walker that only ever stepped uphill would end up…',
+     o: ['mapping the posterior faster', 'on a summit: it finds the single most likely value, but not the spread around it', 'back where it started'], a: 1,
+     e: 'That is an optimizer, not a sampler. The occasional downhill step is what turns climbing into mapping.'}
+  ];
+  XP.quiz(Q);
+})();
+})();
+</script>
+</body>
+</html>
