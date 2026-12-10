@@ -168,7 +168,7 @@ window.EXPLAINERS = {
           "id": "bayesian-inference",
           "title": "Bayesian inference",
           "blurb": "Probability as a degree of belief, updated by data. It starts from likelihood, the idea the classical tests and Bayesian methods share.",
-          "topics": ["likelihood", "bayes-theorem", "updating-beliefs", "choosing-priors", "credible-intervals", "model-comparison", "shrinkage", "mcmc"]
+          "topics": ["likelihood", "bayes-theorem", "updating-beliefs", "choosing-priors", "credible-intervals", "model-comparison", "shrinkage", "mcmc", "prosecutors-fallacy"]
         }
       ],
       "topics": [
@@ -376,6 +376,15 @@ window.EXPLAINERS = {
           "path": "statistics/mcmc.html",
           "summary": "How do you map a landscape you can only feel one step at a time? A walker that compares two heights and sometimes steps downhill ends up visiting each region in proportion to its probability. Watch 200 steps fail, 20,000 succeed, and a chain get stuck on one of two hills.",
           "tags": ["MCMC", "Metropolis", "posterior", "sampling", "R-hat"],
+          "preview": { "select": "#heroPlay", "click": ["#heroSkip", "#heroGo"] }
+        },
+        {
+          "id": "prosecutors-fallacy",
+          "title": "The Prosecutor’s Fallacy",
+          "short": "Prosecutor’s fallacy",
+          "path": "statistics/prosecutors-fallacy.html",
+          "summary": "Sally Clark was convicted in 1999 after a jury heard that two cot deaths in a family like hers happen once in 73 million. Why that number was wrong, why it was not the chance she was innocent, and how to weigh two rival explanations side by side.",
+          "tags": ["prosecutor's fallacy", "conditional probability", "likelihood ratio", "independence", "defense attorney's fallacy"],
           "preview": { "select": "#heroPlay", "click": ["#heroSkip", "#heroGo"] }
         }
       ]

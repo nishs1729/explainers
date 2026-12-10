@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Prosecutor’s Fallacy — a visual introduction</title>
+<script>try{var t=localStorage.getItem('xp-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/explainer.css">
+<style>
+/* page 24 */
+.guessrow{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 0;font-size:15px}
+.guessrow input[type=range]{accent-color:var(--gold);width:260px}
+.guessrow output{font-family:var(--mono);font-size:15px;color:var(--gold);font-weight:600;min-width:3.5em}
+.eq{font-family:var(--serif);font-size:1.15rem;text-align:center;margin:14px 0;color:var(--ink);overflow-x:auto}
+blockquote.rss{margin:14px 0;padding:4px 0 4px 16px;border-left:3px solid var(--line);color:var(--ink-2);font-style:italic}
+.sw.box{width:10px;height:10px;border-radius:2px}
+</style>
+<script src="../assets/catalog.js" defer></script>
+<script src="../assets/site.js" defer></script>
+</head>
+<body>
+<main>
+
+<header class="hero">
+  <p class="kicker">A visual introduction</p>
+  <h1>The Prosecutor’s Fallacy</h1>
+  <p class="lede">In 1999 an English solicitor, Sally Clark, was convicted of murdering her two baby sons. The jury had heard that two natural cot deaths in a family like hers would happen about once in 73 million. That figure was wrong. It was also widely heard as something it never was: the chance that she was innocent. Her conviction was overturned in 2003. This page is about that second mistake, which is easy to make and has been made in courts many times since. Behind the numbers are two babies who died, and a mother who spent more than three years in prison for it.</p>
+  <div class="hero-play" id="heroPlay">
+    <p class="ask">The jury heard that two natural cot deaths happen in about 1 family in 73 million like hers. Given that number, how likely is it that she was innocent?</p>
+    <div class="guessrow">
+      <label for="heroGuess">your answer</label>
+      <input type="range" id="heroGuess" min="0" max="100" step="1" value="50">
+      <output id="heroOut">—</output>
+    </div>
+    <canvas id="heroChart" role="img" aria-label="Out of 100 million families, about 337 dots for families who lose two babies to cot death and about 36 dots for families where a parent kills two babies. Below, a scale from 0 to 100% for the chance of innocence: reading 1 in 73 million as the answer puts it near 0%; weighing the two explanations puts it near 90%."></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--accent)"></i><span>two babies lost to cot death</span></span>
+      <span><i class="sw dot" style="background:var(--zero)"></i><span>two babies killed by a parent</span></span>
+      <span><i class="sw line" style="border-color:var(--gold)"></i><span>your answer</span></span>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="heroGo" disabled>Count 100 million families</button>
+      <button class="linkbtn" id="heroSkip">skip the guess</button>
+    </div>
+    <p class="hint" id="heroHint" aria-live="polite">Slide to your answer, then count.</p>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#the-number">The number and what it claimed</a></li>
+    <li><a href="#independence">Mistake 1: independence</a></li>
+    <li><a href="#flip">Mistake 2: flipping the conditional</a></li>
+    <li><a href="#defense">The defense attorney’s fallacy</a></li>
+    <li><a href="#say-it-right">How to say it right</a></li>
+    <li><a href="#uses">Where you will meet it</a></li>
+  </ol>
+</nav>
+
+<!-- 1 -->
+<section id="the-number">
+  <div class="secnum">01</div>
+  <h2>The number and what it claimed</h2>
+  <p>Sally Clark’s first son, Christopher, died in December 1996, aged 11 weeks. Her second son, Harry, died in January 1998, aged 8 weeks. Both deaths were sudden. She was charged with murdering both boys, and in the autumn of 1999 she was tried at Chester Crown Court.</p>
+  <p>One of the prosecution’s witnesses was Professor Sir Roy Meadow, a well-known pediatrician. He quoted a large government-funded study of sudden infant deaths in England, the CESDI study. It estimated that in a family like the Clarks’ (affluent, nonsmoking, mother over 26) a baby’s chance of dying of <strong>sudden infant death syndrome</strong> (SIDS, or cot death) was about 1 in 8,543. For two such deaths in one family he multiplied: 8,543 × 8,543 ≈ 73 million. He compared it to backing an 80-to-1 outsider in the Grand National four years running and winning each time. With about 700,000 births a year in the UK, he added, by chance “that happening will occur every 100 years”.</p>
+  <p>On 9 November 1999 the jury convicted her by a majority of 10 to 2, and she was sentenced to life in prison. Her first appeal was dismissed in October 2000. Her second appeal succeeded in January 2003, and not because of the statistics. It came out that the pathologist had never disclosed test results showing that Harry had a bacterial infection, <i>Staphylococcus aureus</i>, which may have caused his death. By then she had spent more than three years in prison. She died in March 2007, aged 42, of acute alcohol poisoning. Her family said she never recovered from what had happened to her.</p>
+  <p>Afterward, the convictions of other mothers in whose trials Meadow had given evidence were reviewed. Angela Cannings and Donna Anthony had their convictions overturned, and Trupti Patel was acquitted in 2003. In 2005 the General Medical Council struck Meadow off the medical register for serious professional misconduct. In 2006 the courts reinstated him, finding that his conduct had not been serious professional misconduct.</p>
+  <p>The number made two claims at once, and both were wrong.</p>
+  <ul class="facts">
+    <li><b>Two cot deaths in one family are as rare as two in unrelated families.</b> That is what squaring assumes. It is a mistake about <strong>independence</strong> (section 2).</li>
+    <li><b>So the deaths were almost certainly not natural.</b> Nobody said this in so many words, but the press reported the 1 in 73 million as the chance that the deaths were natural, and it is hard to believe the jury heard it differently. This is a mistake about which way a conditional probability points, and it has a name: the <strong>prosecutor’s fallacy</strong> (section 3).</li>
+  </ul>
+  <p>In 2002 the president of the Royal Statistical Society, Peter Green, wrote to the Lord Chancellor about the case:</p>
+  <blockquote class="rss">Some press reports at the time stated that this was the chance that the deaths of Sally Clark’s two children were accidental. This (mis-)interpretation is a serious error of logic known as the Prosecutor’s Fallacy.</blockquote>
+</section>
+
+<!-- 2 -->
+<section id="independence">
+  <div class="secnum">02</div>
+  <h2>Mistake 1: independence</h2>
+  <p>Multiplying probabilities is right when the events are independent: when knowing that one happened tells you nothing about the other. Two coin tosses are independent. Two babies in the same family are not, unless nothing about that family (its genes, its home, the way its babies sleep) makes the risk higher or lower than in other families. The Royal Statistical Society’s letter again:</p>
+  <blockquote class="rss">There may well be unknown genetic or environmental factors that predispose families to SIDS, so that a second case within the family becomes much more likely than would be a case in another, apparently similar, family.</blockquote>
+  <p>You can watch this happen. Cot death is too rare to see in a few thousand families, so the families below face something commoner: each baby has a 1 in 10 chance of it. In most families that is the whole story. But 1 family in 20 carries a <strong>hidden shared cause</strong> that raises the risk for every baby in it. The slider sets by how much, while keeping the overall rate at 1 baby in 10.</p>
+
+  <div class="widget">
+    <p class="widget-title">A hidden shared cause</p>
+    <div class="controls">
+      <label class="ctrl">the hidden cause makes 1 family in 20 <input type="range" id="icM" min="1" max="15" step="1" value="8"><output id="icMOut"></output></label>
+    </div>
+    <div class="controls">
+      <button class="btn" id="icShow" aria-pressed="false">Show the hidden cause</button>
+      <button class="btn" id="icNew">New 2,000 families</button>
+    </div>
+    <canvas id="icChart" style="height:340px" role="img" aria-label="2,000 families, each drawn as a pair of small squares for its two babies. Babies affected are darker; families where both babies are affected are highlighted. When the hidden cause is shown, the at-risk families are tinted, and most of the highlighted pairs fall in them."></canvas>
+    <div class="legend">
+      <span><i class="sw box" style="background:var(--ink-2)"></i><span>baby affected</span></span>
+      <span><i class="sw box" style="background:var(--accent)"></i><span>both babies in a family affected</span></span>
+      <span><i class="sw box" style="background:var(--cat-2);opacity:.45"></i><span>family with the hidden cause</span></span>
+    </div>
+    <div class="readout" id="icRead" aria-live="polite"></div>
+  </div>
+
+  <p>Set the slider to 1 and the families are all alike: about 1 baby in 10 is affected, and about 1 family in 100 has both babies affected, the square of 1 in 10. Push it up and the share of babies affected stays the same, but families with two grow several times more common. A single rate, like the 1 in 8,543, cannot tell you which world you are in. Only pairs can.</p>
+  <p>For cot death, studies of families who have already lost one baby find that the next baby is at higher risk. The estimates range from about 2 times to about 10 times; the mathematician Ray Hill (2004) put the factor between 5 and 10. A factor of 5 turns 1 in 73 million into 1 in 15 million, and a factor of 10 into 1 in 7.3 million.</p>
+  <p>The Royal Statistical Society raised two more problems. The family characteristics behind the 1 in 8,543 were chosen using the same data that then measured the rate for those families, which tends to make the rate look more extreme than it is. And the “every 100 years” took a rate for families like the Clarks’ and applied it to all births in the UK. Its conclusion: the error in the 1 in 73 million is likely to be very large, and it is “almost certainly in one particular direction — against the defendant”.</p>
+  <p>Yet even corrected, the number stays small: one family in millions. If that were the whole argument, the deaths would still look suspicious. That is where the second mistake comes in.</p>
+</section>
+
+<!-- 3 -->
+<section id="flip">
+  <div class="secnum">03</div>
+  <h2>Mistake 2: flipping the conditional</h2>
+  <p>Write the expert’s number carefully. It is the chance of the evidence (two babies dying suddenly) <em>if</em> the deaths were natural: P(two deaths | natural). What the jury had to decide was the reverse, the chance the deaths were natural <em>given</em> that two babies had died: P(natural | two deaths). As on the <a href="bayes-theorem.html#theorem">Bayes’ theorem</a> page, the two can be wildly different. Treating one as the other is the prosecutor’s fallacy:</p>
+  <p class="eq">P(evidence | innocent) &nbsp;≠&nbsp; P(innocent | evidence)</p>
+  <p>To turn one into the other you need the rival explanation. Two babies dying naturally in one family is very rare. But a parent killing two babies is also very rare. The Royal Statistical Society put it in one sentence each:</p>
+  <blockquote class="rss">The jury needs to weigh up two competing explanations for the babies’ deaths: SIDS or murder. The fact that two deaths by SIDS is quite unlikely is, taken alone, of little value. Two deaths by murder may well be even more unlikely. What matters is the relative likelihood of the deaths under each explanation, not just how unlikely they are under one explanation.</blockquote>
+  <p>So count both. Take 100 million families with two babies. Follow them down two paths: in how many does the first baby die of cot death, and then the second too? In how many does a parent kill the first baby, and then the second? The evidence, two babies dead, keeps only the families at the bottom of each path. Compare the survivors.</p>
+
+  <div class="widget">
+    <p class="widget-title">★ Two explanations, weighed</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Whose estimates">
+        <button class="btn on" data-pw="hill" aria-pressed="true">Hill (2004)</button>
+        <button class="btn" data-pw="ses" aria-pressed="false">Sesardic (2007)</button>
+      </div>
+    </div>
+    <div class="controls">
+      <label class="ctrl">cot death, per baby <input type="range" id="pwS" min="2.7" max="4.3" step="0.001" value="3.114"><output id="pwSOut"></output></label>
+      <label class="ctrl">a second, after a first, is <input type="range" id="pwK" min="1" max="20" step="0.1" value="5.7"><output id="pwKOut"></output></label>
+    </div>
+    <div class="controls">
+      <label class="ctrl">killed by a parent, per baby <input type="range" id="pwM" min="3.3" max="5" step="0.001" value="4.336"><output id="pwMOut"></output></label>
+      <label class="ctrl">parent who killed one kills the next <input type="range" id="pwQ" min="-3" max="-0.5" step="0.001" value="-2.108"><output id="pwQOut"></output></label>
+    </div>
+    <canvas id="pwChart" style="height:420px" role="img" aria-label="Two columns. Left: 100 million families, then those whose first baby dies of cot death, then those whose second baby dies too, shown as dots. Right: the same for a parent killing the first baby and then the second. At the bottom a bar splits all families who lost two babies into the two explanations."></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--accent)"></i><span>two cot deaths</span></span>
+      <span><i class="sw dot" style="background:var(--zero)"></i><span>two babies killed by a parent</span></span>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="pwRun">Run 100 million families</button>
+    </div>
+    <div class="readout" id="pwRead" aria-live="polite"></div>
+  </div>
+
+  <p>With Ray Hill’s estimates for England and Wales (cot death about 1 in 1,300 babies in all families; a second about 5.7 times as likely after a first; about 1 baby in 21,700 killed; 0.78% of those who kill a baby going on to kill the next), about 337 families in 100 million lose two babies to cot death and about 36 lose two to a parent. Of the families who lose two babies, about 9 in 10 lost them naturally. Hill’s own range was 4.5 to 1 up to 9 to 1 in favor of cot death.</p>
+  <p>These inputs are disputed, and the dispute is worth seeing. The philosopher Neven Sesardic (2007) argued that official statistics undercount infant murder, because some killings are recorded as cot deaths; that a second cot death is at most a few times as likely as a first (his preset takes the two as independent); and that a parent who has killed one baby is far more likely to kill the next than Hill assumed. Click his preset: with his inputs the same calculation favors murder by about 25 to 1. The argument is about the inputs. The method is not in dispute: you must put the two explanations side by side. Meadow’s figure, and every newspaper that printed it as the chance of innocence, looked at one side only.</p>
+  <p>In odds, the comparison is one line. It is the Bayes factor from <a href="model-comparison.html#factor">Comparing models</a>: each explanation “bets” on the evidence, and you compare the payouts.</p>
+  <p class="eq">odds(natural : murder | two deaths) = P(two cot deaths) / P(two murders)</p>
+  <div class="callout">
+    <p><strong>This is only where a court starts.</strong> These rates describe all families, before anything is known about this one. The post-mortem findings, the medical history and the circumstances of each death are further evidence, and each multiplies the odds by its own likelihood ratio, as each test result did on the <a href="bayes-theorem.html#again">Bayes’ theorem</a> page. In Sally Clark’s case, the most important such piece of evidence, Harry’s infection, never reached the jury.</p>
+  </div>
+  <p>The same flip appears whenever a match is rare. “Only 1 person in a million has this DNA profile” is P(match | innocent). In a country of 60 million, about 60 innocent people match, so the match alone cannot make guilt a million to one. Two English appeals, <i>R v Deen</i> (1993) and <i>R v Doheny and Adams</i> (1996), turned on experts and lawyers stating DNA evidence the flipped way.</p>
+</section>
+
+<!-- 4 -->
+<section id="defense">
+  <div class="secnum">04</div>
+  <h2>The defense attorney’s fallacy</h2>
+  <p>The flip has a mirror image, and it is used by the other side. William Thompson and Edward Schumann named both in 1987. A textbook case of the defense version: blood at a crime scene matches the defendant’s type, which only 1% of people share. In a city of a million, a lawyer argues, 10,000 people share it, so the match makes him only 1 suspect in 10,000 and is worthless. But the match has just cut the field from a million to 10,000. Evidence that is not enough on its own is not the same as evidence that counts for nothing.</p>
+  <p>The best-known case was O. J. Simpson’s murder trial in 1995. The prosecution showed that Simpson had beaten his ex-wife, Nicole Brown Simpson. Alan Dershowitz, an adviser to the defense, argued that this said little: fewer than 1 in 2,500 women who are beaten by their partners are killed by them in a year. The number may be right, but it answers the wrong question. Nicole Brown Simpson had not merely been beaten; she had been murdered. The question is: of beaten women who are murdered, how many were killed by the man who beat them?</p>
+  <p>Gerd Gigerenzer’s count: take 100,000 women who are beaten by their partners. In a year, about 40 of them (1 in 2,500) are murdered by their partner, and about 5 are murdered by someone else. Of the 45 who are murdered, 40 were killed by their partner: about <strong>8 in 9</strong>. The statistician I. J. Good had made the same point in <i>Nature</i> in 1995.</p>
+  <p>That does not show Simpson was guilty; he was acquitted. It shows the beating was relevant evidence. Both fallacies make the same move: they quote a probability conditioned on the wrong thing. The prosecutor’s version leaves out the rival explanation. The defense version leaves out part of the evidence.</p>
+</section>
+
+<!-- 5 -->
+<section id="say-it-right">
+  <div class="secnum">05</div>
+  <h2>How to say it right</h2>
+  <p>The cure is to keep the two directions apart, and to give each to the person who can supply it. An expert can say how probable the evidence is under each explanation, and so how much more probable under one than the other: the <a href="likelihood.html#next">likelihood ratio</a>. “These findings are about 20 times as probable if the baby was smothered as if the death was natural” is a statement about the evidence, and the expert can stand behind it. “It is 20 to 1 that the baby was smothered” is a statement about guilt. It needs a starting point (how likely smothering was before these findings, given everything else) that is the court’s to weigh, not the expert’s.</p>
+  <p>The Royal Statistical Society said so in a public statement in October 2001, while Sally Clark was still in prison, and again in its 2002 letter: the 1 in 73 million was not statistically valid, and the Society urged that “statistical evidence is presented only by appropriately qualified statistical experts, as would be the case for any other form of expert evidence”. Since 2010 the Society has published practitioner guides for judges and lawyers built around the likelihood ratio. For DNA, the Court of Appeal had already set out in <i>R v Doheny and Adams</i> how an expert should present a match: give the chance of a random match and leave the conclusion to the jury.</p>
+  <p>A test you can do on any sentence: which way does the bar point? If the sentence <em>assumes</em> an explanation and gives the chance of the evidence, it is fine. If it gives the chance of an explanation, it is a conclusion, and it needs a prior. Sort these:</p>
+
+  <div class="widget">
+    <p class="widget-title">Which way does the bar point?</p>
+    <div class="quiz" id="flipQuiz"></div>
+    <div class="readout" id="flipScore" style="margin-top:10px" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section id="uses">
+  <div class="secnum">06</div>
+  <h2>Where you will meet it</h2>
+  <div class="cards">
+    <div class="card"><h4>DNA database searches</h4><p>Search a database of millions for a profile shared by 1 in a million, and a few matches are expected by chance. A “cold hit” with no other evidence is far weaker than the random-match figure sounds.</p></div>
+    <div class="card"><h4>Lucia de Berk</h4><p>A Dutch nurse convicted in 2003 of murdering patients, partly on a figure of 1 in 342 million for so many deaths on her shifts by chance. Statisticians showed the figure was badly wrong; she was acquitted at a retrial in 2010.</p></div>
+    <div class="card"><h4>Kathleen Folbigg</h4><p>Convicted in Australia in 2003 of killing her four children, partly on the reasoning that so many natural deaths in one family could not happen. After an inquiry heard new genetic evidence she was pardoned in 2023, and her convictions were quashed in 2024.</p></div>
+    <div class="card"><h4>p-values</h4><p>A <a href="p-values.html">p-value</a> is P(results this extreme | chance alone). Reading it as P(chance alone | results) is the same flip, made daily in science.</p></div>
+    <div class="card"><h4>Screening and alarms</h4><p>“The test catches 99% of cases” is P(positive | ill). The patient needs P(ill | positive), which also depends on how common the disease is.</p></div>
+    <div class="card"><h4>Face recognition</h4><p>A system that wrongly matches 1 face in 10,000 will, run against a crowd of 50,000, flag about 5 innocent people for every wanted one it finds.</p></div>
+  </div>
+
+  <h3>Check yourself</h3>
+  <div class="widget">
+    <div class="quiz" id="quiz"></div>
+    <div class="readout" id="quizScore" style="margin-top:10px" aria-live="polite"></div>
+  </div>
+
+  <p>Sources: the Royal Statistical Society’s letter to the Lord Chancellor from its president, Peter Green, 23 January 2002, and its statement of October 2001. The CESDI figure is from P. Fleming, P. Blair, C. Bacon and J. Berry (eds), <i>Sudden Unexpected Deaths in Infancy: the CESDI SUDI Studies 1993–1996</i> (The Stationery Office, 2000). R. Hill, “Multiple sudden infant deaths – coincidence or beyond coincidence?”, <i>Paediatric and Perinatal Epidemiology</i> 18 (2004), 320–326. N. Sesardic, “Sudden infant death or murder? A royal confusion about probabilities”, <i>British Journal for the Philosophy of Science</i> 58 (2007), 299–329, which also quotes Hill’s inputs. The second appeal is <i>R v Clark</i> [2003] EWCA Crim 1020. W. C. Thompson and E. L. Schumann, “Interpretation of statistical evidence in criminal trials: the prosecutor’s fallacy and the defense attorney’s fallacy”, <i>Law and Human Behavior</i> 11 (1987), 167–187. The Simpson numbers are from G. Gigerenzer, <i>Calculated Risks</i> (2002); I. J. Good, “When batterer turns murderer”, <i>Nature</i> 375 (1995), 541. C. Aitken, P. Roberts and G. Jackson, <i>Fundamentals of Probability and Statistical Evidence in Criminal Proceedings</i>, Royal Statistical Society Practitioner Guide No. 1 (2010).</p>
+  <p>Next, Bayes’ theorem goes to sea: a search that updated its map after every failure, <strong>Finding Air France 447</strong> (coming soon).</p>
+</section>
+</main>
+
+<script src="../assets/explainer.js"></script>
+<script>
+(function(){
+'use strict';
+const {$, $$, C, clamp, comma, MONO, RM, TAU, fit, redraws, dot, vline, tag, tagAt, roundRect, bindRange, setRange, pressSeg, gaussS, poisS} = XP.lib;
+
+/* ---------- shared ---------- */
+const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+function txt(ctx, s, x, y, color, align, font, base){
+  ctx.font = font || '11px ' + MONO; ctx.fillStyle = color; ctx.textAlign = align || 'left'; ctx.textBaseline = base || 'top'; ctx.fillText(s, x, y);
+}
+function tri(ctx, x, y, color){
+  ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 7, y - 11); ctx.lineTo(x + 7, y - 11); ctx.closePath(); ctx.fill();
+}
+const sig3 = x => Number(x.toPrecision(3));
+const oneIn = p => '1 in ' + comma(sig3(1 / p));
+const pctS = p => p >= .995 || p <= .005 ? (100 * p).toFixed(1) + '%' : Math.round(100 * p) + '%';
+function oddsS(a, b){
+  if (b === 0 && a === 0) return '';
+  if (a >= b) return b > 0 ? `about ${sig3(a / b)} to 1 for natural death` : 'all natural';
+  return a > 0 ? `about ${sig3(b / a)} to 1 for murder` : 'all murder';
+}
+
+/* ---------- hero ---------- */
+(function(){
+  const cv = $('#heroChart'), rng = $('#heroGuess'), out = $('#heroOut'), go = $('#heroGo'), skip = $('#heroSkip'), hint = $('#heroHint');
+  const NS = 337, NM = 36, PN = NS / (NS + NM), LO = 4.5 / 5.5, HI = .9, DUR = 4;
+  let guess = null, T = -1, t0 = 0, raf = null;
+  function geo(w){
+    const cs = 24, cm = 6, rs = Math.ceil(NS / cs), rm = Math.ceil(NM / cm);
+    const pitch = clamp((w - 120) / (cs + cm), 4, 9), gap = Math.max(40, w * .12);
+    const tw = (cs + cm) * pitch + gap, x0 = (w - tw) / 2;
+    const top = 26, dh = rs * pitch, ay = top + dh + 92;
+    return {cs, cm, rs, rm, pitch, xS: x0, xM: x0 + cs * pitch + gap, top, dh, ay, X0: 24, X1: w - 24, H: ay + 44};
+  }
+  function draw(){
+    const w = cv.getBoundingClientRect().width, G = geo(w);
+    if (cv.style.height !== G.H + 'px') cv.style.height = G.H + 'px';
+    const {ctx} = fit(cv);
+    const acc = C('--accent'), zero = C('--zero'), ink2 = C('--ink-2'), ink3 = C('--ink-3');
+    const a0 = T < 0 ? 0 : clamp(T / .5, 0, 1), a1 = T < 0 ? 0 : clamp((T - .6) / 1.4, 0, 1);
+    const a2 = T < 0 ? 0 : clamp((T - 2.1) / .7, 0, 1), a3 = T < 0 ? 0 : ease(clamp((T - 3) / .7, 0, 1));
+    const r = G.pitch * .36;
+    if (T < 0) txt(ctx, '100 million families with two babies…', w / 2, G.top + G.dh / 2 - 6, ink3, 'center', '12px ' + MONO);
+    else {
+      const ns = Math.round(NS * a1), nm = Math.round(NM * a2);
+      ctx.fillStyle = acc;
+      for (let i = 0; i < ns; i++) dot(ctx, G.xS + (i % G.cs + .5) * G.pitch, G.top + (Math.floor(i / G.cs) + .5) * G.pitch, r);
+      ctx.fillStyle = zero;
+      for (let i = 0; i < nm; i++) dot(ctx, G.xM + (i % G.cm + .5) * G.pitch, G.top + (Math.floor(i / G.cm) + .5) * G.pitch, r);
+      if (a1 > 0) txt(ctx, `${ns} lose two to cot death`, G.xS + G.cs * G.pitch / 2, G.top - 20, acc, 'center', '600 11px ' + MONO);
+      if (a2 > 0) txt(ctx, `${nm} lose two to a parent`, G.xM + G.cm * G.pitch / 2, G.top + G.rm * G.pitch + 8, zero, 'center', '600 11px ' + MONO);
+      if (a1 > 0 && a2 === 0) txt(ctx, 'of 100 million families…', w / 2, G.top + G.dh + 14, ink2, 'center', '12px ' + MONO);
+      if (a3 > 0) { ctx.globalAlpha = a3; txt(ctx, `${NS} of the ${NS + NM} families who lost two babies lost them naturally`, w / 2, G.top + G.dh + 14, ink2, 'center', '12px ' + MONO); ctx.globalAlpha = 1; }
+    }
+    const xs = v => G.X0 + v * (G.X1 - G.X0), ay = G.ay;
+    ctx.strokeStyle = ink3; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(G.X0, ay + .5); ctx.lineTo(G.X1, ay + .5); ctx.stroke();
+    [0, .25, .5, .75, 1].forEach(v => { vline(ctx, xs(v), ay - 3, ay + 4, ink3, null, 1); txt(ctx, Math.round(100 * v) + '%', xs(v), ay + 6, ink3, 'center'); });
+    txt(ctx, 'chance the deaths were natural', (G.X0 + G.X1) / 2, ay + 24, ink3, 'center');
+    if (a0 > 0) {
+      ctx.globalAlpha = a0; tri(ctx, xs(0), ay, ink2);
+      tagAt(ctx, 'reading 1 in 73 million as the answer: ≈ 0%', xs(0) + 4, ay - 40, ink2, G.X0, G.X1);
+      ctx.globalAlpha = 1;
+    }
+    if (guess != null) tri(ctx, xs(guess / 100), ay, C('--gold'));
+    if (a3 > 0) {
+      ctx.globalAlpha = a3;
+      ctx.fillStyle = C('--accent-soft'); ctx.fillRect(xs(LO), ay - 8, xs(HI) - xs(LO), 8);
+      tri(ctx, xs(PN), ay, acc);
+      tagAt(ctx, `weighing both: ≈ ${Math.round(100 * PN)}%`, xs(PN) - 4, ay - 40, acc, G.X0, G.X1);
+      ctx.globalAlpha = 1;
+    }
+  }
+  function finish(){
+    const base = `Using Ray Hill’s (2004) estimates for all families, about <b>337</b> in 100 million lose two babies to cot death and about <b>36</b> lose two to a parent who kills them. Of the families who lose two babies, about <b>90%</b> lost them naturally (82% to 90% across Hill’s range). The 1 in 73 million answers a different question. Section 3 shows the calculation, and why others dispute the inputs.`;
+    if (guess == null) hint.innerHTML = base;
+    else hint.innerHTML = `You said <b style="color:var(--gold)">${guess}%</b>. ` + (guess <= 5 ? 'That is the fallacy, and you are in large company: it is how the number was reported. ' : guess >= 70 ? 'Good instinct. ' : '') + base;
+  }
+  function frame(){
+    T = (performance.now() - t0) / 1000;
+    if (T >= DUR) { clearInterval(raf); raf = null; T = DUR; draw(); finish(); go.textContent = 'Count again'; } else draw();
+  }
+  function play(){
+    if (raf) { clearInterval(raf); raf = null; }
+    if (RM) { T = DUR; draw(); finish(); go.textContent = 'Count again'; return; }
+    hint.textContent = 'Counting both explanations…'; t0 = performance.now(); T = 0; draw(); raf = setInterval(frame, 25);
+  }
+  rng.addEventListener('input', () => { guess = +rng.value; out.textContent = guess + '%'; go.disabled = false; if (T < 0) hint.textContent = 'Now count 100 million families.'; draw(); });
+  skip.addEventListener('click', () => { go.disabled = false; hint.textContent = 'No guess: just count.'; });
+  go.addEventListener('click', play);
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- 2. a hidden shared cause ---------- */
+(function(){
+  const cv = $('#icChart'), NF = 2000, BASE = .1, SHARE = .05, MEADOW = 8543 * 8543;
+  const UR = new Float32Array(NF), U1 = new Float32Array(NF), U2 = new Float32Array(NF);
+  let M = 8, show = false;
+  function reroll(){ for (let i = 0; i < NF; i++) { UR[i] = Math.random(); U1[i] = Math.random(); U2[i] = Math.random(); } }
+  const factor = m => (1 - SHARE + SHARE * m * m) / Math.pow(1 - SHARE + SHARE * m, 2);
+  function draw(){
+    const w = cv.getBoundingClientRect().width, cols = w < 560 ? 40 : 50, rows = NF / cols;
+    const fw = w / cols, cs = Math.max(2, fw * .36), rh = cs + Math.max(2, fw * .22), H = rows * rh + 4;
+    if (cv.style.height !== H + 'px') cv.style.height = H + 'px';
+    const {ctx} = fit(cv);
+    const rl = BASE / (1 - SHARE + SHARE * M), rh2 = M * rl;
+    const ink2 = C('--ink-2'), ink3 = C('--ink-3'), acc = C('--accent'), cat = C('--cat-2');
+    let A = 0, D = 0, F1 = 0;
+    for (let i = 0; i < NF; i++) {
+      const risky = UR[i] < SHARE, r = risky ? rh2 : rl, b1 = U1[i] < r, b2 = U2[i] < r;
+      const x = (i % cols) * fw + (fw - 2 * cs - 1) / 2, y = Math.floor(i / cols) * rh + 2;
+      if (show && risky) { ctx.globalAlpha = .4; ctx.fillStyle = cat; ctx.fillRect(x - 1.5, y - 1.5, 2 * cs + 4, cs + 3); }
+      A += b1 + b2; if (b1) F1++; if (b1 && b2) D++;
+      [b1, b2].forEach((b, j) => {
+        ctx.globalAlpha = b ? 1 : .22; ctx.fillStyle = b1 && b2 ? acc : b ? ink2 : ink3;
+        ctx.fillRect(x + j * (cs + 1), y, cs, cs);
+      });
+    }
+    ctx.globalAlpha = 1;
+    const indep = NF * Math.pow(A / (2 * NF), 2), f = factor(M);
+    $('#icRead').innerHTML =
+      `babies affected: <b>${comma(A)}</b> of 4,000 (1 in ${(4000 / Math.max(1, A)).toFixed(1)}) · families with both affected: <b>${D}</b>, where independence predicts about <b>${Math.round(indep)}</b><br>` +
+      `after a first baby is affected, the second is affected <b>${F1 ? pctS(D / F1) : '—'}</b> of the time, against ${pctS(A / (2 * NF))} for any baby` +
+      (M > 1 ? `<br>on average this hidden cause makes two-baby families <b>${f.toFixed(1)}×</b> as common. Applied to the 1 in 8,543, it turns 1 in 73 million into <b>1 in ${comma(sig3(MEADOW / f))}</b>` : '<br>all families are alike: the two babies are independent, and squaring is right');
+  }
+  bindRange($('#icM'), $('#icMOut'), v => { M = v; draw(); }, v => v === 1 ? 'no riskier' : v + '× as risky');
+  $('#icShow').addEventListener('click', e => { show = !show; e.currentTarget.classList.toggle('on', show); e.currentTarget.setAttribute('aria-pressed', show); e.currentTarget.textContent = show ? 'Hide the hidden cause' : 'Show the hidden cause'; draw(); });
+  $('#icNew').addEventListener('click', () => { reroll(); draw(); });
+  reroll(); draw(); redraws.push(draw);
+})();
+
+/* ---------- 3. ★ two explanations, weighed ---------- */
+(function(){
+  const cv = $('#pwChart'), N = 1e8, DUR = 3.3;
+  const PRE = {hill: {s: 1 / 1300, k: 5.7, m: 1 / 21700, q: .0078}, ses: {s: .00069, k: 1, m: .00069 / 5.6, q: .1}};
+  let s = PRE.hill.s, k = PRE.hill.k, m = PRE.hill.m, q = PRE.hill.q, applying = false;
+  let S1 = 0, S2 = 0, M1 = 0, M2 = 0, T = DUR, t0 = 0, raf = null;
+  const draw1 = l => l < 30 ? poisS(l) : Math.max(0, Math.round(l + Math.sqrt(l) * gaussS()));
+  function sim(){ S1 = draw1(N * s); S2 = draw1(S1 * Math.min(1, k * s)); M1 = draw1(N * m); M2 = draw1(M1 * q); }
+  function box(ctx, x, y, bw, bh, big, small, color){
+    ctx.fillStyle = C('--surface'); ctx.strokeStyle = color; ctx.lineWidth = 1.5;
+    roundRect(ctx, x, y, bw, bh, 7); ctx.fill(); ctx.stroke();
+    txt(ctx, big, x + bw / 2, y + 5, color, 'center', '600 13px ' + MONO);
+    txt(ctx, small, x + bw / 2, y + 22, C('--ink-2'), 'center', '11px ' + MONO);
+  }
+  function arrow(ctx, x, y0, y1, lab){
+    const c = C('--ink-3');
+    ctx.strokeStyle = c; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1 - 4); ctx.stroke();
+    ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x, y1); ctx.lineTo(x - 4, y1 - 6); ctx.lineTo(x + 4, y1 - 6); ctx.closePath(); ctx.fill();
+    txt(ctx, lab, x + 8, (y0 + y1) / 2 - 6, c, 'left');
+  }
+  function draw(){
+    const w = cv.getBoundingClientRect().width, nar = w < 560;
+    const gap = nar ? 12 : 36, cw = (w - gap) / 2, xs = [0, cw + gap];
+    const bh = 38, f0 = 22, f1 = f0 + bh + 22, f2 = f1 + bh + 22, dy = f2 + bh + 16, DH = nar ? 120 : 150;
+    const barY = dy + DH + 34, H = barY + 50;
+    if (cv.style.height !== H + 'px') cv.style.height = H + 'px';
+    const {ctx} = fit(cv);
+    const acc = C('--accent'), zero = C('--zero'), ink = C('--ink'), ink2 = C('--ink-2'), ink3 = C('--ink-3');
+    const a1 = clamp(T / .7, 0, 1), a2 = clamp((T - .8) / .7, 0, 1), a3 = clamp((T - 1.6) / 1, 0, 1), a4 = ease(clamp((T - 2.7) / .5, 0, 1));
+    const cols = [
+      {title: nar ? 'natural' : 'natural: cot deaths', c: acc, n1: S1, n2: S2, l1: nar ? 'first: cot death' : 'first baby dies of cot death', l2: nar ? 'second too' : 'second baby dies too', r1: oneIn(s), r2: oneIn(Math.min(1, k * s))},
+      {title: nar ? 'murder' : 'murder by a parent', c: zero, n1: M1, n2: M2, l1: nar ? 'first: killed' : 'a parent kills the first baby', l2: nar ? 'second too' : 'and then the second', r1: oneIn(m), r2: (q * 100 < 1 ? (q * 100).toFixed(2) : (q * 100).toFixed(1)) + '%'}
+    ];
+    const mx = Math.max(S2, M2), sc = mx <= 1500 ? 1 : mx <= 15000 ? 10 : 100;
+    const nd = cols.map(c => Math.round(c.n2 / sc)), mxd = Math.max(1, ...nd);
+    let pitch = Math.min(9, Math.sqrt(cw * DH / mxd)), pc = Math.max(1, Math.floor(cw / pitch));
+    while (Math.ceil(mxd / pc) * pitch > DH && pitch > 1.2) { pitch *= .95; pc = Math.max(1, Math.floor(cw / pitch)); }
+    cols.forEach((c, j) => {
+      const x = xs[j], bx = x + 4, bw = cw - 8, cx = x + cw / 2;
+      txt(ctx, c.title, cx, 2, c.c, 'center', '600 12px ' + MONO);
+      box(ctx, bx, f0, bw, bh, '100,000,000', 'families', ink);
+      arrow(ctx, cx, f0 + bh, f1, '× ' + c.r1);
+      box(ctx, bx, f1, bw, bh, comma(Math.round(c.n1 * a1)), c.l1, ink2);
+      arrow(ctx, cx, f1 + bh, f2, '× ' + c.r2);
+      box(ctx, bx, f2, bw, bh, comma(Math.round(c.n2 * a2)), c.l2, c.c);
+      const n = Math.round(nd[j] * a3), rw = Math.min(nd[j], pc) * pitch, x0 = cx - rw / 2;
+      ctx.fillStyle = c.c;
+      for (let i = 0; i < n; i++) dot(ctx, x0 + (i % pc + .5) * pitch, dy + (Math.floor(i / pc) + .5) * pitch, Math.max(.8, pitch * .36));
+      if (a3 > 0 && nd[j] === 0) txt(ctx, 'none', cx, dy + 4, ink3, 'center');
+    });
+    if (sc > 1 && a3 > 0) txt(ctx, `each dot = ${sc} families`, w / 2, dy + DH + 2, ink3, 'center');
+    const tot = S2 + M2;
+    if (a4 > 0) {
+      ctx.globalAlpha = a4;
+      const X0 = 4, X1 = w - 4, by = barY;
+      txt(ctx, tot ? `the evidence keeps ${comma(tot)} families: two babies dead` : 'no family lost two babies this time', w / 2, by - 18, ink2, 'center', '12px ' + MONO);
+      if (tot) {
+        const xm = X0 + (X1 - X0) * S2 / tot;
+        ctx.fillStyle = acc; ctx.fillRect(X0, by, xm - X0, 16);
+        ctx.fillStyle = zero; ctx.fillRect(xm, by, X1 - xm, 16);
+        txt(ctx, `natural ${pctS(S2 / tot)}`, X0, by + 21, acc, 'left', '600 11px ' + MONO);
+        txt(ctx, `murder ${pctS(M2 / tot)}`, X1, by + 21, zero, 'right', '600 11px ' + MONO);
+      }
+      ctx.globalAlpha = 1;
+    }
+    const eS = s * Math.min(1, k * s), eM = m * q;
+    $('#pwRead').innerHTML =
+      (tot ? `Of the <b>${comma(tot)}</b> families who lost two babies, <b>${pctS(S2 / tot)}</b> lost them naturally: ${oddsS(S2, M2)}.` : 'No family lost two babies in this run.') +
+      `<br>Two cot deaths happen in about <b>${oneIn(eS)}</b> families. That is P(two deaths | natural), the kind of number the jury heard. Two babies killed by a parent happen in about <b>${oneIn(eM)}</b>. Neither tells you anything alone; their ratio, <b>${oddsS(eS, eM).replace('about ', '')}</b> on average, does.`;
+  }
+  function frame(){
+    T = (performance.now() - t0) / 1000;
+    if (T >= DUR) { clearInterval(raf); raf = null; T = DUR; } draw();
+  }
+  function run(){
+    sim();
+    if (raf) { clearInterval(raf); raf = null; }
+    if (RM) { T = DUR; draw(); return; }
+    t0 = performance.now(); T = 0; draw(); raf = setInterval(frame, 25);
+  }
+  function changed(){ if (!applying) pressSeg('[data-pw]', 'pw', null); sim(); if (!raf) { T = DUR; draw(); } }
+  const fq = v => { const p = Math.pow(10, v) * 100; return (p < 1 ? p.toFixed(2) : p.toFixed(1)) + '%'; };
+  applying = true;
+  bindRange($('#pwS'), $('#pwSOut'), v => { s = Math.pow(10, -v); changed(); }, v => '1 in ' + comma(sig3(Math.pow(10, v))));
+  bindRange($('#pwK'), $('#pwKOut'), v => { k = v; changed(); }, v => v === 1 ? 'no more likely' : v.toFixed(1) + '× as likely');
+  bindRange($('#pwM'), $('#pwMOut'), v => { m = Math.pow(10, -v); changed(); }, v => '1 in ' + comma(sig3(Math.pow(10, v))));
+  bindRange($('#pwQ'), $('#pwQOut'), v => { q = Math.pow(10, v); changed(); }, fq);
+  applying = false;
+  $$('[data-pw]').forEach(b => b.addEventListener('click', () => {
+    const P = PRE[b.dataset.pw];
+    applying = true;
+    setRange($('#pwS'), -Math.log10(P.s)); setRange($('#pwK'), P.k); setRange($('#pwM'), -Math.log10(P.m)); setRange($('#pwQ'), Math.log10(P.q));
+    applying = false;
+    s = P.s; k = P.k; m = P.m; q = P.q;
+    pressSeg('[data-pw]', 'pw', b.dataset.pw);
+    run();
+  }));
+  $('#pwRun').addEventListener('click', run);
+  sim(); T = DUR; draw(); redraws.push(draw);
+})();
+
+/* ---------- 5. which way does the bar point? ---------- */
+(function(){
+  const E = 'Fine: it assumes an explanation and gives the chance of the evidence.';
+  const G = 'This gives the chance of an explanation. It is a conclusion, and needs a prior.';
+  const Q = [
+    {s: '“If the deaths were natural, two of them in one family like this would happen about once in 73 million families.”', a: 0, e: E + ' (The number was wrong, but the sentence has the right shape.)'},
+    {s: '“There is a 1 in 73 million chance that the two deaths were natural.”', a: 1, e: G + ' This is how the figure was reported.'},
+    {s: '“Someone who did not leave this stain would match its DNA profile with a chance of 1 in a million.”', a: 0, e: E},
+    {s: '“The chance that someone other than the defendant left this stain is 1 in a million.”', a: 1, e: G + ' It sounds like the line above, which is why it slips past.'},
+    {s: '“The post-mortem findings are about 20 times as probable if the baby was smothered as if the death was natural.”', a: 0, e: E + ' It is a likelihood ratio, the form statisticians recommend.'},
+    {s: '“It is 20 to 1 that the baby was smothered.”', a: 1, e: G + ' Starting from even odds it would be 20 to 1; starting from 1 to 100, it is 1 to 5.'}
+  ];
+  XP.quiz(Q, {box: '#flipQuiz', score: '#flipScore', labels: ['the evidence, given an explanation', 'an explanation, given the evidence']});
+})();
+
+/* ---------- 6. quiz ---------- */
+(function(){
+  const Q = [
+    {s: 'Predict: a DNA profile is shared by 1 person in a million. In a city of 5 million, a database search finds one man who matches, and there is no other evidence. Roughly how likely is it that he left the stain?',
+     o: ['999,999 in a million', 'about 1 in 6', '1 in a million'], a: 1,
+     e: 'Besides the person who left it, about 5 others in the city match by chance. With nothing else to go on, he is one of about 6 people who match.'},
+    {s: 'An expert says: “glass like this would be found on 1 person in 1,000 who was not at the scene.” Which reading is <em>wrong</em>?',
+     o: ['If the suspect was not at the scene, finding this glass on him would be a 1 in 1,000 chance', 'There is a 1 in 1,000 chance the suspect was not at the scene', 'Among 1,000 people with no link to the crime, about 1 would carry glass like this'], a: 1,
+     e: 'The figure is P(glass | not at the scene). The chance he was not at the scene depends also on how many other people could have been there.'},
+    {s: 'Two events each have a 1 in 100 chance. Multiplying to get 1 in 10,000 for both assumes…',
+     o: ['they are equally likely', 'knowing one happened does not change the chance of the other', 'they are both rare'], a: 1,
+     e: 'That is independence. A shared cause, such as something in a family’s genes or home, breaks it and makes both happening more likely.'},
+    {s: 'If a first cot death makes a second 5 times as likely, the 1 in 73 million becomes about…',
+     o: ['1 in 15 million', '1 in 2.9 million (73 million / 25)', '1 in 43,000 (8,543 × 5)'], a: 0,
+     e: 'The second death’s chance goes from 1 in 8,543 to 1 in about 1,709, so both together: 8,543 × 1,709 ≈ 14.6 million.'},
+    {s: 'Suppose two cot deaths happen in 1 family in 300,000 and two killings by a parent in 1 family in 3 million. Before any evidence about the particular family, a family that has lost two babies lost them naturally with odds of about…',
+     o: ['1 in 300,000', '10 to 1', 'impossible to say without the 1 in 73 million'], a: 1,
+     e: 'Per 3 million families, 10 lose two babies to cot death and 1 to a parent. Of 11, 10 are natural: about 91%. Case-specific evidence would then move these odds.'},
+    {s: '“Only 1 in 2,500 women beaten by their partners is killed by him in a year, so the beating is irrelevant to whether he killed her.” What is wrong?',
+     o: ['The 1 in 2,500 is too high', 'It ignores that she was killed: of beaten women who are murdered, most are killed by their partner', 'Nothing: the beating is irrelevant'], a: 1,
+     e: 'This is the defense attorney’s fallacy. Of 100,000 beaten women, about 40 a year are killed by their partner and about 5 by someone else: 8 in 9.'},
+    {s: 'Which statement should a forensic expert make?',
+     o: ['The evidence is 1,000 times as probable if the suspect was the source as if someone else was', 'It is 1,000 to 1 that the suspect was the source', 'There is a 1 in 1,000 chance the suspect is innocent'], a: 0,
+     e: 'The likelihood ratio describes the evidence. The odds of guilt also need a starting point, which is the court’s to judge.'}
+  ];
+  XP.quiz(Q);
+})();
+})();
+</script>
+</body>
+</html>

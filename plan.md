@@ -48,7 +48,7 @@ See [docs/conventions-statistics.md](docs/conventions-statistics.md) first.
 - [x] [21. Comparing models](https://nishs1729.github.io/explainers/statistics/model-comparison.html)
 - [x] [22. Shrinkage](https://nishs1729.github.io/explainers/statistics/shrinkage.html)
 - [x] [23. MCMC](https://nishs1729.github.io/explainers/statistics/mcmc.html)
-- [ ] [24. ⚠ The prosecutor's fallacy](#prosecutors-fallacy)
+- [x] [24. ⚠ The prosecutor's fallacy](https://nishs1729.github.io/explainers/statistics/prosecutors-fallacy.html)
 - [ ] [25. 📖 Finding Air France 447](#air-france-447)
 
 ### [Relationships and regression](#regression)
@@ -95,29 +95,6 @@ See [docs/conventions-statistics.md](docs/conventions-statistics.md) for how eve
 
 Probability as degree of belief, updated by data. Uses the Beta page heavily. Every page
 shows, somewhere, the frequentist answer next to the Bayesian one.
-
-<a id="prosecutors-fallacy"></a>
-### **24. ⚠ The prosecutor's fallacy**
-
-> **Idea:** P(evidence | innocent) is not P(innocent | evidence); confusing them can convict innocent people.
->
-> **Hook:** the Sally Clark case (convicted 1999 on a "1 in 73 million" figure; overturned 2003). Treat with care and respect; it is a real family's tragedy.
->
-> **Predict first:** "Given that 1 in 73 million, how likely is she innocent?" Slide an answer.
->
-> **Sections:**
->   - **The number and what it claimed**
->   - **Mistake 1: independence** (two deaths in one family are not independent)
->   - **Mistake 2: flipping the conditional** (compare with the rival explanation's probability)
->   - **The defence attorney's fallacy** too (OJ Simpson case, briefly)
->   - **How to say it right**: likelihood ratios in court; the Royal Statistical Society's 2001 statement
->   - Uses, quiz
->
-> **Widgets:**
->   - ★ Two-explanation weighing: both explanations as population grids, sized by how often each happens; the evidence filters both; compare survivors
->   - Independence check: probability of two events with and without a shared cause
->
-> **Links:** builds on Bayes' theorem, Comparing models.
 
 <a id="air-france-447"></a>
 ### **25. 📖 Finding Air France 447**
