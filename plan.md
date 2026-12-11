@@ -40,7 +40,7 @@ See [docs/conventions-statistics.md](docs/conventions-statistics.md) first.
 ### Bridge
 - [x] [16. Likelihood](https://nishs1729.github.io/explainers/statistics/likelihood.html)
 
-### [Bayesian inference](#bayesian-inference)
+### Bayesian inference
 - [x] [17. Bayes' theorem](https://nishs1729.github.io/explainers/statistics/bayes-theorem.html)
 - [x] [18. Updating beliefs](https://nishs1729.github.io/explainers/statistics/updating-beliefs.html)
 - [x] [19. Choosing priors](https://nishs1729.github.io/explainers/statistics/choosing-priors.html)
@@ -49,7 +49,7 @@ See [docs/conventions-statistics.md](docs/conventions-statistics.md) first.
 - [x] [22. Shrinkage](https://nishs1729.github.io/explainers/statistics/shrinkage.html)
 - [x] [23. MCMC](https://nishs1729.github.io/explainers/statistics/mcmc.html)
 - [x] [24. ⚠ The prosecutor's fallacy](https://nishs1729.github.io/explainers/statistics/prosecutors-fallacy.html)
-- [ ] [25. 📖 Finding Air France 447](#air-france-447)
+- [x] [25. 📖 Finding Air France 447](https://nishs1729.github.io/explainers/statistics/air-france-447.html)
 
 ### [Relationships and regression](#regression)
 - [ ] [26. Correlation](#correlation)
@@ -87,38 +87,6 @@ See [docs/conventions-dimred.md](docs/conventions-dimred.md) first.
 # Statistics
 
 See [docs/conventions-statistics.md](docs/conventions-statistics.md) for how every statistics page works.
-
----
-
-<a id="bayesian-inference"></a>
-## Bayesian inference
-
-Probability as degree of belief, updated by data. Uses the Beta page heavily. Every page
-shows, somewhere, the frequentist answer next to the Bayesian one.
-
-<a id="air-france-447"></a>
-### **25. 📖 Finding Air France 447**
-
-> **Idea (case study):** Bayesian search: combine every clue, including failed searches, into a probability map; then search where it's highest.
->
-> **Hook:** "An airliner vanished over the Atlantic in 2009. Two years of searching found nothing. After a Bayesian reanalysis the wreck was found within about a week."
->
-> **Predict first:** on a blank ocean grid, click where you'd search first.
->
-> **Sections:**
->   - **The prior map**: last known position, flight dynamics, drift
->   - **Failed searches are data**: each search lowers its area (but not to zero)
->   - **The posterior map** and the overlooked detail (the beacon may have failed)
->   - **Search where the posterior is highest**
->   - What it teaches; quiz
->
-> **Widgets:**
->   - ★ Search game: hidden wreck on a grid; reader allocates search effort each round; the map updates with each failure; compare with the Bayesian strategy's average time to find
->   - Beacon toggle: how a single assumption about the beacon reshapes the map
->
-> **Data:** Stone, Keller, Kratzke & Strumpfer, *Statistical Science* (2014). Also mention USS Scorpion (1968).
->
-> **Links:** recaps pages 17–23.
 
 ---
 

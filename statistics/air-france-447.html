@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Finding Air France 447 — a visual introduction</title>
+<script>try{var t=localStorage.getItem('xp-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/explainer.css">
+<style>
+/* page 25 */
+blockquote.paper{margin:14px 0;padding:4px 0 4px 16px;border-left:3px solid var(--line);color:var(--ink-2);font-style:italic}
+.sw.box{width:10px;height:10px;border-radius:2px}
+</style>
+<script src="../assets/catalog.js" defer></script>
+<script src="../assets/site.js" defer></script>
+</head>
+<body>
+<main>
+
+<header class="hero">
+  <p class="kicker">A visual introduction</p>
+  <h1>Finding Air France 447</h1>
+  <p class="lede">On June 1, 2009, an airliner flying from Rio de Janeiro to Paris vanished over the middle of the Atlantic with 228 people aboard. Within a week, bodies and wreckage were found floating on the surface. The plane itself, and its flight recorders, lay somewhere on the sea floor, about 4 km down. Three undersea searches over the next year found nothing. Then a team of statisticians put every clue, and every failure, into one probability map. The next search started in the middle of that map and found the wreck within a week.</p>
+  <div class="hero-play" id="heroPlay">
+    <p class="ask">You know the plane’s last reported position (the cross), and that it could not have flown more than 40 nautical miles past it (the circle). Bodies and debris turned up five days later, near the top of the circle. Click the spot where you would send the first search.</p>
+    <canvas id="heroChart" class="pick" style="height:380px" role="img" aria-label="A square of ocean 84 nautical miles across with a dashed circle of radius 40 nautical miles around the plane's last known position. A marker near the top of the circle shows where bodies and debris were found. Click to choose where to search; the reveal shades the search team's starting probability map and marks where the wreck was found, near the middle."></canvas>
+    <div class="legend">
+      <span><i class="sw box" style="background:var(--accent)"></i><span>probability (darker = more likely)</span></span>
+      <span><i class="sw line" style="border-color:var(--gold)"></i><span>your search</span></span>
+      <span><i class="sw dot" style="background:var(--one)"></i><span>where the wreck was found (approximate)</span></span>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="heroGo" disabled>Show the probability map</button>
+      <button class="linkbtn" id="heroSkip">skip the guess</button>
+    </div>
+    <p class="hint" id="heroHint" aria-live="polite">Click inside the circle.</p>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#the-prior-map">The prior map</a></li>
+    <li><a href="#failed-searches">Failed searches are data</a></li>
+    <li><a href="#the-posterior-map">The posterior map, and the beacons</a></li>
+    <li><a href="#search-the-top">Search where the posterior is highest</a></li>
+    <li><a href="#what-it-teaches">What it teaches</a></li>
+    <li><a href="#uses">Where you will meet it</a></li>
+  </ol>
+</nav>
+
+<!-- 1 -->
+<section id="the-prior-map">
+  <div class="secnum">01</div>
+  <h2>The prior map</h2>
+  <p>Air France flight 447 sent its last automatic position report at 02:10 UTC, from 2.98°N, 30.59°W, over open ocean far from either coast. The last messages of any kind came four minutes later. France’s air-accident investigators, the BEA, worked out that the plane could not have flown more than 40 nautical miles (74 km) past that <strong>last known position</strong> before it hit the water. That gave a circle: about 5,000 square nautical miles, or 17,000 km², of deep and rugged sea floor.</p>
+  <p>Inside the circle, where? In 2010 the BEA asked Lawrence Stone and colleagues at Metron, a US firm of search analysts, to answer that with a probability for every patch of sea floor. Their starting map, the <strong>prior</strong> (from <a href="choosing-priors.html">Choosing priors</a>), blended three kinds of evidence, each a map of its own:</p>
+  <ul class="facts">
+    <li><b>Anywhere in the circle.</b> A flat map: probability spread evenly. Weight 0.35.</li>
+    <li><b>Past crashes.</b> The analysts found nine earlier accidents where an airliner lost control at cruising height. In all nine the wreck came down within 20 nautical miles of where the trouble began. So: a hump centered on the last known position, spread out by about 8 nautical miles. Weight 0.35.</li>
+    <li><b>Drift run backward.</b> The bodies found on the surface had drifted for days. Running the currents and winds backward in time points to where they entered the water. Ocean currents there were poorly known, so this map got less weight: 0.30.</li>
+  </ul>
+  <p>The weights were judgments, agreed in discussion with the BEA’s analysts. That is normal: a prior is where judgment enters, and the honest thing is to write it down where others can see it and argue with it.</p>
+
+  <div class="widget">
+    <p class="widget-title">Three maps, blended</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Which map">
+        <button class="btn on" data-pm="mix" aria-pressed="true">the blend</button>
+        <button class="btn" data-pm="u" aria-pressed="false">anywhere</button>
+        <button class="btn" data-pm="n" aria-pressed="false">past crashes</button>
+        <button class="btn" data-pm="d" aria-pressed="false">drift run backward</button>
+      </div>
+    </div>
+    <canvas id="pmChart" style="height:340px" role="img" aria-label="Probability map of the 40 nautical mile circle. The blend shows a dark hump at the center, slightly stretched toward the north, over a pale even background."></canvas>
+    <div class="readout" id="pmRead" aria-live="polite"></div>
+  </div>
+
+  <p>The blend is the weighted sum: 0.35 × flat + 0.35 × past crashes + 0.30 × drift. Each map is shaded so its darkest square is fully dark, so compare shapes, not shades, across buttons. (The drift map here is a sketch: the real one came from a current model; its rough position and the weights are what matter.) Looking back, the authors wrote that the drift evidence would have been better used as a <a href="likelihood.html">likelihood</a>, multiplying the other two, rather than blended in beside them.</p>
+</section>
+
+<!-- 2 -->
+<section id="failed-searches">
+  <div class="secnum">02</div>
+  <h2>Failed searches are data</h2>
+  <p>By the time the statisticians were called in, the sea had already been searched four times:</p>
+  <ul class="facts">
+    <li><b>The surface, June 1–6, 2009.</b> Ships and planes looked for floating wreckage. Debris and the first bodies were found on June 6, 38 nautical miles north of the last known position.</li>
+    <li><b>Listening for the beacons, June 10–July 10, 2009.</b> Each flight recorder carries an underwater beacon that pings for about 40 days. Two ships towed US Navy listening devices across the middle of the circle for 31 days. They heard nothing.</li>
+    <li><b>Sonar, August 2009.</b> The French research ship <i>Pourquoi Pas?</i> swept an area south of the last known position with sonar. Nothing.</li>
+    <li><b>Sonar, April–May 2010.</b> Towed sonar and robot submarines from the Woods Hole Oceanographic Institution covered more ground, later extending south and west. Nothing.</li>
+  </ul>
+  <p>A search that finds nothing seems to tell you nothing. It tells you a lot. If the wreck were in the searched area, the search would probably have found it; it didn’t, so the wreck is now less likely to be there, and every other place is a little more likely. But not certainly elsewhere: no search is perfect. The analysts gave each search a <strong>detection probability</strong>, the chance it would have found the wreck had the wreck been in its path: 0.9 for the sonar sweeps, 0.77 for the listening search (we will come back to that number). Here is what one miss does.</p>
+
+  <div class="widget">
+    <p class="widget-title">Search, miss, repeat</p>
+    <div class="controls">
+      <label class="ctrl">chance it’s in the searched area <input type="range" id="smP" min="0.05" max="0.95" step="0.05" value="0.5"><output id="smPOut"></output></label>
+      <label class="ctrl">detection probability <input type="range" id="smQ" min="0.1" max="0.99" step="0.01" value="0.8"><output id="smQOut"></output></label>
+    </div>
+    <canvas id="smChart" style="height:280px" role="img" aria-label="Rows of horizontal bars, one per search. Each bar splits 100% of the probability between the searched area and everywhere else. With each miss the searched share shrinks but never reaches zero."></canvas>
+    <div class="legend">
+      <span><i class="sw box" style="background:var(--accent)"></i><span>searched area</span></span>
+      <span><i class="sw box" style="background:var(--ink-3)"></i><span>everywhere else</span></span>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="smGo">Search and miss</button>
+      <button class="btn" id="smReset">Start over</button>
+    </div>
+    <div class="readout" id="smRead" aria-live="polite"></div>
+  </div>
+
+  <p>This is <a href="bayes-theorem.html">Bayes’ theorem</a> with the evidence “searched, found nothing”. Call the area’s probability <i>p</i> and the detection probability <i>q</i>. The chance of a miss is 1 − <i>pq</i> (the wreck was elsewhere, or it was here and the search failed). So after the miss:</p>
+  <div class="mathbox">$$p_{\text{new}} = \frac{p\,(1-q)}{1-pq}, \qquad \text{every other area} \times \frac{1}{1-pq}.$$</div>
+  <p>In odds it is even simpler, the form from <a href="updating-beliefs.html">Updating beliefs</a>: each miss multiplies the odds that the wreck is in the area by 1 − <i>q</i>. With <i>q</i> = 0.8 that is a factor of 5 against, every time. Odds can shrink forever without reaching zero, which is the point: a searched area is never crossed off, only faded.</p>
+  <p>The Metron team did this for real, not for two areas but for a cloud of 75,000 simulated wreck positions drawn from the prior, the Monte Carlo idea from <a href="mcmc.html">MCMC</a>. Each failed search multiplied the weight of every simulated position in its path by 1 − <i>q</i>, and the weights were rescaled to add to 1.</p>
+</section>
+
+<!-- 3 -->
+<section id="the-posterior-map">
+  <div class="secnum">03</div>
+  <h2>The posterior map, and the beacons</h2>
+  <p>Apply the searches one after another and the prior becomes the <strong>posterior</strong>. Step through them below. Watch what the listening search does to the middle of the circle, and then what the later sonar misses do to the rest.</p>
+
+  <div class="widget">
+    <p class="widget-title">One assumption about the beacons</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Searches counted">
+        <button class="btn" data-st="0" aria-pressed="false">prior</button>
+        <button class="btn" data-st="1" aria-pressed="false">+ listening 2009</button>
+        <button class="btn" data-st="2" aria-pressed="false">+ sonar 2009</button>
+        <button class="btn on" data-st="3" aria-pressed="true">+ sonar 2010</button>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Beacon assumption">
+        <button class="btn" data-bc="0.9" aria-pressed="false">beacons surely worked (0.9)</button>
+        <button class="btn on" data-bc="0.77" aria-pressed="true">the analysts’ estimate (0.77)</button>
+        <button class="btn" data-bc="0" aria-pressed="false">beacons failed (0)</button>
+      </div>
+    </div>
+    <canvas id="bcChart" style="height:360px" role="img" aria-label="Posterior probability map of the circle with the searched areas outlined: a dashed box over the middle for the listening search and solid boxes to the north, west and south for the sonar searches. A ring marks where the wreck was found, near the middle."></canvas>
+    <div class="legend">
+      <span><i class="sw dash" style="border-color:var(--cat-2)"></i><span>listened for the beacons</span></span>
+      <span><i class="sw line" style="border-color:var(--ink-2)"></i><span>swept by sonar</span></span>
+      <span><i class="sw dot" style="background:var(--one)"></i><span>wreck (found 2011)</span></span>
+    </div>
+    <div class="readout" id="bcRead" aria-live="polite"></div>
+  </div>
+
+  <p>The number the whole search hung on is the listening search’s detection probability. The analysts did not take it as certain. The listening devices would hear a working beacon with probability about 0.9 if they passed within 1,730 m of it. But a beacon might not survive the crash: they gave each beacon a 0.8 chance of working, allowed for the two failing together, and got 0.77 overall. Choose “beacons surely worked” and the middle of the circle, where the prior was highest, is all but wiped out after the listening search. Choose 0.77 and it is dimmed but survives, and once the sonar misses elsewhere are counted, it is back near the top. That posterior is the map the BEA used in 2011.</p>
+  <p>The analysts still had doubts. In their words, “doubts about the beacons compelled us to produce the alternate posterior”, one that assumes the beacons did not work at all. Choose “beacons failed” to see it: the middle stands out even more, because the only searches that covered it were listening for a sound that never came.</p>
+  <p>The 2011 search started in the center of the map and found the wreck on April 3, 2011, after about a week. It lay in an area the listening search had covered thoroughly, which is a strong sign that the beacons never pinged. The BEA later recovered one flight recorder with its beacon still attached and connected the beacon to a fully charged battery. It did not produce a signal. The authors concluded that the beacons were damaged in the crash.</p>
+  <p>With hindsight they added one more lesson: rather than two separate maps, one for “beacons worked” and one for “beacons failed”, it would have been better to compute a single joint probability over both the beacons’ fate and the wreck’s location. That is the model averaging of <a href="model-comparison.html">Comparing models</a>: each search miss also shifts belief between the two explanations, and the map should carry that shift.</p>
+  <p class="cap muted">The map on this page is a sketch. The prior weights and the detection probabilities are the paper’s; the shapes of the drift map and the searched areas are simplified, and the wreck’s position is approximate.</p>
+</section>
+
+<!-- 4 -->
+<section id="search-the-top">
+  <div class="secnum">04</div>
+  <h2>Search where the posterior is highest</h2>
+  <p>A map is only useful if it tells you where to go next. The rule is short: search the square where the chance of finding the wreck <em>today</em> is highest, that is, where probability × detection probability is largest. If every square is equally easy to search, that is simply the darkest square. Then, if you miss, update the map and do it again. A classic result of search theory says that when every search costs the same, this greedy rule finds the target in the fewest searches on average.</p>
+  <p>Try it. A wreck is hidden somewhere in the circle, placed at random according to the shaded map. Each click searches one square for a day, with detection probability 0.6 (deep-sea searching is slow and imperfect, so expect dozens of searches). Then let Bayes play the same wreck, and race the strategies over a thousand wrecks.</p>
+
+  <div class="widget">
+    <p class="widget-title">★ The search game</p>
+    <div class="controls">
+      <button class="btn primary" id="gNew">New wreck</button>
+      <button class="btn" id="gBayes">Let Bayes search this wreck</button>
+      <button class="btn" id="gMap" aria-pressed="true">Hide the map</button>
+      <button class="btn" id="gRace">Race 1,000 wrecks</button>
+    </div>
+    <canvas id="gChart" class="pick" style="height:440px" role="img" aria-label="Left: an 8 by 8 grid over the circle, shaded by the current probability of holding the wreck; clicking a square searches it, and the number of searches is written in it. Right: average number of searches needed to find the wreck for each strategy."></canvas>
+    <div class="legend">
+      <span><i class="sw box" style="background:var(--accent)"></i><span>probability now</span></span>
+      <span><i class="sw line" style="border-color:var(--gold)"></i><span>your last search</span></span>
+      <span><i class="sw dot" style="background:var(--one)"></i><span>wreck, once found</span></span>
+    </div>
+    <div class="readout" id="gRead" aria-live="polite"></div>
+  </div>
+
+  <p>Three strategies race. <b>Bayes</b> always searches the darkest square on the current map. <b>Work down the starting map</b> visits squares from most to least likely on the prior, once each, then starts over; it uses the prior but ignores what the misses say. <b>Sweep</b> goes row by row, like mowing a lawn, ignoring the map entirely. A fourth plan, “trust every miss”, works down the starting map but never goes back to a searched square: it treats a miss as proof. With detection 0.6, it walks right past the wreck two times in five and then has nowhere left to look. That is roughly what happened in the middle of the circle in 2009 and 2010.</p>
+  <p>Bayes wins, and the reason is visible on the map: after a miss in a very likely square, that square can still be a better bet than a fresh but unlikely one, and Bayes goes back to it. Working down the starting map always moves on; it searches too many long shots too early.</p>
+</section>
+
+<!-- 5 -->
+<section id="what-it-teaches">
+  <div class="secnum">05</div>
+  <h2>What it teaches</h2>
+  <p>Almost every idea in this series did a job in the AF447 search:</p>
+  <ul class="facts">
+    <li><b>A prior can hold messy evidence.</b> Past crashes, drift, and plain ignorance, each turned into a map and weighted by judgment, written down for others to check (<a href="choosing-priors.html">Choosing priors</a>).</li>
+    <li><b>Nothing found is still evidence.</b> Each miss is a likelihood, 1 − <i>q</i> where you looked and 1 everywhere else (<a href="bayes-theorem.html">Bayes’ theorem</a>, <a href="updating-beliefs.html">Updating beliefs</a>).</li>
+    <li><b>Overconfident likelihoods bury the truth.</b> Treat the listening search as near-perfect and the middle of the circle all but vanishes. The detection probability is an assumption about the world, and it deserves the same scrutiny as the prior.</li>
+    <li><b>Keep rival explanations alive.</b> “Beacons worked” and “beacons failed” are two models; weigh them, don’t pick one (<a href="model-comparison.html">Comparing models</a>).</li>
+    <li><b>Give a region, not a point.</b> The map says how much area you need to cover to have, say, a 50% chance: a <a href="credible-intervals.html">credible region</a> in two dimensions.</li>
+    <li><b>Simulate when the algebra runs out.</b> 75,000 simulated wreck positions, reweighted after each search (<a href="mcmc.html">MCMC</a>).</li>
+  </ul>
+  <p>Why Bayesian at all? A frequentist probability is a long-run frequency over repeated trials, and there is one wreck, sitting in one place. “The wreck is in this square with probability 3%” makes sense only as a statement of belief, but that is exactly the statement a search planner needs, because ships and days must be spent somewhere. The frequentist side is not absent, though: the detection probabilities came from long-run rates, how often sonar of this kind finds an object of this size, and they enter the Bayesian map as likelihoods.</p>
+  <p>Nor was AF447 the first time. When the US nuclear submarine <i>Scorpion</i> was lost with 99 men in May 1968, a team led by the Navy scientist John Craven built a probability map of the sea floor southwest of the Azores; the wreck was found that October. Henry Richardson and Lawrence Stone wrote up the analysis in 1971. Stone’s methods later found the SS <i>Central America</i>, a steamship that sank with a cargo of gold in 1857, located in 1988.</p>
+</section>
+
+<!-- 6 -->
+<section id="uses">
+  <div class="secnum">06</div>
+  <h2>Where you will meet it</h2>
+  <div class="cards">
+    <div class="card"><h4>Search and rescue</h4><p>The US Coast Guard plans searches for people lost at sea with SAROPS, which drifts thousands of simulated targets on the winds and currents and updates their weights after each unsuccessful sweep.</p></div>
+    <div class="card"><h4>MH370</h4><p>The 2014–2017 seabed search for Malaysia Airlines flight 370 was planned from a Bayesian map built from satellite signal timings. It was not found in that search, a reminder that the map is only as good as its prior.</p></div>
+    <div class="card"><h4>Robots finding themselves</h4><p>A robot vacuum or self-driving car keeps a cloud of guesses about where it is and reweights them with every sensor reading, the same particle method used for AF447.</p></div>
+    <div class="card"><h4>Debugging</h4><p>Where is the bug? Check the likeliest module first, but a passed test lowers its odds without clearing it. The same logic applies to a doctor working through a list of possible diagnoses.</p></div>
+    <div class="card"><h4>Mineral and oil exploration</h4><p>A dry well is data. Each failure reshapes the map of where a deposit might be, and the next drill site goes where the posterior is highest.</p></div>
+  </div>
+
+  <h3>Check yourself</h3>
+  <div class="widget">
+    <div class="quiz" id="quiz"></div>
+    <div class="readout" id="quizScore" style="margin-top:10px" aria-live="polite"></div>
+  </div>
+
+  <p>Sources: L. D. Stone, C. M. Keller, T. M. Kratzke and J. P. Strumpfer, “Search for the wreckage of Air France flight AF 447,” <i>Statistical Science</i> 29(1), 69–80 (2014): the prior and its weights, the detection probabilities, the search dates, the beacon test and the quotations. H. R. Richardson and L. D. Stone, “Operations analysis during the underwater search for <i>Scorpion</i>,” <i>Naval Research Logistics Quarterly</i> 18 (1971). L. D. Stone, “Search for the SS <i>Central America</i>: mathematical treasure hunting,” <i>Interfaces</i> 22 (1992). L. D. Stone, <i>Theory of Optimal Search</i> (1975), for the greedy search rule. S. Davey, N. Gordon, I. Holland, M. Rutten and J. Williams, <i>Bayesian Methods in the Search for MH370</i> (Springer, 2016).</p>
+  <p>That completes Bayesian inference. Next, a new series on how two quantities move together: <strong>Correlation</strong> (coming soon).</p>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../assets/explainer.js"></script>
+<script>
+(function(){
+'use strict';
+const {$, $$, C, clamp, MONO, RM, TAU, fit, redraws, bindRange, pickBtns, setH, ring, txt, panelTitle, pp, comma, rng} = XP.lib;
+
+/* ---------- shared model: the 40 NM circle on a grid (x east, y north, NM, LKP at 0,0) ---------- */
+const R = 40, SPAN = 84;
+const WRECK = {x: 3, y: 6};      // approximate: "near the center of the circle"
+const DEBRIS = {x: 0, y: 38};    // bodies and debris, 6 June 2009
+function grid(n){
+  const cell = SPAN / n, X = [], Y = [], IN = [];
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const x = -SPAN / 2 + cell * (i + .5), y = SPAN / 2 - cell * (j + .5);
+    X.push(x); Y.push(y); IN.push(x * x + y * y <= R * R ? 1 : 0);
+  }
+  return {n, cell, X, Y, IN, N: IN.reduce((a, v) => a + v, 0)};
+}
+const norm = a => { let s = 0; for (const v of a) s += v; return s > 0 ? a.map(v => v / s) : a; };
+function comp(G, kind){
+  return norm(G.X.map((x, k) => {
+    if (!G.IN[k]) return 0;
+    const y = G.Y[k];
+    if (kind === 'u') return 1;
+    if (kind === 'n') return Math.exp(-(x * x + y * y) / 128);          // SD 8 NM
+    return Math.exp(-((x + 6) ** 2 + (y - 14) ** 2) / 162);             // drift sketch
+  }));
+}
+function priorOf(G){ const u = comp(G, 'u'), n = comp(G, 'n'), d = comp(G, 'd'); return u.map((v, k) => .35 * v + .35 * n[k] + .3 * d[k]); }
+const inR = (rs, x, y) => rs.some(r => x >= r[0] && x <= r[1] && y >= r[2] && y <= r[3]);
+const AREAS = {             // [x0, x1, y0, y1] in NM (sketch)
+  acou: [[-18, 18, -20, 24]],
+  son9: [[-16, 8, -32, -24]],
+  son10: [[-24, 16, 24, 40], [-40, -18, -28, 20], [-28, 20, -40, -26]]
+};
+function posterior(G, step, beacon){
+  let P = priorOf(G);
+  const S = [[AREAS.acou, beacon], [AREAS.son9, .9], [AREAS.son10, .9]];
+  for (let s = 0; s < step; s++) { const [rs, pd] = S[s]; P = norm(P.map((v, k) => v * (inR(rs, G.X[k], G.Y[k]) ? 1 - pd : 1))); }
+  return P;
+}
+function nearest(G, pt){ let b = -1, bd = Infinity; G.X.forEach((x, k) => { if (!G.IN[k]) return; const d = (x - pt.x) ** 2 + (G.Y[k] - pt.y) ** 2; if (d < bd) { bd = d; b = k; } }); return b; }
+const rankOf = (P, k) => P.filter(v => v > P[k]).length + 1;
+const within = (G, P, r) => P.reduce((a, v, k) => a + (G.X[k] ** 2 + G.Y[k] ** 2 <= r * r ? v : 0), 0);
+
+function mapLayout(w, h, top){ const s = Math.min(w - 8, h - top - 6); return {x0: (w - s) / 2, y0: top, s}; }
+function drawMap(ctx, G, P, L, o){
+  o = o || {};
+  const px = x => L.x0 + (x + SPAN / 2) / SPAN * L.s, py = y => L.y0 + (SPAN / 2 - y) / SPAN * L.s, cs = L.s / G.n;
+  ctx.fillStyle = C('--surface-2'); ctx.fillRect(L.x0, L.y0, L.s, L.s);
+  const a = o.alpha == null ? 1 : o.alpha;
+  if (P && a > 0) {
+    let mx = 0; for (const v of P) if (v > mx) mx = v;
+    ctx.fillStyle = C('--accent');
+    for (let k = 0; k < P.length; k++) if (P[k] > 0) {
+      const i = k % G.n, j = (k / G.n) | 0;
+      ctx.globalAlpha = a * (.04 + .9 * Math.pow(P[k] / mx, .75));
+      ctx.fillRect(L.x0 + i * cs + .5, L.y0 + j * cs + .5, cs - 1, cs - 1);
+    }
+    ctx.globalAlpha = 1;
+  }
+  const cxp = px(0), cyp = py(0), rp = R / SPAN * L.s;
+  if (o.areas) {
+    ctx.save(); ctx.beginPath(); ctx.arc(cxp, cyp, rp, 0, TAU); ctx.clip();
+    o.areas.forEach(ar => ar.rects.forEach(r => {
+      ctx.strokeStyle = ar.color; ctx.lineWidth = 1.6; ctx.setLineDash(ar.dash || []);
+      ctx.strokeRect(px(r[0]), py(r[3]), (r[1] - r[0]) / SPAN * L.s, (r[3] - r[2]) / SPAN * L.s);
+    }));
+    ctx.restore(); ctx.setLineDash([]);
+  }
+  ctx.strokeStyle = C('--ink-3'); ctx.lineWidth = 1.2; ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.arc(cxp, cyp, rp, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+  const ink = C('--ink');
+  ctx.strokeStyle = ink; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(cxp - 6, cyp); ctx.lineTo(cxp + 6, cyp); ctx.moveTo(cxp, cyp - 6); ctx.lineTo(cxp, cyp + 6); ctx.stroke();
+  if (o.labels !== false) {
+    txt(ctx, 'last known position', cxp + 8, cyp + 4, C('--ink-2'), 'left', '10px ' + MONO);
+    txt(ctx, '40 NM', px(29), py(-29), C('--ink-3'), 'left', '10px ' + MONO);
+    txt(ctx, 'N ↑', L.x0 + 6, L.y0 + 6, C('--ink-3'), 'left', '10px ' + MONO);
+  }
+  if (o.debris) {
+    const dx = px(DEBRIS.x), dy = py(DEBRIS.y);
+    ctx.fillStyle = C('--ink-2');
+    [[-6, -2], [-1, 2], [4, -1], [8, 3], [-9, 3]].forEach(([u, v]) => { ctx.fillRect(dx + u - 1.5, dy + v - 1.5, 3, 3); });
+    txt(ctx, 'bodies, debris (June 6)', dx + 14, dy - 4, C('--ink-2'), 'left', '10px ' + MONO);
+  }
+  if (o.wreck) {
+    const wx = px(WRECK.x), wy = py(WRECK.y), one = C('--one');
+    ring(ctx, wx, wy, Math.max(6, cs * .55), one, 2.2);
+    ctx.fillStyle = one; ctx.beginPath(); ctx.arc(wx, wy, 2.5, 0, TAU); ctx.fill();
+    if (o.wreckLabel) txt(ctx, o.wreckLabel, wx + 10, wy - 14, one, 'left', '600 10px ' + MONO);
+  }
+  return {px, py, cs, ix: X => (X - L.x0) / L.s * SPAN - SPAN / 2, iy: Y => SPAN / 2 - (Y - L.y0) / L.s * SPAN};
+}
+const cellAt = (G, x, y) => { const i = Math.floor((x + SPAN / 2) / G.cell), j = Math.floor((SPAN / 2 - y) / G.cell); return i < 0 || j < 0 || i >= G.n || j >= G.n ? -1 : j * G.n + i; };
+
+const G1 = grid(21), P1 = priorOf(G1), WK1 = nearest(G1, WRECK);
+
+/* ---------- hero ---------- */
+(function(){
+  const cv = $('#heroChart'), go = $('#heroGo'), skip = $('#heroSkip'), hint = $('#heroHint');
+  let pick = null, alpha = 0, shown = false, M = null;
+  function draw(){
+    const {ctx, w, h} = fit(cv);
+    const L = mapLayout(w, h, 6);
+    M = drawMap(ctx, G1, P1, L, {alpha, debris: true, wreck: shown && alpha >= 1, wreckLabel: 'wreck, April 2011'});
+    if (pick) {
+      const k = cellAt(G1, pick.x, pick.y), gold = C('--gold');
+      if (k >= 0) {
+        const i = k % G1.n, j = (k / G1.n) | 0;
+        ctx.strokeStyle = gold; ctx.lineWidth = 2.4;
+        ctx.strokeRect(L.x0 + i * M.cs, L.y0 + j * M.cs, M.cs, M.cs);
+      }
+      txt(ctx, 'you', M.px(pick.x) + M.cs * .7, M.py(pick.y) + 2, gold, 'left', '600 11px ' + MONO);
+    }
+  }
+  cv.addEventListener('click', e => {
+    if (shown) return;
+    const r = cv.getBoundingClientRect(), x = M.ix(e.clientX - r.left), y = M.iy(e.clientY - r.top);
+    if (x * x + y * y > R * R) { hint.textContent = 'Inside the circle, please: the plane could not have gone farther.'; return; }
+    pick = {x, y}; go.disabled = false;
+    hint.textContent = 'Now see the analysts’ map.'; draw();
+  });
+  skip.addEventListener('click', () => { go.disabled = false; hint.textContent = 'No guess: just show the map.'; });
+  go.addEventListener('click', () => {
+    if (shown) return;
+    shown = true; go.disabled = true;
+    const t0 = performance.now(), dur = RM ? 0 : 900;
+    (function step(now){
+      alpha = dur ? clamp((now - t0) / dur, 0, 1) : 1; draw();
+      if (alpha < 1) requestAnimationFrame(step); else report();
+    })(t0);
+  });
+  function report(){
+    const best = Math.max(...P1);
+    let s = '';
+    if (pick) {
+      const k = cellAt(G1, pick.x, pick.y);
+      s = `Your square held ${pp(P1[k])} of the starting map’s probability and ranked #${rankOf(P1, k)} of ${G1.N}; the best held ${pp(best)}. `;
+      if ((pick.x - DEBRIS.x) ** 2 + (pick.y - DEBRIS.y) ** 2 < 15 * 15) s += 'The debris is a tempting clue, but it had drifted for five days. ';
+    }
+    hint.textContent = s + 'The wreck was found in 2011 near the middle of the circle (the green ring), after searches elsewhere had come up empty for a year.';
+  }
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- prior map ---------- */
+(function(){
+  const cv = $('#pmChart'), out = $('#pmRead');
+  const maps = {mix: P1, u: comp(G1, 'u'), n: comp(G1, 'n'), d: comp(G1, 'd')};
+  const names = {mix: 'the blend', u: 'anywhere in the circle', n: 'past crashes', d: 'drift run backward'};
+  let cur = 'mix';
+  function draw(){
+    const {ctx, w, h} = fit(cv);
+    drawMap(ctx, G1, maps[cur], mapLayout(w, h, 4), {});
+    out.innerHTML = `<b>${names[cur]}</b>: ${pct0(within(G1, maps[cur], 10))} of the probability lies within 10 NM of the last known position, which is ${pct0(100 / 1600)} of the circle’s area.`;
+  }
+  const pct0 = x => (100 * x).toFixed(0) + '%';
+  pickBtns('pm', v => { cur = v; draw(); });
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- search and miss ---------- */
+(function(){
+  const cv = $('#smChart'), out = $('#smRead'), MAXR = 7;
+  let p0 = .5, q = .8, rows = [];
+  function reset(){ rows = [p0]; }
+  function draw(){
+    const {ctx, w, h} = fit(cv);
+    const L = 92, Rr = w - 16, top = 8, rh = Math.min(34, (h - top - 4) / MAXR), bh = rh * .62;
+    const acc = C('--accent'), gray = C('--ink-3');
+    rows.forEach((p, r) => {
+      const y = top + r * rh, X1 = L + (Rr - L) * p;
+      txt(ctx, r === 0 ? 'before' : `after ${r} miss${r > 1 ? 'es' : ''}`, L - 8, y + bh / 2, C('--ink-2'), 'right', '11px ' + MONO, 'middle');
+      ctx.fillStyle = acc; ctx.fillRect(L, y, Math.max(1, X1 - L), bh);
+      ctx.globalAlpha = .45; ctx.fillStyle = gray; ctx.fillRect(X1, y, Rr - X1, bh); ctx.globalAlpha = 1;
+      const lab = pp(p);
+      if (X1 - L > 52) txt(ctx, lab, L + 6, y + bh / 2, C('--surface'), 'left', '600 11px ' + MONO, 'middle');
+      else txt(ctx, lab, X1 + 6, y + bh / 2, acc, 'left', '600 11px ' + MONO, 'middle');
+    });
+    const p = rows[rows.length - 1], n = rows.length - 1;
+    out.innerHTML = n === 0
+      ? `Before searching, the area holds <b>${pp(p0)}</b>. Each miss multiplies its odds by 1 − q = <b>${(1 - q).toFixed(2)}</b>.`
+      : `After <b>${n}</b> miss${n > 1 ? 'es' : ''} the searched area holds <b>${pp(p)}</b>, down from ${pp(p0)}. Its odds have been multiplied by ${(1 - q).toFixed(2)}<sup>${n}</sup>; small, but never zero. Everywhere else now holds ${pp(1 - p)}.`;
+    $('#smGo').disabled = rows.length >= MAXR;
+  }
+  bindRange($('#smP'), $('#smPOut'), v => { p0 = v; reset(); draw(); }, 2);
+  bindRange($('#smQ'), $('#smQOut'), v => { q = v; reset(); draw(); }, 2);
+  $('#smGo').addEventListener('click', () => { const p = rows[rows.length - 1]; rows.push(p * (1 - q) / (1 - p * q)); draw(); });
+  $('#smReset').addEventListener('click', () => { reset(); draw(); });
+  reset(); draw(); redraws.push(draw);
+})();
+
+/* ---------- beacons ---------- */
+(function(){
+  const cv = $('#bcChart'), out = $('#bcRead');
+  let step = 3, bc = .77;
+  function draw(){
+    const {ctx, w, h} = fit(cv);
+    const P = posterior(G1, step, bc), areas = [];
+    if (step >= 1) areas.push({rects: AREAS.acou, color: C('--cat-2'), dash: [6, 4]});
+    if (step >= 2) areas.push({rects: AREAS.son9, color: C('--ink-2')});
+    if (step >= 3) areas.push({rects: AREAS.son10, color: C('--ink-2')});
+    drawMap(ctx, G1, P, mapLayout(w, h, 4), {areas, wreck: true, wreckLabel: 'wreck'});
+    const best = Math.max(...P);
+    out.innerHTML = `Within 10 NM of the last known position: <b>${(100 * within(G1, P, 10)).toFixed(0)}%</b> of the probability. The square where the wreck lay ranks <b>#${rankOf(P, WK1)}</b> of ${G1.N} (it holds ${pp(P[WK1])}; the top square holds ${pp(best)}).`;
+  }
+  pickBtns('st', v => { step = +v; draw(); });
+  pickBtns('bc', v => { bc = +v; draw(); });
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- ★ search game ---------- */
+(function(){
+  const cv = $('#gChart'), out = $('#gRead'), G = grid(8), PD = .6, CAP = 4000;
+  const P0 = priorOf(G), cells = P0.map((v, k) => k).filter(k => G.IN[k]);
+  const byPrior = cells.slice().sort((a, b) => P0[b] - P0[a]);
+  const R1 = rng(447);
+  let wreck, P, cnt, n, found, last, showMap = true, mine = [], race = null, timer = null, bayesRun = false, M = null, LY = null;
+  function sample(r){ let u = r(), c = 0; for (const k of cells) { c += P0[k]; if (u < c) return k; } return cells[cells.length - 1]; }
+  function stop(){ if (timer) { clearInterval(timer); timer = null; } }
+  function reset(newWreck){ stop(); if (newWreck) wreck = sample(R1); P = P0.slice(); cnt = new Array(G.n * G.n).fill(0); n = 0; found = false; last = -1; bayesRun = false; }
+  function search(k){
+    cnt[k]++; n++; last = k;
+    if (k === wreck && R1() < PD) { found = true; return true; }
+    const f = P[k] * PD; P[k] *= 1 - PD; for (let i = 0; i < P.length; i++) P[i] /= 1 - f;
+    return false;
+  }
+  const argmax = Q => { let k = cells[0]; for (const c of cells) if (Q[c] > Q[k]) k = c; return k; };
+  function runOne(kind, w, U){      // U: the same detection draws for every strategy
+    const Q = kind === 'bayes' ? P0.slice() : null, L = kind === 'sweep' ? cells : byPrior;
+    let v = 0;
+    for (let t = 1; t <= CAP; t++) {
+      let k;
+      if (Q) k = argmax(Q);
+      else { if (kind === 'once' && t > L.length) return Infinity; k = L[(t - 1) % L.length]; }
+      if (k === w && (U[v++] ?? 0) < PD) return t;
+      if (Q) Q[k] *= 1 - PD;
+    }
+    return CAP;
+  }
+  function doRace(){
+    const r = rng(2011), NW = 1000, sum = {bayes: 0, prior: 0, sweep: 0}; let lost = 0;
+    for (let i = 0; i < NW; i++) {
+      const w = sample(r), U = Array.from({length: 200}, r);
+      for (const kd in sum) sum[kd] += runOne(kd, w, U);
+      if (runOne('once', w, U) === Infinity) lost++;
+    }
+    race = {bayes: sum.bayes / NW, prior: sum.prior / NW, sweep: sum.sweep / NW, lost: lost / NW};
+  }
+  function layout(w, h){
+    if (w < 560) { const s = Math.min(w - 8, 420); return {map: {x0: (w - s) / 2, y0: 4, s}, st: {x: 8, y: s + 24, w: w - 16, h: h - s - 30}}; }
+    const s = Math.min(h - 8, w * .56); return {map: {x0: 4, y0: 4, s}, st: {x: s + 28, y: 8, w: w - s - 36, h: s - 8}};
+  }
+  function drawStats(ctx, S){
+    panelTitle(ctx, 'average searches to find the wreck', S.x, S.y);
+    const you = mine.length ? mine.reduce((a, v) => a + v, 0) / mine.length : null;
+    const rows = [
+      {lab: 'Bayes: darkest square', v: race && race.bayes, c: C('--accent')},
+      {lab: 'work down the starting map', v: race && race.prior, c: C('--ink-3')},
+      {lab: 'sweep row by row', v: race && race.sweep, c: C('--ink-3')},
+      {lab: mine.length ? `you (${mine.length} wreck${mine.length > 1 ? 's' : ''} found)` : 'you (find a wreck first)', v: you, c: C('--gold')}
+    ];
+    const vmax = Math.max(1, ...rows.map(r => r.v || 0)), rh = Math.min(46, (S.h - 60) / rows.length), bx = S.x, bw = S.w - 46;
+    rows.forEach((r, i) => {
+      const y = S.y + 26 + i * rh;
+      txt(ctx, r.lab, bx, y, C('--ink-2'), 'left', '11px ' + MONO);
+      if (r.v != null) {
+        const L = bw * r.v / vmax;
+        ctx.fillStyle = r.c; ctx.fillRect(bx, y + 15, Math.max(2, L), rh * .36);
+        txt(ctx, r.v.toFixed(1), bx + L + 6, y + 15 + rh * .18, r.c, 'left', '600 11px ' + MONO, 'middle');
+      } else txt(ctx, '—', bx, y + 15, C('--ink-3'), 'left', '11px ' + MONO);
+    });
+    const y = S.y + 26 + rows.length * rh + 4;
+    txt(ctx, race ? `trust every miss: never found in ${(100 * race.lost).toFixed(0)}% of wrecks` : 'press Race to run 1,000 wrecks', bx, y, race ? C('--zero') : C('--ink-3'), 'left', '11px ' + MONO);
+  }
+  function draw(){
+    setH(cv, 440, 640);
+    const {ctx, w, h} = fit(cv);
+    LY = layout(w, h);
+    M = drawMap(ctx, G, P, LY.map, {alpha: showMap ? 1 : 0, labels: false, wreck: false});
+    const L = LY.map, ink = C('--ink');
+    for (const k of cells) if (cnt[k]) {
+      const i = k % G.n, j = (k / G.n) | 0;
+      txt(ctx, String(cnt[k]), L.x0 + (i + .5) * M.cs, L.y0 + (j + .5) * M.cs, ink, 'center', '600 11px ' + MONO, 'middle');
+    }
+    if (last >= 0) {
+      const i = last % G.n, j = (last / G.n) | 0;
+      ctx.strokeStyle = bayesRun ? C('--accent') : C('--gold'); ctx.lineWidth = 2.2;
+      ctx.strokeRect(L.x0 + i * M.cs + 1, L.y0 + j * M.cs + 1, M.cs - 2, M.cs - 2);
+    }
+    if (found) {
+      const i = wreck % G.n, j = (wreck / G.n) | 0, one = C('--one');
+      ring(ctx, L.x0 + (i + .5) * M.cs, L.y0 + (j + .5) * M.cs, M.cs * .62, one, 3);
+    }
+    drawStats(ctx, LY.st);
+  }
+  cv.addEventListener('click', e => {
+    if (!LY || timer || bayesRun) return;
+    if (found) { out.innerHTML = 'Found. Press <b>New wreck</b> to play again, or let Bayes search this one.'; return; }
+    const r = cv.getBoundingClientRect(), x = M.ix(e.clientX - r.left), y = M.iy(e.clientY - r.top);
+    if (Math.abs(x) > SPAN / 2 || Math.abs(y) > SPAN / 2) return;
+    const k = cellAt(G, x, y);
+    if (k < 0 || !G.IN[k]) return;
+    const before = P[k];
+    if (search(k)) {
+      mine.push(n);
+      out.innerHTML = `<span class="ok">Found it</span> on search <b>${n}</b>. Now press <b>Let Bayes search this wreck</b> to see how many searches the rule needs on the same wreck.`;
+    } else out.innerHTML = `Search ${n}: nothing. That square fell from ${pp(before)} to ${pp(P[k])}; every other square rose by a factor of ${(1 / (1 - before * PD)).toFixed(3)}.`;
+    draw();
+  });
+  $('#gNew').addEventListener('click', () => { reset(true); out.textContent = 'A new wreck is hidden. Click a square to search it.'; draw(); });
+  $('#gMap').addEventListener('click', e => {
+    showMap = !showMap; const b = e.currentTarget;
+    b.textContent = showMap ? 'Hide the map' : 'Show the map'; b.setAttribute('aria-pressed', showMap); b.classList.toggle('on', !showMap); draw();
+  });
+  $('#gBayes').addEventListener('click', () => {
+    const yours = found && !bayesRun ? n : null;
+    reset(false); bayesRun = true;
+    const tick = () => {
+      const hit = search(argmax(P));
+      if (hit || n >= CAP) {
+        stop();
+        out.innerHTML = `Bayes found this wreck on search <b>${n}</b>` + (yours ? `; you took <b>${yours}</b>.` : '.') + ' One wreck is luck either way; race 1,000 to compare fairly.';
+      }
+    };
+    if (RM) { while (!found && n < CAP) tick(); draw(); return; }
+    timer = setInterval(() => { tick(); draw(); }, 90);
+  });
+  $('#gRace').addEventListener('click', () => {
+    doRace(); draw();
+    out.innerHTML = `Over 1,000 wrecks, Bayes needs <b>${race.bayes.toFixed(1)}</b> searches on average, against ${race.prior.toFixed(1)} for working down the starting map and ${race.sweep.toFixed(1)} for a blind sweep. Trusting every miss loses the wreck for good ${(100 * race.lost).toFixed(0)}% of the time.`;
+  });
+  reset(true);
+  out.textContent = 'A wreck is hidden. Click a square to search it.';
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- quiz ---------- */
+(function(){
+  const Q = [
+    {s: 'Predict: a square holds 40% of the probability. You search it with detection probability 0.8 and find nothing. What does it hold now?',
+     o: ['0%', 'about 12%', '8%', 'still 40%: nothing was found'], a: 1,
+     e: 'p(1 − q)/(1 − pq) = 0.4 × 0.2 / (1 − 0.32) = 0.08/0.68 ≈ 12%. The 8% is the numerator alone; it forgets that all the other squares share the same rescaling.'},
+    {s: 'After the listening search heard nothing over the middle of the circle, which of these readings is <em>wrong</em>?',
+     o: ['The wreck is less likely to be in the middle than before.', 'The wreck is not in the middle.', 'How much less likely depends on how sure we are that the beacons worked.'], a: 1,
+     e: 'A miss fades an area; it never erases it. The beacons had in fact failed, and the wreck was in the middle all along.'},
+    {s: 'You search square A and miss. What happens to the probability of square B, which you did not search?',
+     o: ['It stays the same.', 'It goes up, by the same factor as every other unsearched square.', 'It goes up most if B is next to A.'], a: 1,
+     e: 'Every unsearched square is divided by the same number, 1 − pq, the chance of the miss. Neighborhood plays no role unless the model puts it there.'},
+    {s: 'Square A holds 30% and is hard to search (detection 0.5). Square B holds 20% and is easy (detection 0.9). Each takes a day. Which should you search first?',
+     o: ['A: it is more likely to hold the wreck.', 'B: its chance of finding the wreck today is higher.', 'It makes no difference.'], a: 1,
+     e: 'Chance of success today is p × q: 0.3 × 0.5 = 0.15 for A, 0.2 × 0.9 = 0.18 for B. Search where p × q is largest.'},
+    {s: 'Why did the assumption about the beacons matter so much?',
+     o: ['It changed the prior.', 'It set the detection probability of the search that covered the middle, where the prior was highest.', 'It decided how deep the wreck was.'], a: 1,
+     e: 'The likelihood of “heard nothing” depends on whether there was anything to hear. Near-certain beacons all but erase the middle; failed beacons leave it untouched.'}
+  ];
+  XP.quiz(Q);
+})();
+})();
+</script>
+</body>
+</html>

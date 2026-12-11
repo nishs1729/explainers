@@ -168,7 +168,7 @@ window.EXPLAINERS = {
           "id": "bayesian-inference",
           "title": "Bayesian inference",
           "blurb": "Probability as a degree of belief, updated by data. It starts from likelihood, the idea the classical tests and Bayesian methods share.",
-          "topics": ["likelihood", "bayes-theorem", "updating-beliefs", "choosing-priors", "credible-intervals", "model-comparison", "shrinkage", "mcmc", "prosecutors-fallacy"]
+          "topics": ["likelihood", "bayes-theorem", "updating-beliefs", "choosing-priors", "credible-intervals", "model-comparison", "shrinkage", "mcmc", "prosecutors-fallacy", "air-france-447"]
         }
       ],
       "topics": [
@@ -385,6 +385,15 @@ window.EXPLAINERS = {
           "path": "statistics/prosecutors-fallacy.html",
           "summary": "Sally Clark was convicted in 1999 after a jury heard that two cot deaths in a family like hers happen once in 73 million. Why that number was wrong, why it was not the chance she was innocent, and how to weigh two rival explanations side by side.",
           "tags": ["prosecutor's fallacy", "conditional probability", "likelihood ratio", "independence", "defense attorney's fallacy"],
+          "preview": { "select": "#heroPlay", "click": ["#heroSkip", "#heroGo"] }
+        },
+        {
+          "id": "air-france-447",
+          "title": "Finding Air France 447",
+          "short": "Finding Air France 447",
+          "path": "statistics/air-france-447.html",
+          "summary": "An airliner vanished over the Atlantic in 2009, and three undersea searches found nothing. Build the probability map that found it in a week: blend the clues, let every failed search fade its area by Bayes’ rule, question the beacons, then race Bayes against your own search.",
+          "tags": ["Bayesian search", "case study", "posterior", "likelihood", "search theory"],
           "preview": { "select": "#heroPlay", "click": ["#heroSkip", "#heroGo"] }
         }
       ]
