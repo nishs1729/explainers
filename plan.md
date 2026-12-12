@@ -85,9 +85,6 @@ See [docs/conventions-dimred.md](docs/conventions-dimred.md) first.
 ---
 
 # Statistics
-
-See [docs/conventions-statistics.md](docs/conventions-statistics.md) for how every statistics page works.
-
 ---
 
 <a id="regression"></a>
@@ -320,7 +317,3 @@ shown with its bootstrap and shuffle counterparts.
 > **Links:** every page in the series; companion to A Field Guide to Distributions. Ends the statistics series.
 
 ---
-
-# Data science
-
-See [docs/conventions-dimred.md](docs/conventions-dimred.md) for how these pages work.

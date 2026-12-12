@@ -19,7 +19,6 @@ Static site of interactive explainers. No build. Pages: <category>/<id>.html (pr
 - Shared data: load assets/*.js, never copy. Never open big data files (digits*.js, digit-*.js, portrait.js, voices.js, europe-genes.js, quotes.js, thumbs/; Read is denied for these in .claude/settings.json); exports listed in docs/xp-lib.md, row format in `head -12 <file>`. datasets.js line 7 is a huge string: `grep -v GALTON`.
 
 ## Efficiency
-- One lesson per session; start fresh (/clear) between lessons.
 - Project default effort is medium (.claude/settings.json). Building from an existing plan.md spec doesn't need high. Use `/effort high` only for writing new specs or hard maths/derivations.
 - Don't explore: the recipe above is complete. Don't read README/plan.md/future_plan.md for a lesson.
 - Keep tool output small: `| tail`, `| cut -c1-200`, `grep -c`.
