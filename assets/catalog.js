@@ -174,7 +174,7 @@ window.EXPLAINERS = {
           "id": "regression",
           "title": "Relationships and regression",
           "blurb": "How one quantity moves with another, and how to tell when it really does. Every slope is shown with its bootstrap and shuffle counterparts.",
-          "topics": ["correlation", "least-squares"]
+          "topics": ["correlation", "least-squares", "regression-to-mean"]
         }
       ],
       "topics": [
@@ -419,6 +419,15 @@ window.EXPLAINERS = {
           "summary": "Draw the line that best fits 20 of Galton's families, then see your score. Each miss becomes a literal square; the best line has the least total area. Watch one stray point drag it, and see why its slope, 0.71, is r × sy/sx.",
           "tags": ["regression", "residuals", "least squares", "outliers", "Galton"],
           "preview": { "select": "#heroPlay", "click": ["#heroGo"] }
+        },
+        {
+          "id": "regression-to-mean",
+          "title": "Regression to the mean",
+          "short": "Regression to the mean",
+          "path": "statistics/regression-to-mean.html",
+          "summary": "The top 10% on one test score lower on the next, with no one getting worse. Pick the extremes and you pick their luck too. Galton saw it in 1886: tall parents' sons kept only about two-thirds of the lead. See why praise seems to backfire.",
+          "tags": ["regression to the mean", "Galton", "control group", "skill and luck", "selection"],
+          "preview": { "select": "#heroPlay", "click": ["#heroDown"] }
         }
       ]
     },

@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Regression to the mean — a visual introduction</title>
+<script>try{var t=localStorage.getItem('xp-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/explainer.css">
+<style>
+/* page 28 */
+.sw.box{width:12px;height:10px;border-radius:2px;opacity:.75}
+</style>
+<script src="../assets/catalog.js" defer></script>
+<script src="../assets/site.js" defer></script>
+</head>
+<body>
+<main>
+
+<header class="hero">
+  <p class="kicker">A visual introduction</p>
+  <h1>Regression to the mean</h1>
+  <p class="lede">For decades, athletes who made the cover of <em>Sports Illustrated</em> were said to slump soon after: the “cover jinx.” In 1886 Francis Galton found a milder version in families: very tall parents had tall sons, but on average not quite as tall as themselves. Neither is a curse. Both happen whenever a result is part skill and part luck. Start with a class of students sitting two tests.</p>
+  <div class="hero-play" id="heroPlay">
+    <p class="ask">A class of 1,000 students sits a test. The top 10% are highlighted. A week later everyone sits a second test of the same kind, and nobody studies in between. On test 2, will the top 10% from test 1 average higher than on test 1, about the same, or lower?</p>
+    <canvas id="heroChart" style="height:360px" role="img" aria-label="Two columns of dots: every student's score on test 1 on the left, and on test 2 on the right. The top 10% on test 1 are highlighted. After you guess, lines join each top student's two scores and a thick line joins the group's two averages."></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--accent)"></i><span>top 10% on test 1</span></span>
+      <span><i class="sw dot" style="background:var(--ink-3)"></i><span>the rest of the class</span></span>
+      <span><i class="sw dash" style="border-color:var(--ink-3)"></i><span>class average</span></span>
+    </div>
+    <div class="controls">
+      <button class="btn" id="heroUp" data-hg="up">Higher</button>
+      <button class="btn" id="heroSame" data-hg="same">About the same</button>
+      <button class="btn" id="heroDown" data-hg="down">Lower</button>
+      <button class="btn primary" id="heroGo" hidden>New class</button>
+    </div>
+    <p class="hint" id="heroHint" aria-live="polite">The students are simulated: each score is the student’s skill plus some luck on the day. Skill stays the same from one week to the next.</p>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#skill-luck">Skill + luck</a></li>
+    <li><a href="#select-the-extremes-and">Select the extremes, and the luck goes with them</a></li>
+    <li><a href="#galton-s-discovery">Galton’s discovery</a></li>
+    <li><a href="#the-trap">The trap</a></li>
+    <li><a href="#the-fix">The fix</a></li>
+    <li><a href="#uses">Where you will meet it</a></li>
+  </ol>
+</nav>
+
+<!-- 1 -->
+<section id="skill-luck">
+  <div class="secnum">01</div>
+  <h2>Skill + luck</h2>
+  <p>The top group came down. Not every student in it did, as the thin lines show; some went up. But the group’s average fell, and it fell without anyone getting worse at the subject. Here is the whole model behind the simulation:</p>
+  <div class="mathbox">score = skill + luck</div>
+  <p>Skill is what the student brings every time. Luck is everything else on the day: which questions came up, a good night’s sleep, a lucky guess. On a second test the skill is the same, but the luck is drawn fresh. Change how much of each goes into a score and watch what happens to the selected group.</p>
+
+  <div class="widget">
+    <p class="widget-title">★ Two tests</p>
+    <div class="controls">
+      <label class="ctrl">skill spread <input type="range" id="ttS" min="0" max="15" step="1" value="8"><output id="ttSOut">8</output></label>
+      <label class="ctrl">luck spread <input type="range" id="ttL" min="0" max="15" step="1" value="6"><output id="ttLOut">6</output></label>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Which group to select on test 1">
+        <button class="btn on" data-tt="top" aria-pressed="true">top 10% on test 1</button>
+        <button class="btn" data-tt="bot" aria-pressed="false">bottom 10%</button>
+      </div>
+      <button class="btn" id="ttNew">New class</button>
+    </div>
+    <canvas id="ttChart" style="height:400px" role="img" aria-label="Left: a scatterplot of 2,000 students, test 1 across and test 2 up, with a dashed line where the two scores are equal. The selected group on test 1 is highlighted, and its average is ringed. Right: a scale showing the class average and the group's averages on test 1 and test 2, with an arrow from one to the other."></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--accent)"></i><span>selected on test 1</span></span>
+      <span><i class="sw dot" style="background:var(--ink-3)"></i><span>everyone else</span></span>
+      <span><i class="sw dash" style="border-color:var(--ink-3)"></i><span>test 2 = test 1</span></span>
+    </div>
+    <div class="readout" id="ttRead" aria-live="polite"></div>
+    <p class="hint">Set luck spread to 0, then skill spread to 0. Each extreme is a different kind of test.</p>
+  </div>
+
+  <p>With no luck at all, the test measures skill perfectly, the top group scores exactly the same again, and the dots lie on the dashed line. With no skill differences at all, the test is a lottery: the “top” students are simply the lucky ones, and on test 2 they land right back at the class average. Real tests, games and measurements sit in between, and so does the size of the fall.</p>
+</section>
+
+<!-- 2 -->
+<section id="select-the-extremes-and">
+  <div class="secnum">02</div>
+  <h2>Select the extremes, and the luck goes with them</h2>
+  <p>Why does the group fall? Look at how it was chosen. To reach the top 10% you need high skill, good luck, or both, and most who make it have both. The readout above shows it: the top group’s average luck on test 1 is well above zero. Choosing people for an extreme result chooses their luck along with their skill. That is a selection effect, the same family of mistakes as on <a href="selection-bias.html">Who’s missing?</a></p>
+  <p>On test 2 the skill comes along and the luck does not. Fresh luck averages zero, so the group keeps the skill part of its lead and loses the luck part. The bottom 10% works the same way in reverse: its members were partly unlucky, and on the retest they move up toward the middle. That move is <strong>regression to the mean</strong>.</p>
+  <p>The size of the move has a shortcut. The fraction of the lead that survives is the share of the score’s variation that comes from skill, which is also the correlation <em>r</em> between the two tests:</p>
+  $$\text{expected test 2} = \text{average} + r \times (\text{test 1} - \text{average}), \qquad r = \frac{s_{\text{skill}}^2}{s_{\text{skill}}^2 + s_{\text{luck}}^2}$$
+  <p>This is the <a href="least-squares.html">least-squares line</a> again. When both tests spread equally, its slope is <em>r</em>, and unless <em>r</em> is 1 the line is flatter than the 45° line of “same score again.” Three things the shortcut does <em>not</em> say. It does not say the class gets more alike: the test 2 scores spread exactly as widely as test 1, because new lucky and unlucky students replace the old ones. It does not say anyone’s skill changed. And it does not say every individual moves toward the middle; only the group average does.</p>
+</section>
+
+<!-- 3 -->
+<section id="galton-s-discovery">
+  <div class="secnum">03</div>
+  <h2>Galton’s discovery</h2>
+  <p>The name comes from heights. In 1886 Galton published the heights of about 930 adult children and their parents. He averaged each father with the mother (her height scaled up by 1.08) into a <strong>mid-parent</strong> height, and found that children of unusually tall or short parents were, on average, only about two-thirds as far from the average as their parents. He called it “regression towards mediocrity”: regression meaning a stepping back, mediocrity meaning the middle. He first thought of it as something heredity did. It is really what any imperfect correlation does.</p>
+
+  <div class="widget">
+    <p class="widget-title">Galton’s families, both ways round</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Which way to predict">
+        <button class="btn on" data-gv="fwd" aria-pressed="true">tallest 10% of parents → their sons</button>
+        <button class="btn" data-gv="back" aria-pressed="false">tallest 10% of sons → their parents</button>
+      </div>
+    </div>
+    <canvas id="gvChart" style="height:400px" role="img" aria-label="481 sons' heights against their mid-parent heights, with a dashed line where son equals mid-parent and the least-squares line. The selected tallest 10% are highlighted, and diamonds mark the average in each one-inch strip. In the first view the strips are vertical (average son for each parent height); in the second they are horizontal (average parents for each son height)."></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--accent)"></i><span>selected tallest 10%</span></span>
+      <span><i class="sw dot" style="background:var(--ink)"></i><span>strip averages</span></span>
+      <span><i class="sw line" style="background:var(--accent)"></i><span>least-squares line for this direction</span></span>
+      <span><i class="sw dash" style="border-color:var(--ink-3)"></i><span>son = mid-parent</span></span>
+    </div>
+    <div class="readout" id="gvRead" aria-live="polite"></div>
+  </div>
+
+  <p>In Galton’s data as transcribed by James Hanley, the 48 sons with the tallest mid-parents have parents averaging 72.4 inches, 3.3 inches above the average family. The sons themselves average 71.6 inches, 2.3 inches above the average son: about 70% of the lead survives, close to Galton’s two-thirds. The sons’ height is part family (the skill, in this story) and part everything else (the luck).</p>
+  <p>Now flip the question. The 48 tallest sons average 73.7 inches, but their parents average only 71.2. Regression runs backward in time just as well as forward, which proves it is not a force pulling families toward the middle. It is a fact about selecting on one imperfectly linked measurement and looking at the other. And heights did not shrink toward the average with each generation: sons spread more widely than mid-parents (2.62 inches against 1.78), because everything that is not inherited adds its own spread.</p>
+</section>
+
+<!-- 4 -->
+<section id="the-trap">
+  <div class="secnum">04</div>
+  <h2>The trap</h2>
+  <p>Regression to the mean is harmless once you expect it. The trap is to see it, not expect it, and invent a cause. Daniel Kahneman tells of teaching flight instructors in the Israeli Air Force. One objected to his advice that praise works better than punishment: when he praised a cadet for a very clean maneuver, the next attempt was usually worse; when he shouted at a cadet for a bad one, the next was usually better. So, he said, praise backfires and punishment works.</p>
+  <p>Kahneman’s answer was that the instructor was watching regression. He praised after unusually good attempts, which were partly luck, and shouted after unusually bad ones. The next attempt would drift back toward the cadet’s usual level whatever he said. In the simulation below, the feedback does exactly nothing.</p>
+
+  <div class="widget">
+    <p class="widget-title">The flight instructor’s evidence</p>
+    <div class="controls">
+      <button class="btn primary" id="flGo">Fly 10 more sorties</button>
+      <button class="btn" id="flCtl" aria-pressed="false">Add a control group</button>
+      <button class="btn" id="flReset">Reset</button>
+    </div>
+    <canvas id="flChart" style="height:180px" role="img" aria-label="Bars showing how much cadets' next landing changed after the instructor praised the best landings and shouted at the worst ones. Praised cadets get worse and shouted-at cadets get better, although the feedback has no effect in the simulation. With the control group added, a silent squadron selected the same way shows the same changes."></canvas>
+    <div class="legend">
+      <span><i class="sw box" style="background:var(--cat-1)"></i><span>after the best landings</span></span>
+      <span><i class="sw box" style="background:var(--cat-3)"></i><span>after the worst landings</span></span>
+    </div>
+    <div class="readout" id="flRead" aria-live="polite"></div>
+    <p class="hint">Each sortie, 20 cadets land twice. After the first landing the instructor praises the best 3 and shouts at the worst 3. Landing score = cadet’s skill + luck; what the instructor says changes nothing.</p>
+  </div>
+
+  <p>Medicine is full of the same trap. People see a doctor, join a trial or try a remedy when their symptoms are at their worst, and symptoms that come and go are likely to be milder the next time they are measured, with or without treatment. A blood pressure reading taken because the last one was high will tend to come out lower. Schools, hospitals or road junctions picked because they had their worst year tend to look better the next year, whatever was done to them.</p>
+</section>
+
+<!-- 5 -->
+<section id="the-fix">
+  <div class="secnum">05</div>
+  <h2>The fix</h2>
+  <p>Regression cannot be avoided, but it can be measured. The tool is a <strong>control group</strong>: people selected in exactly the same way, at the same extreme, who do not get the treatment. Both groups regress by the same amount, so the difference between them is the treatment’s real effect. Press “Add a control group” above: a second squadron, whose instructor stays silent, has its best and worst landings picked by the same rule. Their next landings move just as much. The praise and the shouting add nothing on top.</p>
+  <p>That is why a trial randomizes patients after they are selected, as in the <a href="polio-trial.html">1954 polio vaccine trial</a>, and compares treated with untreated rather than before with after. Two other habits help. Select on one measurement and use a fresh one as the starting point, so the luck in the selecting measurement does not carry into the baseline. And when no control group is possible, estimate how much regression to expect from the correlation between repeat measurements, using the shortcut from section 2.</p>
+  <p>The plain-words version is the one to keep: when someone is picked for being extreme, expect the next measurement to be less extreme, and do not credit (or blame) whatever happened in between until you have checked a group that was picked the same way.</p>
+</section>
+
+<!-- 6 -->
+<section id="uses">
+  <div class="secnum">06</div>
+  <h2>Where you will meet it</h2>
+  <div class="cards">
+    <div class="card"><h4>Sports</h4><p>The cover jinx, the second-season slump, the coach fired after a terrible run whose replacement “turns things around”: all are expected when a peak or a trough is partly luck.</p></div>
+    <div class="card"><h4>Clinical trials</h4><p>Patients enroll when their condition is at its worst. Without a control group, part of every improvement is regression.</p></div>
+    <div class="card"><h4>Investing</h4><p>Funds and managers ranked top this year tend, as a group, to look more ordinary next year, because some of the top return was luck.</p></div>
+    <div class="card"><h4>Policy</h4><p>Speed cameras put at the sites with the most crashes last year, or help sent to the worst schools: the next year improves anyway, so the effect has to be measured against similar sites or schools.</p></div>
+  </div>
+
+  <h3>Check yourself</h3>
+  <div class="widget">
+    <div class="quiz" id="quiz"></div>
+    <div class="readout" id="quizScore" style="margin-top:10px" aria-live="polite"></div>
+  </div>
+
+  <p>Sources: Francis Galton, “Regression towards mediocrity in hereditary stature,” <em>Journal of the Anthropological Institute</em> 15 (1886); heights as transcribed by James Hanley, “Transmuting women into men,” <em>The American Statistician</em> 58 (2004), the GaltonFamilies dataset (481 sons; mid-parent = (father + 1.08 × mother) / 2); Stephen Stigler, “Regression towards the mean, historically considered,” <em>Statistical Methods in Medical Research</em> 6 (1997); Amos Tversky and Daniel Kahneman, “Judgment under uncertainty: heuristics and biases,” <em>Science</em> 185 (1974), and Daniel Kahneman, <em>Thinking, Fast and Slow</em> (2011), chapter 17, for the flight instructors; Adrian Barnett, Jolieke van der Pols and Annette Dobson, “Regression to the mean: what it is and how to deal with it,” <em>International Journal of Epidemiology</em> 34 (2005). The test scores and landings on this page are simulated.</p>
+  <p>Next, how to tell whether a fitted slope is more than noise: <strong>Is the slope real?</strong> (coming soon).</p>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../assets/explainer.js"></script>
+<script src="../assets/datasets.js"></script>
+<script>
+(function(){
+'use strict';
+const {$, $$, C, RM, fit, redraws, bindRange, pressSeg, setH, dot, ring, seg, txt, panelTitle, rng, ticksIn, TAU, corr} = XP.lib;
+const {SONS} = XP.data;
+
+/* ---------- shared ---------- */
+const nrm = R => Math.sqrt(-2 * Math.log(1 - R())) * Math.cos(TAU * R());
+const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+const sdv = a => { const m = mean(a); return Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / (a.length - 1)); };
+const f1 = v => v.toFixed(1), sg1 = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1);
+function klass(R, n, sS, sL){
+  return Array.from({length: n}, () => { const s = 70 + sS * nrm(R), l1 = sL * nrm(R), l2 = sL * nrm(R); return {s, l1, l2, t1: s + l1, t2: s + l2}; });
+}
+function arrowHead(ctx, x0, y0, x1, y1, color, size){
+  const a = Math.atan2(y1 - y0, x1 - x0), k = size || 8;
+  ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(x1, y1);
+  ctx.lineTo(x1 - k * Math.cos(a - .45), y1 - k * Math.sin(a - .45)); ctx.lineTo(x1 - k * Math.cos(a + .45), y1 - k * Math.sin(a + .45)); ctx.closePath(); ctx.fill();
+}
+
+/* ---------- hero: top 10% on two tests ---------- */
+(function(){
+  const cv = $('#heroChart'), hint = $('#heroHint'), go = $('#heroGo'), gb = $$('[data-hg]');
+  let S, top, m1, m2, cm, guess = null, seed = 7;
+  function deal(){
+    const R = rng(seed); S = klass(R, 1000, 8, 6);
+    S.forEach(p => { p.j = R() - .5; });
+    const cut = S.map(p => p.t1).sort((a, b) => b - a)[99];
+    top = S.filter(p => p.t1 >= cut);
+    m1 = mean(top.map(p => p.t1)); m2 = mean(top.map(p => p.t2)); cm = mean(S.map(p => p.t1));
+    guess = null; gb.forEach(b => { b.disabled = false; b.classList.remove('right', 'wrong', 'guess'); });
+    go.hidden = true; draw();
+  }
+  function draw(){
+    const {ctx, w, h} = fit(cv), acc = C('--accent'), ink3 = C('--ink-3'), gold = C('--gold'), line = C('--line');
+    const top0 = 30, bot = h - 14, lo = 35, hi = 105, ys = v => bot - (v - lo) / (hi - lo) * (bot - top0);
+    const xL = w * .3, xR = w * .7, jw = Math.min(90, w * .14);
+    ticksIn(40, 100, 6).forEach(v => { seg(ctx, 40, ys(v), w - 10, ys(v), line, 1); txt(ctx, String(v), 34, ys(v), ink3, 'right', null, 'middle'); });
+    seg(ctx, 40, ys(cm), w - 10, ys(cm), ink3, 1.5, [5, 4]);
+    txt(ctx, `class average ${f1(cm)}`, w - 10, ys(cm) + 3, ink3, 'right');
+    panelTitle(ctx, 'test 1', xL - 20, 6); panelTitle(ctx, 'test 2', xR - 20, 6);
+    const col = (x, key, show) => S.forEach(p => {
+      const isTop = top.includes(p); if (isTop && !show) return;
+      ctx.fillStyle = isTop ? acc : ink3; ctx.globalAlpha = isTop ? .85 : .28; dot(ctx, x + p.j * jw, ys(p[key]), isTop ? 2.6 : 2);
+    });
+    ctx.globalAlpha = 1;
+    col(xL, 't1', false); top.forEach(p => { ctx.fillStyle = acc; ctx.globalAlpha = .85; dot(ctx, xL + p.j * jw, ys(p.t1), 2.6); }); ctx.globalAlpha = 1;
+    seg(ctx, xL - jw * .6, ys(m1), xL + jw * .6, ys(m1), acc, 3);
+    txt(ctx, `top 10%: ${f1(m1)}`, xL - jw * .6 - 6, ys(m1), acc, 'right', '600 11px ' + XP.lib.MONO, 'middle');
+    if (guess == null) {
+      txt(ctx, '?', xR, (top0 + bot) / 2, ink3, 'center', '600 48px ' + XP.lib.SANS, 'middle');
+      return;
+    }
+    col(xR, 't2', false);
+    ctx.globalAlpha = .12; top.forEach(p => seg(ctx, xL + p.j * jw, ys(p.t1), xR + p.j * jw, ys(p.t2), acc, 1)); ctx.globalAlpha = 1;
+    top.forEach(p => { ctx.fillStyle = acc; ctx.globalAlpha = .85; dot(ctx, xR + p.j * jw, ys(p.t2), 2.6); }); ctx.globalAlpha = 1;
+    seg(ctx, xR - jw * .6, ys(m2), xR + jw * .6, ys(m2), acc, 3);
+    seg(ctx, xL + jw * .6, ys(m1), xR - jw * .6, ys(m2), acc, 3);
+    txt(ctx, `${f1(m2)}`, xR + jw * .6 + 6, ys(m2), acc, 'left', '600 11px ' + XP.lib.MONO, 'middle');
+    const gtxt = {up: 'higher', same: 'about the same', down: 'lower'}[guess];
+    txt(ctx, `your guess: ${gtxt}`, xR + jw * .6 + 6, ys(m2) + 16, gold, 'left', null, 'top');
+  }
+  function pick(g){
+    guess = g; const right = 'down';
+    gb.forEach(b => { b.disabled = true; if (b.dataset.hg === g) b.classList.add(g === right ? 'right' : 'wrong'); if (b.dataset.hg === right && g !== right) b.classList.add('guess'); });
+    const kept = (m2 - cm) / (m1 - cm);
+    hint.innerHTML = (g === right ? '<b class="ok">Right: lower.</b> ' : '<b class="warn">Lower, in fact.</b> ') +
+      `The top 100 averaged <b>${f1(m1)}</b> on test 1 and <b>${f1(m2)}</b> on test 2, still well above the class average of ${f1(cm)}, but they kept only <b>${Math.round(100 * kept)}%</b> of their lead. ` +
+      'Nobody’s skill changed. Part of what put them on top was luck on test 1, and that luck did not come with them to test 2.';
+    go.hidden = false; draw();
+  }
+  gb.forEach(b => b.addEventListener('click', () => pick(b.dataset.hg)));
+  go.addEventListener('click', () => { seed++; deal(); hint.textContent = 'A new class: same skill and luck, different students. Guess again, or just watch.'; });
+  deal(); redraws.push(draw);
+})();
+
+/* ---------- 1. ★ two tests ---------- */
+(function(){
+  const cv = $('#ttChart'), rd = $('#ttRead');
+  let sS = 8, sL = 6, sel = 'top', seed = 11, S = [];
+  setH(cv, 400, 460);
+  function gen(){ S = klass(rng(seed), 2000, sS, sL); }
+  function draw(){
+    const {ctx, w, h} = fit(cv), acc = C('--accent'), ink3 = C('--ink-3'), ink = C('--ink'), line = C('--line');
+    const narrow = w < 560, PW = narrow ? w : w * .64;
+    const X0 = 40, X1 = PW - 12, Y1 = 26, Y0 = (narrow ? h * .66 : h) - 30, lo = 30, hi = 110;
+    const xs = v => X0 + (v - lo) / (hi - lo) * (X1 - X0), ys = v => Y0 - (v - lo) / (hi - lo) * (Y0 - Y1);
+    ctx.strokeStyle = line; ctx.lineWidth = 1; ctx.strokeRect(X0 + .5, Y1 + .5, X1 - X0, Y0 - Y1);
+    ticksIn(lo, hi, 5).forEach(v => { txt(ctx, String(v), xs(v), Y0 + 5, ink3, 'center'); txt(ctx, String(v), X0 - 5, ys(v), ink3, 'right', null, 'middle'); });
+    txt(ctx, 'test 1 →', X1, Y0 + 17, ink3, 'right'); txt(ctx, '↑ test 2', X0, Y1 - 4, ink3, 'left', null, 'bottom');
+    const t1s = S.map(p => p.t1).sort((a, b) => a - b), n = S.length;
+    const G = sel === 'top' ? S.filter(p => p.t1 >= t1s[n - 200]) : S.filter(p => p.t1 <= t1s[199]);
+    const cm = mean(S.map(p => p.t1)), g1 = mean(G.map(p => p.t1)), g2 = mean(G.map(p => p.t2));
+    ctx.save(); ctx.beginPath(); ctx.rect(X0, Y1, X1 - X0, Y0 - Y1); ctx.clip();
+    seg(ctx, xs(lo), ys(lo), xs(hi), ys(hi), ink3, 1.5, [6, 4]);
+    ctx.fillStyle = ink3; ctx.globalAlpha = .25; S.forEach(p => dot(ctx, xs(p.t1), ys(p.t2), 1.7));
+    ctx.fillStyle = acc; ctx.globalAlpha = .7; G.forEach(p => dot(ctx, xs(p.t1), ys(p.t2), 2.2)); ctx.globalAlpha = 1;
+    seg(ctx, xs(g1), ys(g2), xs(g1), ys(g1), ink, 1.2, [3, 3]);
+    ctx.fillStyle = C('--surface'); dot(ctx, xs(g1), ys(g2), 6); ring(ctx, xs(g1), ys(g2), 6, ink, 2);
+    ctx.restore();
+    /* side scale */
+    const sx0 = narrow ? 40 : PW + 30, sx1 = narrow ? w - 14 : w - 14;
+    const sy0 = narrow ? h * .66 + 18 : Y1 + 20, sy1 = narrow ? h - 8 : Y0;
+    panelTitle(ctx, sel === 'top' ? 'top 10% on test 1' : 'bottom 10% on test 1', sx0, sy0 - 18);
+    if (!narrow) {
+      const vlo = Math.min(cm, g1, g2) - 6, vhi = Math.max(cm, g1, g2) + 6, vs = v => sy1 - (v - vlo) / (vhi - vlo) * (sy1 - sy0), cx = (sx0 + sx1) / 2 - 10;
+      seg(ctx, sx0, vs(cm), sx1, vs(cm), ink3, 1.5, [5, 4]); txt(ctx, `class ${f1(cm)}`, sx1, vs(cm) - 3, ink3, 'right', null, 'bottom');
+      seg(ctx, cx - 28, vs(g1), cx - 4, vs(g1), acc, 3); txt(ctx, `test 1  ${f1(g1)}`, cx - 32, vs(g1), acc, 'right', null, 'middle');
+      seg(ctx, cx + 4, vs(g2), cx + 28, vs(g2), ink, 3); txt(ctx, `${f1(g2)}  test 2`, cx + 32, vs(g2), ink, 'left', null, 'middle');
+      if (Math.abs(vs(g2) - vs(g1)) > 10) { seg(ctx, cx, vs(g1), cx, vs(g2), ink, 1.5); arrowHead(ctx, cx, vs(g1), cx, vs(g2), ink, 8); }
+    } else {
+      const xx = v => sx0 + (v - lo) / (hi - lo) * (sx1 - sx0), yy = (sy0 + sy1) / 2;
+      seg(ctx, xx(cm), sy0, xx(cm), sy1, ink3, 1.5, [5, 4]);
+      seg(ctx, xx(g1), yy - 10, xx(g1), yy + 10, acc, 3); seg(ctx, xx(g2), yy - 10, xx(g2), yy + 10, ink, 3);
+      if (Math.abs(xx(g2) - xx(g1)) > 10) { seg(ctx, xx(g1), yy, xx(g2), yy, ink, 1.5); arrowHead(ctx, xx(g1), yy, xx(g2), yy, ink, 7); }
+      txt(ctx, `test 1 ${f1(g1)} → test 2 ${f1(g2)} · class ${f1(cm)}`, sx0, yy + 14, ink);
+    }
+    const tot = sS * sS + sL * sL, r = tot > 0 ? sS * sS / tot : NaN, kept = Math.abs(g1 - cm) > 1e-6 ? (g2 - cm) / (g1 - cm) : NaN;
+    const lk1 = mean(G.map(p => p.l1)), lk2 = mean(G.map(p => p.l2));
+    rd.innerHTML = tot === 0 ? 'With no skill differences and no luck, everyone scores exactly 70 both times: there is no top 10% to pick. Raise a slider.'
+      : `The ${sel === 'top' ? 'top' : 'bottom'} 200 averaged <b>${f1(g1)}</b> on test 1 and <b>${f1(g2)}</b> on test 2 (class average ${f1(cm)}). ` +
+        `They kept <b>${Math.round(100 * kept)}%</b> of their ${sel === 'top' ? 'lead' : 'gap'}; the skill share of the spread, ${sS}² / (${sS}² + ${sL}²), is <b>${Math.round(100 * r)}%</b>.<br>` +
+        `Their average luck: <b>${sg1(lk1)}</b> on test 1, <b>${sg1(lk2)}</b> on test 2. Their average skill, ${f1(mean(G.map(p => p.s)))}, is the same on both.`;
+  }
+  bindRange($('#ttS'), $('#ttSOut'), v => { sS = v; gen(); draw(); }, 0);
+  bindRange($('#ttL'), $('#ttLOut'), v => { sL = v; gen(); draw(); }, 0);
+  $$('[data-tt]').forEach(b => b.addEventListener('click', () => { sel = b.dataset.tt; pressSeg('[data-tt]', 'tt', sel); draw(); }));
+  $('#ttNew').addEventListener('click', () => { seed++; gen(); draw(); });
+  gen(); draw(); redraws.push(draw);
+})();
+
+/* ---------- 3. Galton both ways ---------- */
+(function(){
+  const cv = $('#gvChart'), rd = $('#gvRead'), P = SONS.map(s => ({x: s.mp, y: s.h})), n = P.length, k = Math.round(n / 10);
+  setH(cv, 400, 360);
+  const mx = mean(P.map(p => p.x)), my = mean(P.map(p => p.y)), sx = sdv(P.map(p => p.x)), sy = sdv(P.map(p => p.y)), r = corr(P.map(p => p.x), P.map(p => p.y));
+  const B = {x0: 63, x1: 76, y0: 59, y1: 80};
+  let mode = 'fwd';
+  function draw(){
+    const {ctx, w, h} = fit(cv), acc = C('--accent'), ink = C('--ink'), ink3 = C('--ink-3'), line = C('--line');
+    const X0 = 44, X1 = w - 14, Y1 = 40, Y0 = h - 34;
+    const xs = v => X0 + (v - B.x0) / (B.x1 - B.x0) * (X1 - X0), ys = v => Y0 - (v - B.y0) / (B.y1 - B.y0) * (Y0 - Y1);
+    ctx.strokeStyle = line; ctx.lineWidth = 1; ctx.strokeRect(X0 + .5, Y1 + .5, X1 - X0, Y0 - Y1);
+    ticksIn(B.x0, B.x1, Math.max(3, Math.floor((X1 - X0) / 60))).forEach(v => { if (xs(v) < X1 - 150) txt(ctx, String(v), xs(v), Y0 + 6, ink3, 'center'); });
+    ticksIn(B.y0, B.y1, 5).forEach(v => txt(ctx, String(v), X0 - 6, ys(v), ink3, 'right', null, 'middle'));
+    txt(ctx, 'mid-parent height (in) →', X1, Y0 + 6, ink3, 'right'); txt(ctx, '↑ son’s height (in)', X0, Y1 - 4, ink3, 'left', null, 'bottom');
+    const fwd = mode === 'fwd';
+    const sel = [...P].sort(fwd ? (a, b) => b.x - a.x : (a, b) => b.y - a.y).slice(0, k);
+    const sx1 = mean(sel.map(p => p.x)), sy1 = mean(sel.map(p => p.y));
+    ctx.save(); ctx.beginPath(); ctx.rect(X0, Y1, X1 - X0, Y0 - Y1); ctx.clip();
+    seg(ctx, xs(B.x0), ys(B.x0), xs(B.x1), ys(B.x1), ink3, 1.5, [6, 4]);
+    ctx.fillStyle = ink3; ctx.globalAlpha = .3; P.forEach(p => { if (!sel.includes(p)) dot(ctx, xs(p.x), ys(p.y), 2.4); });
+    ctx.fillStyle = acc; ctx.globalAlpha = .75; sel.forEach(p => dot(ctx, xs(p.x), ys(p.y), 2.8)); ctx.globalAlpha = 1;
+    if (fwd) { const b = r * sy / sx; seg(ctx, xs(B.x0), ys(my + b * (B.x0 - mx)), xs(B.x1), ys(my + b * (B.x1 - mx)), acc, 2.5); }
+    else { const b = r * sx / sy; seg(ctx, xs(mx + b * (B.y0 - my)), ys(B.y0), xs(mx + b * (B.y1 - my)), ys(B.y1), acc, 2.5); }
+    for (let c = 60; c <= 79; c++) {
+      const S = P.filter(p => Math.abs((fwd ? p.x : p.y) - c) <= .5); if (S.length < 8) continue;
+      const x = fwd ? xs(c) : xs(mean(S.map(p => p.x))), y = fwd ? ys(mean(S.map(p => p.y))) : ys(c);
+      ctx.fillStyle = ink; ctx.beginPath(); ctx.moveTo(x, y - 6); ctx.lineTo(x + 6, y); ctx.lineTo(x, y + 6); ctx.lineTo(x - 6, y); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+    /* the selected group's two averages */
+    const gx = xs(sx1), gy = ys(sy1);
+    ctx.fillStyle = C('--surface'); dot(ctx, gx, gy, 7); ring(ctx, gx, gy, 7, acc, 2.5);
+    panelTitle(ctx, fwd ? `tallest ${k} mid-parents: ${f1(sx1)} in → their sons: ${f1(sy1)} in` : `tallest ${k} sons: ${f1(sy1)} in → their mid-parents: ${f1(sx1)} in`, X0, 6);
+    rd.innerHTML = fwd
+      ? `The ${k} sons with the tallest mid-parents have parents <b>${f1(sx1 - mx)}</b> inches above the average family; their sons are <b>${f1(sy1 - my)}</b> inches above the average son, ${Math.round(100 * (sy1 - my) / (sx1 - mx))}% of the parents’ lead. The ringed point (their two averages) sits below the dashed line.`
+      : `The ${k} tallest sons are <b>${f1(sy1 - my)}</b> inches above the average son; their mid-parents are only <b>${f1(sx1 - mx)}</b> inches above the average family. Now the ringed point sits to the left of the dashed line: the parents regress toward the mean too. The line here predicts parents from sons, with slope ${(r * sx / sy).toFixed(2)} mid-parent inches per son inch.`;
+  }
+  $$('[data-gv]').forEach(b => b.addEventListener('click', () => { mode = b.dataset.gv; pressSeg('[data-gv]', 'gv', mode); draw(); }));
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- 4. flight instructor ---------- */
+(function(){
+  const cv = $('#flChart'), rd = $('#flRead'), ctlB = $('#flCtl');
+  const NC = 20, NP = 3;
+  let R, skill, ctlSkill, T, sorties, ctl = false;
+  const blank = () => ({n: 0, sum: 0, worse: 0});
+  function reset(){
+    R = rng(21); skill = Array.from({length: NC}, () => 6 + nrm(R)); ctlSkill = Array.from({length: NC}, () => 6 + nrm(R));
+    T = {praise: blank(), shout: blank(), cPraise: blank(), cShout: blank()}; sorties = 0;
+  }
+  function squadron(sk, best, worst){
+    const a = sk.map(s => s + 1.3 * nrm(R)), b = sk.map(s => s + 1.3 * nrm(R));   /* feedback has no effect on b */
+    const order = a.map((v, i) => i).sort((i, j) => a[j] - a[i]);
+    order.slice(0, NP).forEach(i => { best.n++; best.sum += b[i] - a[i]; if (b[i] < a[i]) best.worse++; });
+    order.slice(-NP).forEach(i => { worst.n++; worst.sum += b[i] - a[i]; if (b[i] < a[i]) worst.worse++; });
+  }
+  function fly(m){ for (let i = 0; i < m; i++) { squadron(skill, T.praise, T.shout); squadron(ctlSkill, T.cPraise, T.cShout); sorties++; } }
+  function draw(){
+    const {ctx, w, h} = fit(cv), ink3 = C('--ink-3'), ink2 = C('--ink-2'), c1 = C('--cat-1'), c3 = C('--cat-3'), line = C('--line');
+    const rows = [['praised (best landings)', T.praise, c1, 1], ['shouted at (worst)', T.shout, c3, 1]];
+    if (ctl) rows.push(['silent: best landings', T.cPraise, c1, .45], ['silent: worst landings', T.cShout, c3, .45]);
+    const narrow = w < 560, LX = narrow ? 8 : 170, X0 = narrow ? 12 : LX + 10, X1 = w - 60, top = 30, rh = Math.min(42, (h - top - 30) / rows.length);
+    const lim = 3, xs = v => X0 + (v + lim) / (2 * lim) * (X1 - X0), zx = xs(0);
+    panelTitle(ctx, `${sorties} sorties · average change on the next landing (points)`, 8, 6);
+    ticksIn(-lim, lim, 6).forEach(v => { seg(ctx, xs(v), top, xs(v), top + rows.length * rh, line, 1); txt(ctx, (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v), xs(v), top + rows.length * rh + 4, ink3, 'center'); });
+    txt(ctx, '← got worse', X0, top + rows.length * rh + 16, ink3, 'left'); txt(ctx, 'got better →', X1, top + rows.length * rh + 16, ink3, 'right');
+    rows.forEach(([lab, t, col, al], i) => {
+      const y = top + i * rh, v = t.n ? t.sum / t.n : 0, bh = Math.min(18, rh - (narrow ? 16 : 8)), by = y + (narrow ? 14 : (rh - bh) / 2);
+      txt(ctx, lab, narrow ? X0 : LX, narrow ? y + 1 : y + rh / 2, ink2, narrow ? 'left' : 'right', null, narrow ? 'top' : 'middle');
+      ctx.fillStyle = col; ctx.globalAlpha = al; ctx.fillRect(Math.min(zx, xs(v)), by, Math.abs(xs(v) - zx), bh); ctx.globalAlpha = 1;
+      if (t.n) txt(ctx, (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2), Math.max(zx, xs(v)) + 6, by + bh / 2, ink2, 'left', null, 'middle');
+    });
+    seg(ctx, zx, top - 4, zx, top + rows.length * rh, ink3, 1.5);
+    const pw = T.praise.n ? Math.round(100 * T.praise.worse / T.praise.n) : 0, sb = T.shout.n ? Math.round(100 * (T.shout.n - T.shout.worse) / T.shout.n) : 0;
+    rd.innerHTML = `After praise, the next landing was worse <b>${pw}%</b> of the time; after shouting, it was better <b>${sb}%</b> of the time. ` +
+      (ctl ? `The silent squadron, picked the same way, moved just as much: worse after its best landings ${T.cPraise.n ? Math.round(100 * T.cPraise.worse / T.cPraise.n) : 0}% of the time, better after its worst ${T.cShout.n ? Math.round(100 * (T.cShout.n - T.cShout.worse) / T.cShout.n) : 0}%. The feedback’s real effect is the difference between the squadrons: about zero.`
+           : 'It looks like strong evidence that shouting works. Press “Add a control group” to test that.');
+  }
+  $('#flGo').addEventListener('click', () => { fly(10); draw(); });
+  ctlB.addEventListener('click', () => { ctl = !ctl; ctlB.classList.toggle('on', ctl); ctlB.setAttribute('aria-pressed', ctl); ctlB.textContent = ctl ? 'Hide the control group' : 'Add a control group'; setH(cv, ctl ? 270 : 180, ctl ? 330 : 220); draw(); });
+  $('#flReset').addEventListener('click', () => { reset(); fly(10); draw(); });
+  setH(cv, 180, 220); reset(); fly(10); draw(); redraws.push(draw);
+})();
+
+/* ---------- quiz ---------- */
+(function(){
+  const Q = [
+    {s: 'Predict: a student scores in the bottom 5% of the class on test 1. With no studying in between, what do you expect on test 2?',
+     o: ['Still below average, but closer to it', 'Exactly the same score', 'Even lower: weak students fall further behind', 'Above average: things even out'], a: 0,
+     e: 'Part of the low score was bad luck, which will not repeat on average. The skill part stays, so the expected score moves toward the average without reaching it (unless the test is pure luck).'},
+    {s: 'Predict: a test measures skill perfectly, with no luck at all. How much do the top 10% regress on the retest?',
+     o: ['Not at all', 'About a third of the way back', 'All the way to the average', 'It depends on how big the class is'], a: 0,
+     e: 'With no luck, the correlation between the tests is 1 and every score repeats exactly. Regression needs an imperfect correlation; the weaker the link, the bigger the pull to the middle.'},
+    {s: 'Sons of very tall parents are, on average, less tall than their parents. Which of these readings is <strong>wrong</strong>?',
+     o: ['The fathers and mothers of very tall sons are, on average, shorter than their sons', 'Heights are being pulled toward the average, so each generation is more alike than the one before', 'A son’s height depends partly on things other than his parents’ heights', 'Tall parents still tend to have sons taller than average'], a: 1,
+     e: 'The spread does not shrink. New extremes keep appearing among children of ordinary parents, replacing those that regress. The pattern also runs backward in time, which a real force toward the middle could not do.'},
+    {s: 'Patients join a study because their blood pressure was very high at screening. After taking a new pill, their readings are lower. What is the best way to find out whether the pill did anything?',
+     o: ['Compare them with similar patients, selected the same way, who got a placebo', 'Measure them a third time to confirm the drop', 'Check that the drop is statistically significant', 'Pick patients with even higher blood pressure for a stronger effect'], a: 0,
+     e: 'Patients picked at a high reading will tend to read lower next time anyway. Only a control group selected the same way shows how much of the drop is regression. Choosing even more extreme patients makes the regression bigger, not the test better.'},
+    {s: 'An instructor finds that cadets praised for their best landing usually do worse next time. What does that show?',
+     o: ['Nothing yet about praise: the drop is expected even if praise has no effect', 'Praise makes cadets careless', 'Shouting is the better teaching method', 'The cadets’ best landings were measured wrongly'], a: 0,
+     e: 'An unusually good landing is partly luck, so the next one is likely to be closer to the cadet’s usual level. To learn what praise does, compare with cadets who had equally good landings and got no praise.'}
+  ];
+  XP.quiz(Q);
+})();
+})();
+</script>
+</body>
+</html>

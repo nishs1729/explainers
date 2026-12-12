@@ -54,7 +54,7 @@ See [docs/conventions-statistics.md](docs/conventions-statistics.md) first.
 ### [Relationships and regression](#regression)
 - [x] [26. Correlation](https://nishs1729.github.io/explainers/statistics/correlation.html)
 - [x] [27. Least squares](https://nishs1729.github.io/explainers/statistics/least-squares.html)
-- [ ] [28. ⚠ Regression to the mean](#regression-to-mean)
+- [x] [28. ⚠ Regression to the mean](https://nishs1729.github.io/explainers/statistics/regression-to-mean.html)
 - [ ] [29. Is the slope real?](#slope-inference)
 - [ ] [30. Multiple regression](#multiple-regression)
 - [ ] [31. ⚠ Simpson's paradox](#simpsons-paradox)
@@ -95,31 +95,6 @@ See [docs/conventions-statistics.md](docs/conventions-statistics.md) for how eve
 
 How one quantity moves with another, and how to tell when it really does. Every slope is
 shown with its bootstrap and shuffle counterparts.
-
-<a id="regression-to-mean"></a>
-### **28. ⚠ Regression to the mean**
-
-> **Idea:** extreme results are partly luck, and luck doesn't repeat, so the next result tends to be less extreme.
->
-> **Hook:** "Athletes on the cover of Sports Illustrated tend to have a worse season next. A jinx?" Also Galton: tall parents, slightly less tall children.
->
-> **Predict first:** the top 10% scorers on test 1: will they average higher, equal or lower on test 2?
->
-> **Sections:**
->   - **Skill + luck**: each score is both
->   - **Select the extremes, and the luck goes with them**
->   - **Galton's discovery**: where the word "regression" comes from
->   - **The trap**: "punishment works, praise backfires" (Kahneman's flight instructors); treatments that "work" on the sickest
->   - **The fix**: a control group
->   - Uses, quiz
->
-> **Widgets:**
->   - ★ Two tests: skill and luck sliders; select the top or bottom group on test 1; watch them move toward the middle on test 2
->   - Galton plot with the 45° line and the regression line
->
-> **Data:** heights.
->
-> **Links:** builds on Least squares, Who's missing?. Galton (1886).
 
 <a id="slope-inference"></a>
 ### **29. Is the slope real?**
