@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Least squares — a visual introduction</title>
+<script>try{var t=localStorage.getItem('xp-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/explainer.css">
+<style>
+/* page 27 */
+canvas.drag{cursor:grab;touch-action:none}
+.sw.box{width:12px;height:10px;border-radius:2px;opacity:.7}
+</style>
+<script src="../assets/catalog.js" defer></script>
+<script src="../assets/site.js" defer></script>
+</head>
+<body>
+<main>
+
+<header class="hero">
+  <p class="kicker">A visual introduction</p>
+  <h1>Least squares</h1>
+  <p class="lede">Here are 20 sons from Francis Galton’s family records of the 1880s: the parents’ average height across, the son’s adult height up. Draw the straight line that best fits the dots. The page will then tell you how close you came, and by what measure “best” is judged.</p>
+  <div class="hero-play" id="heroPlay">
+    <p class="ask">Drag the gold handles to tilt the line, or grab the line to slide it, until it fits the dots as well as you can. Then check it.</p>
+    <canvas id="heroChart" class="drag" tabindex="0" style="height:360px" role="img" aria-label="A scatterplot of 20 sons' heights against their parents' average height, with a gold line you can drag. After you check, the best-fitting line appears in blue and thin gold sticks show how far each son is from your line."></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--accent)"></i><span>a son (Galton’s data)</span></span>
+      <span><i class="sw line" style="background:var(--gold)"></i><span>your line</span></span>
+      <span><i class="sw line" style="background:var(--accent)"></i><span>best line (after you check)</span></span>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="heroGo">Check my line</button>
+    </div>
+    <p class="hint" id="heroHint" aria-live="polite">Keyboard: focus the plot, then ↑/↓ moves the right end of the line and Shift + ↑/↓ the left end.</p>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#residuals">Residuals</a></li>
+    <li><a href="#squares">Squares</a></li>
+    <li><a href="#why-squares">Why squares?</a></li>
+    <li><a href="#the-slope-is-r-sy-sx">The slope is r × (s<sub>y</sub> / s<sub>x</sub>)</a></li>
+    <li><a href="#the-line-passes-through">The line passes through the means</a></li>
+    <li><a href="#uses">Where you will meet it</a></li>
+  </ol>
+</nav>
+
+<!-- 1 -->
+<section id="residuals">
+  <div class="secnum">01</div>
+  <h2>Residuals</h2>
+  <p>“Best” needs a definition before anyone can be scored against it. A line is a prediction: pick a family, go across to the parents’ height, go up to the line, and read off the son’s predicted height. The son’s real height sits some distance above or below that point. That gap is the line’s miss for this son, called the <strong>residual</strong>. After you checked your line, the thin gold sticks in the plot were your line’s residuals.</p>
+  <p>The misses are measured straight up and down, not at right angles to the line, because of what the line is for. The parents’ heights are known; the son’s height is the thing being guessed. A residual is how wrong that guess was, in inches of son. (Measuring at right angles treats the two axes alike and gives a different line, the first <a href="../data-science/pca.html">principal component</a>.)</p>
+  <p>A son taller than predicted has a positive residual; a shorter one, a negative residual. So the obvious score, “add up the misses,” fails. Every line through the center of the cloud has misses that add to exactly zero: steep or flat, even a line that runs downhill. The positive and negative misses cancel. To score a line, each miss first has to be made positive, and the classic way is to square it.</p>
+</section>
+
+<!-- 2 -->
+<section id="squares">
+  <div class="secnum">02</div>
+  <h2>Squares</h2>
+  <p>Squaring can be drawn literally. Turn each stick into a square whose side is the stick. A son 2 inches off the line gets a square of 4 square inches; a son 4 inches off gets 16. The line’s score is the total area of all its squares, and the <strong>least-squares line</strong> is the line with the smallest possible total:</p>
+  $$\text{total area} = \sum_{i=1}^{n} \bigl(y_i - (a + b\,x_i)\bigr)^2$$
+  <p>where <em>a</em> + <em>b</em> <em>x</em> is the line’s prediction for son <em>i</em> and <em>y<sub>i</sub></em> is his real height. The widget starts with the steep line most people draw. Try to shrink the gold bar at the top, then press “Snap to best” and see how close you got.</p>
+
+  <div class="widget">
+    <p class="widget-title">★ Shrink the squares</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Show the misses as">
+        <button class="btn on" data-ls="sq" aria-pressed="true">misses as squares</button>
+        <button class="btn" data-ls="st" aria-pressed="false">as sticks</button>
+      </div>
+      <button class="btn primary" id="lsSnap">Snap to best</button>
+      <button class="btn" id="lsReset">Reset</button>
+    </div>
+    <canvas id="lsChart" class="drag" tabindex="0" style="height:430px" role="img" aria-label="The same 20 sons with a gold line you can drag. Each son's miss is drawn as a square whose side is the vertical gap to the line. A bar at the top shows the total area of the squares against the smallest total any line can reach."></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--accent)"></i><span>a son</span></span>
+      <span><i class="sw box" style="background:var(--gold)"></i><span>squared miss</span></span>
+      <span><i class="sw line" style="background:var(--accent)"></i><span>least possible total</span></span>
+    </div>
+    <div class="readout" id="lsRead" aria-live="polite"></div>
+    <p class="hint">Drag a handle or the line. Watch the biggest squares: a son 3 inches off costs nine times as much as a son 1 inch off.</p>
+  </div>
+
+  <p>As you tilt and slide the line, the total area rises and falls smoothly, like the floor of a bowl with one lowest point. That smoothness is what made the method famous: with a little calculus the bottom of the bowl can be found exactly, by formula, without trial and error. Adrien-Marie Legendre published the recipe in 1805, in an appendix to a book on the orbits of comets, and named it <em>la méthode des moindres quarrés</em>, the method of least squares. Carl Friedrich Gauss, already famous for working out where astronomers should look for the lost dwarf planet Ceres in 1801, wrote in 1809 that he had been using the method since 1795, and the two men disputed who came first.</p>
+</section>
+
+<!-- 3 -->
+<section id="why-squares">
+  <div class="secnum">03</div>
+  <h2>Why squares?</h2>
+  <p>Squaring is not the only way to make misses positive. You could simply drop the sign and add up the sizes of the misses, the <strong>absolute errors</strong>. In the 1750s the Jesuit astronomer Roger Boscovich, fitting measurements of the Earth’s shape, made a total of absolute misses as small as possible (with the extra rule that the misses balance out). The two choices give different lines, and they behave very differently when one point is far from the rest. The widget uses twelve made-up points that lie close to a line, so the difference is easy to see.</p>
+
+  <div class="widget">
+    <p class="widget-title">Squares vs absolute misses</p>
+    <div class="controls">
+      <button class="btn" id="abBack">Put the point in line</button>
+      <button class="btn" id="abWild">Make it wild</button>
+    </div>
+    <canvas id="abChart" class="drag" style="height:380px" role="img" aria-label="Twelve made-up points lying close to a straight line, plus one point you can drag anywhere. Two lines are fitted: the least-squares line in blue, which swings toward the dragged point, and the least-absolute-misses line, which barely moves. The dragged point's squared miss is drawn as a faint square."></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--accent)"></i><span>made-up points; the ringed one can be dragged</span></span>
+      <span><i class="sw line" style="background:var(--accent)"></i><span>least squares</span></span>
+      <span><i class="sw line" style="background:var(--cat-3)"></i><span>least absolute misses</span></span>
+    </div>
+    <div class="readout" id="abRead" aria-live="polite"></div>
+    <p class="hint">Drag the ringed point. Think of it as one reading typed in wrong. Then try it far to the right, past the other points.</p>
+  </div>
+
+  <p>Squares punish big misses enormously. A point 10 units off the line costs 100, as much as 100 points that are each 1 unit off, so the least-squares line bends toward the stray point to shrink its square. The absolute-miss line pays only 10 for the same point, and it hardly moves. It is the line version of the <a href="estimation.html">median</a>, which ignores how far out the extremes are, while least squares is the line version of the mean, which is dragged by them. Its protection is not complete: a few bad points together, or one placed very far out to the side, can drag the absolute line too.</p>
+  <p>Squares won anyway, for three reasons. They give a formula, which mattered in the centuries when every fit was done by hand; the absolute-miss line has to be searched for, and sometimes several lines tie. The squared score is smooth and has a single best line. And Gauss showed that if the misses follow the <a href="../probability/normal.html">bell curve</a>, the least-squares line is the <a href="likelihood.html">most likely</a> line. The price is the stray point: one bad record can move the line a lot. So look at the plot and at the residuals before trusting a fit, and remember that a line is fitted even when the pattern is a curve, as <a href="correlation.html#what-r-hides">Anscombe’s quartet</a> showed.</p>
+</section>
+
+<!-- 4 -->
+<section id="the-slope-is-r-sy-sx">
+  <div class="secnum">04</div>
+  <h2>The slope is r × (s<sub>y</sub> / s<sub>x</sub>)</h2>
+  <p>Solve for the bottom of the bowl and the answer comes out in terms of numbers from the <a href="correlation.html">correlation</a> page. Measure both heights as z-scores (how many standard deviations from average). Then the least-squares line is simply</p>
+  $$\hat z_y = r\, z_x$$
+  <p>A family 1 standard deviation above average on the parents’ side is predicted to have a son only <em>r</em> standard deviations above average. Turned back into inches, the slope is <em>r</em> times the ratio of the standard deviations, \(b = r\, s_y / s_x\). For all 481 of Galton’s sons, <em>r</em> = 0.48, the sons’ heights have standard deviation <em>s<sub>y</sub></em> = 2.62 inches and the mid-parents’ <em>s<sub>x</sub></em> = 1.78 inches, so the slope is 0.48 × 2.62 / 1.78 = 0.71: each extra inch of parent goes with about 0.71 inch of son, on average.</p>
+
+  <div class="widget">
+    <p class="widget-title">Two lines through Galton’s families</p>
+    <canvas id="sdChart" style="height:400px" role="img" aria-label="All 481 sons against their mid-parent heights. A dashed gray line runs along the long axis of the cloud with slope 1.48. The blue least-squares line is flatter, with slope 0.71, and passes through the black diamonds that mark the average son in each one-inch strip of mid-parent height. If you played the opening game, your line is shown in gold."></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--accent)"></i><span>481 sons</span></span>
+      <span><i class="sw dot" style="background:var(--ink)"></i><span>average son in each 1-inch strip</span></span>
+      <span><i class="sw line" style="background:var(--accent)"></i><span>least squares, slope 0.71</span></span>
+      <span><i class="sw dash" style="border-color:var(--ink-3)"></i><span>SD line, slope 1.48</span></span>
+      <span><i class="sw line" style="background:var(--gold)"></i><span>your last line</span></span>
+    </div>
+    <div class="readout" id="sdRead" aria-live="polite"></div>
+  </div>
+
+  <p>The dashed line is the one the eye tends to draw: it runs along the long axis of the cloud, rising one standard deviation of sons for each standard deviation of parents. It is called the <strong>SD line</strong>, and its slope is \(s_y / s_x\) = 1.48, with no <em>r</em> in it. The least-squares line is flatter, and the black diamonds show why. Take the families in one narrow strip of parent height and average their sons: the averages run along the flatter line, not the SD line. Families with parents 1.78 inches (1 SD) above average have sons who average only about 0.48 × 2.62 = 1.3 inches above the average son, not a full 2.62. Unless <em>r</em> is 1, the SD line overshoots, and if you drew your opening line steeper than the best one, that is most likely why.</p>
+  <p>The formula also says the line is lopsided. To predict a parent’s height from a son’s, swap the roles: the slope becomes <em>r</em> <em>s<sub>x</sub></em> / <em>s<sub>y</sub></em> = 0.48 × 1.78 / 2.62 = 0.33, not 1 / 0.71 = 1.41. Two questions, two different lines, because each one squares the misses in the thing it is guessing.</p>
+</section>
+
+<!-- 5 -->
+<section id="the-line-passes-through">
+  <div class="secnum">05</div>
+  <h2>The line passes through the means</h2>
+  <p>Legendre praised his method for setting up “a kind of equilibrium among the errors.” Here is that balance. Take any line and slide it up by <em>c</em> inches without tilting it. Every miss shrinks by <em>c</em>, and the total area changes from \(\sum e_i^2\) to</p>
+  $$\sum (e_i - c)^2 = \sum e_i^2 \;-\; 2c\sum e_i \;+\; n c^2 .$$
+  <div class="mathbox">The total is smallest when <em>c</em> equals the average miss \(\bar e\). So the best line has already been slid until its misses average exactly zero: the misses above it balance the misses below.</div>
+  <p>Two things follow. First, the least-squares line always passes through the point of averages, (x̄, ȳ): for Galton’s sons, mid-parent 69.15 inches and son 69.23 inches. So the whole line is fixed by that point and the slope, \(\hat y = \bar y + b\,(x - \bar x)\). Second, if the two heights were unrelated (<em>r</em> = 0), the slope would be 0 and the line would lie flat at ȳ: the best prediction for every son would be the plain average height. That is the same fact as on <a href="estimation.html">What makes a good guess</a>, where the mean is the single number with the smallest squared misses. A least-squares line is a mean that is allowed to tilt.</p>
+  <p>Watch the “average miss” in the readout of the squares widget above: it is zero for any line through the center of the cloud, and the snap to best only has to fix the tilt. One more balance holds at the bottom of the bowl: the misses show no leftover tilt against <em>x</em>. If they did, tilting the line a little would shrink the squares further.</p>
+</section>
+
+<!-- 6 -->
+<section id="uses">
+  <div class="secnum">06</div>
+  <h2>Where you will meet it</h2>
+  <div class="cards">
+    <div class="card"><h4>Orbits</h4><p>The method was invented for astronomy: fitting a comet’s or planet’s path to more observations than unknowns, each a little off. Legendre’s 1805 appendix was about comets.</p></div>
+    <div class="card"><h4>Lab calibration</h4><p>Measure samples of known concentration, fit a straight line from reading to concentration, then read unknown samples off the line.</p></div>
+    <div class="card"><h4>Positioning</h4><p>A satellite navigation receiver usually hears more satellites than it strictly needs, and settles on the position whose squared timing misses are smallest.</p></div>
+    <div class="card"><h4>Machine learning</h4><p>“Mean squared error” is the same score. Linear regression is the first model taught, and training many larger models means shrinking the same total of squares.</p></div>
+  </div>
+
+  <h3>Check yourself</h3>
+  <div class="widget">
+    <div class="quiz" id="quiz"></div>
+    <div class="readout" id="quizScore" style="margin-top:10px" aria-live="polite"></div>
+  </div>
+
+  <p>Sources: Adrien-Marie Legendre, <em>Nouvelles méthodes pour la détermination des orbites des comètes</em> (1805), appendix “Sur la méthode des moindres quarrés”; Carl Friedrich Gauss, <em>Theoria motus corporum coelestium</em> (1809); Stephen Stigler, <em>The History of Statistics</em> (1986), chapter 1, for Legendre, Gauss and Boscovich; David Freedman, Robert Pisani and Roger Purves, <em>Statistics</em> (4th ed., 2007), chapters 8–12, for the SD line and the graph of averages. Heights: Galton’s family records as transcribed by James Hanley, “Transmuting women into men,” <em>The American Statistician</em> 58 (2004), the GaltonFamilies dataset; mid-parent = (father + 1.08 × mother) / 2.</p>
+  <p>Next, why the sons of tall parents are, on average, shorter than their parents, and why the same pull shows up in test scores, sports and medicine: <strong>Regression to the mean</strong> (coming soon).</p>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../assets/explainer.js"></script>
+<script src="../assets/datasets.js"></script>
+<script>
+(function(){
+'use strict';
+const {$, $$, C, clamp, RM, fit, redraws, pressSeg, setH, dot, ring, seg, txt, panelTitle, rng, ticksIn} = XP.lib;
+const {SONS} = XP.data;
+
+/* ---------- shared: data, fits, axes, draggable line ---------- */
+const IDX = [56, 60, 100, 117, 120, 124, 126, 171, 204, 217, 265, 292, 320, 334, 365, 391, 403, 431, 458, 468];
+const pts = I => I.map(i => ({x: SONS[i].mp, y: SONS[i].h}));
+const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+const at = (L, x) => L.ic + L.sl * x;
+function ls(P){
+  const mx = mean(P.map(p => p.x)), my = mean(P.map(p => p.y));
+  let a = 0, b = 0; P.forEach(p => { a += (p.x - mx) * (p.y - my); b += (p.x - mx) ** 2; });
+  const sl = b > 1e-12 ? a / b : 0;
+  return {sl, ic: my - sl * mx, mx, my};
+}
+function lad(P){
+  let best = null, bv = Infinity;
+  for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
+    const dx = P[j].x - P[i].x; if (Math.abs(dx) < 1e-9) continue;
+    const sl = (P[j].y - P[i].y) / dx, L = {sl, ic: P[i].y - sl * P[i].x};
+    const v = P.reduce((s, p) => s + Math.abs(p.y - at(L, p.x)), 0);
+    if (v < bv - 1e-9) { bv = v; best = L; }
+  }
+  return best;
+}
+const sse = (P, L) => P.reduce((s, p) => s + (p.y - at(L, p.x)) ** 2, 0);
+function boxOf(P){
+  const xs = P.map(p => p.x), ys = P.map(p => p.y);
+  return {x0: Math.floor(Math.min(...xs)) - 1, x1: Math.ceil(Math.max(...xs)) + 1, y0: Math.floor(Math.min(...ys)) - 2, y1: Math.ceil(Math.max(...ys)) + 2};
+}
+function geo(w, h, B, top){
+  const X0 = 44, X1 = w - 14, Y0 = h - 34, Y1 = top;
+  return {X0, X1, Y0, Y1,
+    xs: v => X0 + (v - B.x0) / (B.x1 - B.x0) * (X1 - X0), ys: v => Y0 - (v - B.y0) / (B.y1 - B.y0) * (Y0 - Y1),
+    ix: p => B.x0 + (p - X0) / (X1 - X0) * (B.x1 - B.x0), iy: p => B.y0 + (Y0 - p) / (Y0 - Y1) * (B.y1 - B.y0)};
+}
+function axes(ctx, g, B, lx, ly){
+  const ink3 = C('--ink-3'), line = C('--line');
+  ctx.strokeStyle = line; ctx.lineWidth = 1; ctx.strokeRect(g.X0 + .5, g.Y1 + .5, g.X1 - g.X0, g.Y0 - g.Y1);
+  const xt = ticksIn(B.x0, B.x1, Math.max(3, Math.floor((g.X1 - g.X0) / 60))), yt = ticksIn(B.y0, B.y1, Math.max(3, Math.floor((g.Y0 - g.Y1) / 45)));
+  xt.forEach(v => { const x = g.xs(v); seg(ctx, x, g.Y0, x, g.Y0 + 4, ink3, 1); if (x < g.X1 - 150) txt(ctx, String(v), x, g.Y0 + 6, ink3, 'center'); });
+  yt.forEach(v => { const y = g.ys(v); seg(ctx, g.X0 - 4, y, g.X0, y, ink3, 1); txt(ctx, String(v), g.X0 - 6, y, ink3, 'right', null, 'middle'); });
+  txt(ctx, lx || 'mid-parent height (in) →', g.X1, g.Y0 + 6, ink3, 'right');
+  txt(ctx, ly || '↑ son’s height (in)', g.X0, g.Y1 - 4, ink3, 'left', null, 'bottom');
+}
+const lineOf = H => { const sl = (H.yb - H.ya) / (H.xb - H.xa); return {sl, ic: H.ya - sl * H.xa}; };
+function handles(B, L){
+  const xa = B.x0 + .15 * (B.x1 - B.x0), xb = B.x1 - .15 * (B.x1 - B.x0);
+  return {xa, xb, ya: at(L, xa), yb: at(L, xb)};
+}
+function drawLine(ctx, g, B, L, color, lw){
+  ctx.save(); ctx.beginPath(); ctx.rect(g.X0, g.Y1, g.X1 - g.X0, g.Y0 - g.Y1); ctx.clip();
+  seg(ctx, g.xs(B.x0), g.ys(at(L, B.x0)), g.xs(B.x1), g.ys(at(L, B.x1)), color, lw || 2.5);
+  ctx.restore();
+}
+function drawHandles(ctx, g, H, color){
+  [[H.xa, H.ya], [H.xb, H.yb]].forEach(([x, y]) => { ctx.fillStyle = C('--surface'); dot(ctx, g.xs(x), g.ys(y), 7); ring(ctx, g.xs(x), g.ys(y), 7, color, 2.5); });
+}
+/* pointer + keyboard dragging of a two-handle line; S() → {g, B, H, live} */
+function dragLine(cv, S, onMove){
+  let mode = null, last = 0;
+  const pos = e => { const r = cv.getBoundingClientRect(); return {px: e.clientX - r.left, py: e.clientY - r.top}; };
+  const cy = (s, y) => clamp(y, s.B.y0 - 3, s.B.y1 + 3);
+  cv.addEventListener('pointerdown', e => {
+    const s = S(); if (!s.live) return;
+    const {px, py} = pos(e), {g, H} = s;
+    const da = Math.hypot(px - g.xs(H.xa), py - g.ys(H.ya)), db = Math.hypot(px - g.xs(H.xb), py - g.ys(H.yb));
+    const dl = Math.abs(py - g.ys(at(lineOf(H), g.ix(px))));
+    if (Math.min(da, db) < 24) mode = da < db ? 'a' : 'b';
+    else if (dl < 16) { mode = 'both'; last = g.iy(py); }
+    else { mode = px < (g.xs(H.xa) + g.xs(H.xb)) / 2 ? 'a' : 'b'; H['y' + mode] = cy(s, g.iy(py)); }
+    try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+    e.preventDefault(); onMove();
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!mode) return;
+    const s = S(), {py} = pos(e), y = s.g.iy(py), H = s.H;
+    if (mode === 'both') { const d = y - last; H.ya = cy(s, H.ya + d); H.yb = cy(s, H.yb + d); last = y; }
+    else H['y' + mode] = cy(s, y);
+    onMove();
+  });
+  const end = () => { if (!mode) return; mode = null; onMove(true); };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  cv.addEventListener('keydown', e => {
+    const s = S(); if (!s.live || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+    const k = e.shiftKey ? 'ya' : 'yb'; s.H[k] = cy(s, s.H[k] + (e.key === 'ArrowUp' ? .2 : -.2));
+    e.preventDefault(); onMove(true);
+  });
+}
+const f1 = v => v.toFixed(1), f2 = v => v.toFixed(2), sgn = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1);
+let yourLast = null, sdRedraw = null;
+
+/* ---------- hero: draw your line ---------- */
+(function(){
+  const cv = $('#heroChart'), go = $('#heroGo'), hint = $('#heroHint');
+  let P, B, H, best, shown = false, round = 0;
+  const tally = {n: 0, steep: 0, score: 0};
+  function deal(){
+    if (round === 0) P = pts(IDX);
+    else { const R = rng(100 + round), I = new Set(); while (I.size < 20) I.add(Math.floor(R() * SONS.length)); P = pts([...I]); }
+    B = boxOf(P); best = ls(P); H = handles(B, {sl: 0, ic: best.my}); shown = false;
+    go.textContent = 'Check my line'; draw();
+  }
+  function draw(){
+    const {ctx, w, h} = fit(cv), g = geo(w, h, B, 40), acc = C('--accent'), gold = C('--gold'), you = lineOf(H);
+    axes(ctx, g, B);
+    if (shown) {
+      ctx.globalAlpha = .75;
+      P.forEach(p => seg(ctx, g.xs(p.x), g.ys(p.y), g.xs(p.x), g.ys(at(you, p.x)), gold, 1.5));
+      ctx.globalAlpha = 1;
+      drawLine(ctx, g, B, best, acc, 2.5);
+    }
+    drawLine(ctx, g, B, you, gold, 2.5);
+    ctx.fillStyle = acc; P.forEach(p => dot(ctx, g.xs(p.x), g.ys(p.y), 4.5));
+    if (!shown) { drawHandles(ctx, g, H, gold); panelTitle(ctx, 'Fit the dots with the gold line', g.X0, 6); }
+    else {
+      const sy = sse(P, you), sb = sse(P, best);
+      panelTitle(ctx, `Your squared misses: ${f1(sy)} sq in · least possible: ${f1(sb)} sq in`, g.X0, 6);
+      txt(ctx, `score ${Math.round(100 * sb / sy)}/100`, g.X1, 22, gold, 'right');
+    }
+  }
+  function check(){
+    shown = true; const you = lineOf(H), sy = sse(P, you), sb = sse(P, best), sc = Math.round(100 * sb / sy);
+    tally.n++; if (you.sl > best.sl) tally.steep++; tally.score += sc;
+    yourLast = you; if (sdRedraw) sdRedraw();
+    const dir = Math.abs(you.sl - best.sl) < .05 ? 'almost exactly the best slope' : you.sl > best.sl ? 'steeper than the best line' : 'flatter than the best line';
+    hint.innerHTML = `The sticks are your line’s misses. Squared and added up, they total <b>${f1(sy)}</b> square inches; no straight line can do better than <b>${f1(sb)}</b>, so you score <b>${sc}/100</b>. Your slope was ${f2(you.sl)} against the best ${f2(best.sl)}: ${dir}.` +
+      (tally.n > 1 ? ` So far: ${tally.n} rounds, average score ${Math.round(tally.score / tally.n)}, steeper than best in ${tally.steep}.` : '') +
+      ' Section 4 explains why most people draw too steep.';
+    go.textContent = 'Try new dots'; draw();
+  }
+  dragLine(cv, () => ({g: geo(cv.getBoundingClientRect().width, cv.getBoundingClientRect().height, B, 40), B, H, live: !shown}), draw);
+  go.addEventListener('click', () => { if (shown) { round++; deal(); } else check(); });
+  deal(); redraws.push(draw);
+})();
+
+/* ---------- 2. ★ shrink the squares ---------- */
+(function(){
+  const cv = $('#lsChart'), rd = $('#lsRead'), P = pts(IDX), B = boxOf(P), best = ls(P), sb = sse(P, best);
+  setH(cv, 430, 380);
+  const sx = Math.sqrt(P.reduce((s, p) => s + (p.x - best.mx) ** 2, 0)), sy = Math.sqrt(P.reduce((s, p) => s + (p.y - best.my) ** 2, 0));
+  const start = () => { const sl = sy / sx; return handles(B, {sl, ic: best.my - sl * best.mx - .8}); };
+  let H = start(), mode = 'sq', anim = 0;
+  const TOP = 62;
+  function draw(){
+    const {ctx, w, h} = fit(cv), g = geo(w, h, B, TOP), L = lineOf(H), acc = C('--accent'), gold = C('--gold');
+    const total = sse(P, L), atBest = total - sb < .005 * sb, col = atBest ? acc : gold;
+    axes(ctx, g, B);
+    ctx.save(); ctx.beginPath(); ctx.rect(g.X0, g.Y1, g.X1 - g.X0, g.Y0 - g.Y1); ctx.clip();
+    P.forEach(p => {
+      const x = g.xs(p.x), y = g.ys(p.y), yl = g.ys(at(L, p.x)), s = Math.abs(yl - y);
+      if (mode === 'sq') {
+        const x0 = x + s > g.X1 ? x - s : x;
+        ctx.fillStyle = col; ctx.globalAlpha = .13; ctx.fillRect(x0, Math.min(y, yl), s, s);
+        ctx.globalAlpha = .55; ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.strokeRect(x0 + .5, Math.min(y, yl) + .5, s, s);
+        ctx.globalAlpha = 1;
+      } else seg(ctx, x, y, x, yl, col, 1.5);
+    });
+    ctx.restore();
+    drawLine(ctx, g, B, L, col, 2.5);
+    ctx.fillStyle = acc; P.forEach(p => dot(ctx, g.xs(p.x), g.ys(p.y), 4.5));
+    drawHandles(ctx, g, H, col);
+    /* meter */
+    const maxS = 4 * sb, bw = g.X1 - g.X0, fx = v => g.X0 + Math.min(v, maxS) / maxS * bw;
+    panelTitle(ctx, `Total area of the squares: ${f1(total)} sq in`, g.X0, 4);
+    ctx.fillStyle = C('--line'); ctx.fillRect(g.X0, 24, bw, 10);
+    ctx.fillStyle = col; ctx.globalAlpha = .8; ctx.fillRect(g.X0, 24, fx(total) - g.X0, 10); ctx.globalAlpha = 1;
+    if (total > maxS) txt(ctx, '▶', g.X1 + 2, 29, col, 'left', null, 'middle');
+    seg(ctx, fx(sb), 20, fx(sb), 38, acc, 2.5);
+    txt(ctx, `least possible ${f1(sb)}`, fx(sb) + 4, 38, acc);
+    const L0 = mean(P.map(p => p.y - at(L, p.x)));
+    rd.innerHTML = `Total area <b>${f1(total)}</b> sq in · least possible ${f1(sb)} · ` +
+      (atBest ? '<span class="ok">this is the least-squares line</span>' : `yours is <b>${Math.round(100 * (total / sb - 1))}%</b> more`) +
+      `<br>slope ${f2(L.sl)} (best ${f2(best.sl)}) · average miss <b>${sgn(L0)}</b> in` +
+      (Math.abs(L0) < .05 ? ' (the misses balance: the line goes through the center of the cloud)' : L0 > 0 ? ' (the line sits too low on average)' : ' (the line sits too high on average)');
+  }
+  function animateTo(T){
+    cancelAnimationFrame(anim);
+    if (RM) { Object.assign(H, T); draw(); return; }
+    const F = {ya: H.ya, yb: H.yb}, t0 = performance.now();
+    const step = now => { const u = Math.min(1, (now - t0) / 700), e = u * u * (3 - 2 * u);
+      H.ya = F.ya + (T.ya - F.ya) * e; H.yb = F.yb + (T.yb - F.yb) * e; draw(); if (u < 1) anim = requestAnimationFrame(step); };
+    anim = requestAnimationFrame(step);
+  }
+  dragLine(cv, () => { const r = cv.getBoundingClientRect(); return {g: geo(r.width, r.height, B, TOP), B, H, live: true}; }, () => { cancelAnimationFrame(anim); draw(); });
+  $('#lsSnap').addEventListener('click', () => animateTo(handles(B, best)));
+  $('#lsReset').addEventListener('click', () => animateTo(start()));
+  $$('[data-ls]').forEach(b => b.addEventListener('click', () => { mode = b.dataset.ls; pressSeg('[data-ls]', 'ls', mode); draw(); }));
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- 3. squares vs absolute ---------- */
+(function(){
+  const cv = $('#abChart'), rd = $('#abRead'), B = {x0: 0, x1: 12, y0: -2, y1: 12};
+  /* made-up: 12 readings close to y = 2 + 0.6x */
+  const base = [.3, -.4, .1, .5, -.2, -.5, .4, 0, -.3, .2, -.1, .35].map((e, i) => { const x = 1 + .8 * i; return {x, y: 2 + .6 * x + e}; });
+  setH(cv, 380, 340);
+  const b0 = ls(base), OX = 8.6;
+  let O = {x: OX, y: at(b0, OX) - 5.5}, drag = false;
+  function draw(){
+    const {ctx, w, h} = fit(cv), g = geo(w, h, B, 44), P = base.concat([O]), L = ls(P), A = lad(P);
+    const acc = C('--accent'), c2 = C('--cat-3');
+    axes(ctx, g, B, 'x →', '↑ y');
+    const x = g.xs(O.x), y = g.ys(O.y), yl = g.ys(at(L, O.x)), s = Math.abs(yl - y), x0 = x + s > g.X1 ? x - s : x;
+    ctx.save(); ctx.beginPath(); ctx.rect(g.X0, g.Y1, g.X1 - g.X0, g.Y0 - g.Y1); ctx.clip();
+    ctx.fillStyle = acc; ctx.globalAlpha = .1; ctx.fillRect(x0, Math.min(y, yl), s, s);
+    ctx.globalAlpha = .5; ctx.strokeStyle = acc; ctx.lineWidth = 1; ctx.strokeRect(x0 + .5, Math.min(y, yl) + .5, s, s); ctx.globalAlpha = 1;
+    ctx.restore();
+    drawLine(ctx, g, B, A, c2, 2.5);
+    drawLine(ctx, g, B, L, acc, 2.5);
+    ctx.fillStyle = acc; base.forEach(p => dot(ctx, g.xs(p.x), g.ys(p.y), 4.5));
+    dot(ctx, x, y, 5); ring(ctx, x, y, 10, acc, 1.5);
+    const share = sse(P, L) > 1e-9 ? (O.y - at(L, O.x)) ** 2 / sse(P, L) : 0;
+    panelTitle(ctx, `slopes: least squares ${f2(L.sl)} · absolute ${f2(A.sl)} · without the point ${f2(b0.sl)}`, g.X0, 6);
+    rd.innerHTML = `The dragged point is <b>${f1(Math.abs(O.y - at(L, O.x)))}</b> units from the least-squares line, and its square alone is <b>${Math.round(100 * share)}%</b> of the total area of all 13 squares. ` +
+      `Least-squares slope <b>${f2(L.sl)}</b>; absolute-miss slope <b>${f2(A.sl)}</b>; the 12 other points alone give ${f2(b0.sl)}.`;
+  }
+  const pos = e => { const r = cv.getBoundingClientRect(), g = geo(r.width, r.height, B, 44); return {g, px: e.clientX - r.left, py: e.clientY - r.top}; };
+  cv.addEventListener('pointerdown', e => {
+    const {g, px, py} = pos(e);
+    if (Math.hypot(px - g.xs(O.x), py - g.ys(O.y)) > 26) return;
+    drag = true; try { cv.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault();
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!drag) return; const {g, px, py} = pos(e);
+    O = {x: clamp(g.ix(px), B.x0 + .2, B.x1 - .2), y: clamp(g.iy(py), B.y0 + .2, B.y1 - .2)}; draw();
+  });
+  const end = () => { drag = false; };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  $('#abBack').addEventListener('click', () => { O = {x: OX, y: at(b0, OX)}; draw(); });
+  $('#abWild').addEventListener('click', () => { O = {x: 11.5, y: -1}; draw(); });
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- 4. SD line vs least squares, all 481 sons ---------- */
+(function(){
+  const cv = $('#sdChart'), rd = $('#sdRead'), P = SONS.map(s => ({x: s.mp, y: s.h})), B = {x0: 64, x1: 76, y0: 59, y1: 80};
+  setH(cv, 400, 360);
+  const L = ls(P), n = P.length;
+  const sdv = a => { const m = mean(a); return Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / (a.length - 1)); };
+  const sx = sdv(P.map(p => p.x)), sy = sdv(P.map(p => p.y)), SD = {sl: sy / sx, ic: L.my - sy / sx * L.mx};
+  const strips = [];
+  for (let c = 65; c <= 74; c++) { const S = P.filter(p => Math.abs(p.x - c) <= .5); if (S.length >= 8) strips.push({x: c, y: mean(S.map(p => p.y)), n: S.length}); }
+  function draw(){
+    const {ctx, w, h} = fit(cv), g = geo(w, h, B, 44), acc = C('--accent'), ink = C('--ink'), ink3 = C('--ink-3');
+    axes(ctx, g, B);
+    ctx.fillStyle = acc; ctx.globalAlpha = .3; P.forEach(p => dot(ctx, g.xs(p.x), g.ys(p.y), 2.6)); ctx.globalAlpha = 1;
+    ctx.save(); ctx.beginPath(); ctx.rect(g.X0, g.Y1, g.X1 - g.X0, g.Y0 - g.Y1); ctx.clip();
+    seg(ctx, g.xs(B.x0), g.ys(at(SD, B.x0)), g.xs(B.x1), g.ys(at(SD, B.x1)), ink3, 2, [6, 4]);
+    ctx.restore();
+    if (yourLast) drawLine(ctx, g, B, yourLast, C('--gold'), 2);
+    drawLine(ctx, g, B, L, acc, 2.5);
+    strips.forEach(s => { const x = g.xs(s.x), y = g.ys(s.y);
+      ctx.fillStyle = ink; ctx.beginPath(); ctx.moveTo(x, y - 6); ctx.lineTo(x + 6, y); ctx.lineTo(x, y + 6); ctx.lineTo(x - 6, y); ctx.closePath(); ctx.fill(); });
+    ring(ctx, g.xs(L.mx), g.ys(L.my), 9, ink, 2);
+    txt(ctx, 'point of averages', g.xs(L.mx) + 12, g.ys(L.my) + 6, ink);
+    panelTitle(ctx, `${n} sons · r = ${f2(XP.lib.corr(P.map(p => p.x), P.map(p => p.y)))} · least squares slope ${f2(L.sl)} · SD line slope ${f2(SD.sl)}`, g.X0, 6);
+    rd.innerHTML = `Least-squares line: son ≈ ${f2(L.my)} + ${f2(L.sl)} × (mid-parent − ${f2(L.mx)}). For parents at 72 inches it predicts a son of <b>${f1(at(L, 72))}</b> inches; the SD line would say ${f1(at(SD, 72))}, and the ${strips.find(s => s.x === 72).n} sons in that strip actually average <b>${f1(strips.find(s => s.x === 72).y)}</b>.` +
+      (yourLast ? ` Your last line from the top of the page had slope ${f2(yourLast.sl)}.` : ' Play the game at the top of the page and your line appears here in gold.');
+  }
+  sdRedraw = draw; draw(); redraws.push(draw);
+})();
+
+/* ---------- quiz ---------- */
+(function(){
+  const Q = [
+    {s: 'Predict: the least-squares line through all 481 of Galton’s sons is slid straight up by 1 inch, without tilting. What happens to the total of the squared misses?',
+     o: ['It goes up by exactly 481 square inches', 'It goes up by about 1 square inch', 'It stays the same, because the line is still parallel to the best one', 'It goes down, because the sons are taller than the line on average'], a: 0,
+     e: 'Every miss changes by 1 inch. Because the best line’s misses average zero, the cross term vanishes and the total rises by n × 1² = 481. (And no: the misses do not average above zero at the best line.)'},
+    {s: 'Predict: in some dataset, the correlation between x and y is exactly 0. What does the least-squares line look like?',
+     o: ['Flat, at the average of y', 'A 45° line through the averages', 'There is no least-squares line', 'Vertical, at the average of x'], a: 0,
+     e: 'The slope is r × s<sub>y</sub> / s<sub>x</sub> = 0, and the line passes through the point of averages. With no information in x, the best guess for every y is ȳ, the mean.'},
+    {s: 'For Galton’s sons the least-squares slope is 0.71 (son inches per mid-parent inch). Which of these readings is <strong>wrong</strong>?',
+     o: ['Among families whose parents are 1 inch taller, sons are about 0.71 inch taller on average', 'The line passes through the point (average mid-parent, average son)', 'To predict mid-parent height from a son, use slope 1 / 0.71 ≈ 1.41', 'The line’s misses add up to zero'], a: 2,
+     e: 'Predicting the other way squares the misses in the other direction and gives a different line, with slope r × s<sub>x</sub> / s<sub>y</sub> = 0.33. The other three are true.'},
+    {s: 'One record in a dataset of 30 points is typed in with a huge error. Which fit is moved more by it?',
+     o: ['The least-squares line', 'The least-absolute-misses line', 'Both move equally', 'Neither moves: one point in 30 cannot matter'], a: 0,
+     e: 'Squaring makes a miss of 10 cost 100, so the least-squares line bends toward the bad point to shrink its square. The absolute-miss line pays only 10 and barely moves, just as a median ignores how far out an extreme value is.'},
+    {s: 'Why are the misses measured straight up and down (in y) rather than at right angles to the line?',
+     o: ['Because the line predicts y from x, and the miss is how wrong that prediction is', 'Because vertical distances are always shorter', 'Because the right-angle version always gives the same line', 'Because Legendre could not compute right-angle distances'], a: 0,
+     e: 'The known quantity is x; the guess is y. Right-angle distances treat x and y alike and give a different line (the first principal component), which suits other questions.'}
+  ];
+  XP.quiz(Q);
+})();
+})();
+</script>
+</body>
+</html>

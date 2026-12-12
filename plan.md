@@ -53,7 +53,7 @@ See [docs/conventions-statistics.md](docs/conventions-statistics.md) first.
 
 ### [Relationships and regression](#regression)
 - [x] [26. Correlation](https://nishs1729.github.io/explainers/statistics/correlation.html)
-- [ ] [27. Least squares](#least-squares)
+- [x] [27. Least squares](https://nishs1729.github.io/explainers/statistics/least-squares.html)
 - [ ] [28. ⚠ Regression to the mean](#regression-to-mean)
 - [ ] [29. Is the slope real?](#slope-inference)
 - [ ] [30. Multiple regression](#multiple-regression)
@@ -95,31 +95,6 @@ See [docs/conventions-statistics.md](docs/conventions-statistics.md) for how eve
 
 How one quantity moves with another, and how to tell when it really does. Every slope is
 shown with its bootstrap and shuffle counterparts.
-
-<a id="least-squares"></a>
-### **27. Least squares**
-
-> **Idea:** the best-fit line is the one that makes the squared errors as small as possible.
->
-> **Hook:** "Draw the line that best fits these points." Then see how close you got.
->
-> **Predict first:** drag your own line first; the page scores it.
->
-> **Sections:**
->   - **Residuals**: the misses, drawn as vertical sticks
->   - **Squares**: literally drawn as squares; their total area is what we minimise
->   - **Why squares?** vs absolute errors (outlier sensitivity)
->   - **The slope is r × (sy / sx)**
->   - **The line passes through the means**
->   - Uses, quiz
->
-> **Widgets:**
->   - ★ Line drawer: drag the line; residual squares grow and shrink; total area meter; "snap to best"
->   - Squares vs absolute: two fits on data with a draggable outlier
->
-> **Data:** heights.
->
-> **Links:** builds on Correlation, What makes a good guess.
 
 <a id="regression-to-mean"></a>
 ### **28. ⚠ Regression to the mean**

@@ -174,7 +174,7 @@ window.EXPLAINERS = {
           "id": "regression",
           "title": "Relationships and regression",
           "blurb": "How one quantity moves with another, and how to tell when it really does. Every slope is shown with its bootstrap and shuffle counterparts.",
-          "topics": ["correlation"]
+          "topics": ["correlation", "least-squares"]
         }
       ],
       "topics": [
@@ -409,6 +409,15 @@ window.EXPLAINERS = {
           "path": "statistics/correlation.html",
           "summary": "How good is your eye? Guess the correlation in random clouds and track your streak, then see r as an average of z-score rectangles, why Anscombe's four datasets all score 0.82, and why Galton's r = 0.48 cuts the spread of sons' heights by only 12%.",
           "tags": ["correlation", "scatterplots", "r-squared", "Anscombe", "Galton"],
+          "preview": { "select": "#heroPlay", "click": ["#heroGo"] }
+        },
+        {
+          "id": "least-squares",
+          "title": "Least squares",
+          "short": "Least squares",
+          "path": "statistics/least-squares.html",
+          "summary": "Draw the line that best fits 20 of Galton's families, then see your score. Each miss becomes a literal square; the best line has the least total area. Watch one stray point drag it, and see why its slope, 0.71, is r × sy/sx.",
+          "tags": ["regression", "residuals", "least squares", "outliers", "Galton"],
           "preview": { "select": "#heroPlay", "click": ["#heroGo"] }
         }
       ]
