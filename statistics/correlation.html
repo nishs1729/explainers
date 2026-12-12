@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Correlation — a visual introduction</title>
+<script>try{var t=localStorage.getItem('xp-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/explainer.css">
+<style>
+/* page 26 */
+canvas.drag{cursor:crosshair;touch-action:none}
+.sw.box{width:12px;height:10px;border-radius:2px;opacity:.7}
+/* line-up (as on page 1) */
+.lineup{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+@media (max-width:520px){.lineup{grid-template-columns:repeat(4,1fr);gap:4px}}
+.lu-cell{all:unset;box-sizing:border-box;position:relative;display:block;border:1px solid var(--line);border-radius:8px;background:var(--surface);cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.lu-cell canvas{width:100%;aspect-ratio:1/1;height:auto;border-radius:8px}
+.lu-cell:hover{border-color:var(--ink-3)}
+.lu-cell:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.lu-n{position:absolute;top:3px;left:6px;font:600 11px var(--mono);color:var(--ink-3)}
+.revealed .lu-cell{cursor:default}
+.revealed .lu-cell:not(.is-real):not(.is-wrong){opacity:.6}
+.lu-cell.is-real{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.lu-cell.is-real .lu-n{color:var(--accent)}
+.lu-cell.is-wrong{border-color:var(--zero);box-shadow:0 0 0 2px var(--zero)}
+.lu-cell.is-wrong .lu-n{color:var(--zero)}
+</style>
+<script src="../assets/catalog.js" defer></script>
+<script src="../assets/site.js" defer></script>
+</head>
+<body>
+<main>
+
+<header class="hero">
+  <p class="kicker">A visual introduction</p>
+  <h1>Correlation</h1>
+  <p class="lede">How tightly do two things move together? Statisticians answer with one number, the correlation <em>r</em>: 0 when there is no straight-line link at all, 1 when every dot sits on a rising line. Before you learn how it is computed, find out how good your eye already is.</p>
+  <div class="hero-play" id="heroPlay">
+    <p class="ask">What is the correlation in this cloud? Set the slider to your guess, then check it. Play as many clouds as you like.</p>
+    <canvas id="heroChart" style="height:360px" role="img" aria-label="Left: a scatterplot of dots with some correlation between 0 and 1, above a scale from 0 to 1 that marks your guess and, after you check, the true value. Right: every guess you have made so far, plotted against the true correlation, with a diagonal where a perfect guess would land."></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--gold)"></i><span>your guess</span></span>
+      <span><i class="sw dot" style="background:var(--accent)"></i><span>true r</span></span>
+      <span><i class="sw dash" style="border-color:var(--ink-3)"></i><span>perfect guess</span></span>
+    </div>
+    <div class="controls">
+      <label class="ctrl">your guess <input type="range" id="heroG" min="0" max="1" step="0.01" value="0.5"><output id="heroGOut">0.50</output></label>
+      <button class="btn primary" id="heroGo">Check my guess</button>
+    </div>
+    <p class="hint" id="heroHint" aria-live="polite">0 means the dots show no tilt at all; 1 means they lie exactly on a line. A miss of 0.10 or less keeps your streak going.</p>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#guess-the-correlation">Guess the correlation</a></li>
+    <li><a href="#what-r-measures">What r measures</a></li>
+    <li><a href="#what-r-hides">What r hides</a></li>
+    <li><a href="#r-and-variance-explained">r² and “variance explained”</a></li>
+    <li><a href="#correlation-is-not">Correlation is not causation</a></li>
+    <li><a href="#uses">Where you will meet it</a></li>
+  </ol>
+</nav>
+
+<!-- 1 -->
+<section id="guess-the-correlation">
+  <div class="secnum">01</div>
+  <h2>Guess the correlation</h2>
+  <p>Play ten clouds and look at the right-hand panel. Each gold dot is one round: the true <em>r</em> across, your guess up. Dots on the dashed diagonal are perfect guesses. Dots below it are guesses that were too low.</p>
+  <p>Most people’s dots sag below the diagonal in the middle. In experiments by Ronald Rensink and Gideon Baldridge (2010), viewers underestimated middling correlations, and clouds with <em>r</em> below about 0.2 looked like no relation at all. A cloud with <em>r</em> = 0.5 is still a fat, untidy blob; the cloud only starts to look like a line somewhere past 0.8. The scale is not even: going from 0.9 to 0.99 squeezes the cloud far more than going from 0.2 to 0.3.</p>
+  <p>The eye is also easy to fool. In 1982 William Cleveland, Persi Diaconis and Robert McGill showed people the same scatterplots drawn with wider axes, so that the cloud filled less of the frame, and the same data looked more strongly correlated. The game rescales every cloud to fill its box so that trick is out, but you will meet it in published charts. That is the case for a number: it reads the same however the chart is drawn.</p>
+  <p>Correlations can also be negative, down to −1, when one quantity falls as the other rises: the age of a car and its price, say. The game sticks to 0 to 1 because the sign is the easy part; the strength is what the eye gets wrong.</p>
+</section>
+
+<!-- 2 -->
+<section id="what-r-measures">
+  <div class="secnum">02</div>
+  <h2>What r measures</h2>
+  <p>The number has a simple recipe. First put both measurements on a common scale: subtract the average and divide by the standard deviation. The result is the <a href="../probability/normal.html">z-score</a>, which says how many standard deviations a value sits above or below the average, whatever its units. In Galton’s data, a mid-parent height 2 inches above average, where the standard deviation is 1.8 inches, has z = 1.1.</p>
+  <p>Now each dot has two z-scores, one across and one up. Multiply them, and picture the product as a rectangle with one corner at the center of the cloud and the other at the dot. A dot up and to the right of center, high on both, gives a positive rectangle. So does a dot low on both. A dot high on one and low on the other gives a negative one. The <strong>correlation</strong> is the average rectangle:</p>
+  $$r = \frac{1}{n-1}\sum_{i=1}^{n} z_{x,i}\, z_{y,i}$$
+  <p>(Dividing by n − 1 rather than n matches the standard deviation, which is computed the same way; with it, <em>r</em> always lands between −1 and 1.)</p>
+
+  <div class="widget">
+    <p class="widget-title">Every dot is a rectangle</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Starting points">
+        <button class="btn on" data-rx="galton" aria-pressed="true">25 of Galton’s families</button>
+        <button class="btn" data-rx="none" aria-pressed="false">no link</button>
+        <button class="btn" data-rx="clear" aria-pressed="false">start empty</button>
+      </div>
+    </div>
+    <canvas id="rxChart" class="drag" style="height:420px" role="img" aria-label="A scatterplot you can edit. Each dot has a rectangle from the center of the cloud to the dot, blue when the dot is on the same side of average on both axes and red when it is not. The axes are marked in z-scores, and a bar at the top compares the total blue area with the total red area."></canvas>
+    <div class="legend">
+      <span><i class="sw box" style="background:var(--one)"></i><span>z-scores agree: adds to r</span></span>
+      <span><i class="sw box" style="background:var(--zero)"></i><span>z-scores disagree: takes away</span></span>
+      <span><i class="sw dash" style="border-color:var(--ink-3)"></i><span>averages</span></span>
+    </div>
+    <div class="readout" id="rxRead" aria-live="polite"></div>
+    <p class="hint">Click empty space to add a dot. Drag a dot to move it; drag it off the plot to remove it.</p>
+  </div>
+
+  <p>The first preset is 25 sons from Francis Galton’s family records, with the parents’ average height across (the <strong>mid-parent</strong>, with the mother’s height scaled up by 1.08) and the son’s height up. Blue outweighs red, so <em>r</em> is positive. Press “no link” and blue and red roughly cancel. Then drag one dot far into the top-right corner and watch a single huge rectangle drag <em>r</em> up on its own.</p>
+  <p>The recipe explains the number’s habits. Because it uses z-scores, <em>r</em> has no units: heights in inches or centimeters give the same value. Swapping the axes changes nothing, so the correlation of x with y is the correlation of y with x. And because each dot counts by the product of its distances from center, dots far from the middle count most.</p>
+  <p>Galton named the idea “co-relation” in 1888, measuring forearms and heights. Karl Pearson gave the formula used today in 1896, so it is often called <strong>Pearson’s r</strong>, though Auguste Bravais had written it down in 1846. The letter is Galton’s: r was his symbol for <em>reversion</em>, later <em>regression</em>, which is where this series is going.</p>
+</section>
+
+<!-- 3 -->
+<section id="what-r-hides">
+  <div class="secnum">03</div>
+  <h2>What r hides</h2>
+  <p>One number cannot describe a whole cloud, and <em>r</em> describes one thing only: how close the dots come to a straight line. In 1973 the statistician Francis Anscombe made the point with four small datasets, now called <strong>Anscombe’s quartet</strong>. All four have 11 points with the same averages (x 9, y 7.50), the same standard deviations, the same best straight line, y = 3 + 0.5x, and the same correlation, 0.82.</p>
+
+  <div class="widget">
+    <p class="widget-title">Four datasets, one correlation</p>
+    <canvas id="anChart" style="height:230px" role="img" aria-label="Anscombe's quartet: four scatterplots, each with correlation 0.82 and the same fitted line. I is a loose upward cloud. II is a smooth arch. III is a perfect straight line with one point far above it. IV is ten points stacked at x = 8 and one far point at x = 19."></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--accent)"></i><span>data (Anscombe 1973)</span></span>
+      <span><i class="sw dash" style="border-color:var(--ink-3)"></i><span>best straight line, the same in all four</span></span>
+    </div>
+  </div>
+
+  <ul class="facts">
+    <li><strong>I: the honest one.</strong> This is what <em>r</em> = 0.82 is supposed to look like: a loose upward cloud.</li>
+    <li><strong>II: a curve.</strong> The points lie on a perfect arch. y is fixed exactly by x, yet <em>r</em> is only 0.82, because the relationship bends. A U-shape that rises as much as it falls has <em>r</em> = 0 even though x decides y completely. A correlation of zero means no <em>straight-line</em> link, not no link.</li>
+    <li><strong>III: one outlier.</strong> Ten points lie on a perfect straight line, which alone would give <em>r</em> = 1.00. One point sits far above it. That single point pulls <em>r</em> down to 0.82.</li>
+    <li><strong>IV: one lever.</strong> There is no relationship at all: ten points share one value of x. One far point at x = 19 manufactures the whole correlation. Try it in the rectangle widget above: a lone dot far from the rest makes one rectangle bigger than all the others together.</li>
+  </ul>
+
+  <p>The lesson Anscombe drew was to plot the data before summarizing it. The point keeps being remade: in 2017 Justin Matejka and George Fitzmaurice built a “Datasaurus Dozen”, a dinosaur, a star and ten other drawings with nearly the same averages, spreads and correlation.</p>
+</section>
+
+<!-- 4 -->
+<section id="r-and-variance-explained">
+  <div class="secnum">04</div>
+  <h2>r² and “variance explained”</h2>
+  <p>Across all 481 sons in Galton’s data, the correlation with the mid-parent is 0.48. A common way to report it is to square it: <em>r</em>² = 0.23, and say that the parents’ heights “explain 23% of the variance” in the sons’ heights.</p>
+  <p>Here is what that means. The <strong>variance</strong> is the standard deviation squared. Sons’ heights have a standard deviation of 2.62 inches. Now look only at sons whose parents are all about the same height, a thin vertical slice of the cloud. Their heights still vary, but less, because one source of difference has been held fixed. The variance left over in a slice is, on average, 1 − <em>r</em>² = 77% of the total; the 23% that disappeared is the part “explained” by the parents.</p>
+
+  <div class="widget">
+    <p class="widget-title">Slicing Galton’s families</p>
+    <div class="controls">
+      <label class="ctrl">slice at mid-parent height <input type="range" id="gaS" min="65" max="73" step="0.5" value="69"><output id="gaSOut"></output></label>
+    </div>
+    <div class="controls">
+      <label class="ctrl">keep only families with mid-parent within <input type="range" id="gaW" min="0" max="6" step="1" value="6"><output id="gaWOut"></output></label>
+    </div>
+    <canvas id="gaChart" style="height:400px" role="img" aria-label="Scatterplot of 481 sons' heights against their mid-parent heights, with a shaded vertical slice one inch wide. At the right, two bars compare the spread of all the sons' heights with the spread of the sons in the slice."></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--accent)"></i><span>a son (kept)</span></span>
+      <span><i class="sw dot" style="background:var(--ink-3)"></i><span>left out</span></span>
+      <span><i class="sw box" style="background:var(--gold)"></i><span>your slice</span></span>
+    </div>
+    <div class="readout" id="gaRead" aria-live="polite"></div>
+  </div>
+
+  <p>Translate back to inches and 23% looks smaller still. Standard deviations go as the square root: √0.77 = 0.88, so knowing the parents’ height shrinks the typical spread of a son’s height by only 12%, from 2.62 inches to about 2.30. Move the slice around: the spread inside it hovers near that figure. A correlation of 0.48 is a real and useful link, and it still leaves most of a son’s height unpredicted. Even <em>r</em> = 0.8 only cuts the spread by 40%.</p>
+  <p>“Explained” is bookkeeping, not a cause. It says how much of the scatter lines up with x, not why.</p>
+  <p>The second slider shows a trap that follows from this. Keep only families whose mid-parent is within an inch of the average. Nothing about how heights pass from parents to sons has changed, yet <em>r</em> drops from 0.48 to 0.14. The parents now barely differ, so there is little variance for them to explain, while the sons’ own variation is all still there. This is <strong>restricted range</strong>, and it is why test scores often correlate weakly with grades among the students a college admitted: the college already removed most of the range. A small <em>r</em> in a narrow group does not mean a weak link in the wider world.</p>
+</section>
+
+<!-- 5 -->
+<section id="correlation-is-not">
+  <div class="secnum">05</div>
+  <h2>Correlation is not causation</h2>
+  <p>A correlation says two things move together. It does not say why. Before asking why, ask whether the link is there at all. Page 1 used a <a href="is-it-real.html">line-up</a> to answer that: hide the real plot among plots made by chance and see if you can find it. Here it is again, with the size of the sample under your control. One plot is real families from Galton’s records; in the other 19, the same sons were shuffled among the parents, so any tilt is chance.</p>
+
+  <div class="widget">
+    <p class="widget-title">Which scatter has the real correlation?</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Families per plot">
+        <button class="btn" data-lu="10" aria-pressed="false">10 families</button>
+        <button class="btn on" data-lu="30" aria-pressed="true">30 families</button>
+        <button class="btn" data-lu="100" aria-pressed="false">100 families</button>
+      </div>
+      <button class="btn primary" id="luNew">New line-up</button>
+    </div>
+    <div class="lineup" id="luGrid" role="group" aria-label="Twenty scatterplots of mid-parent height against son's height; one is real data"></div>
+    <div class="readout" id="luRead" aria-live="polite">Click the plot you think is real. After you pick, every plot shows its r.</div>
+  </div>
+
+  <p>With 10 families, chance alone routinely draws correlations of ±0.5, as strong as the real link, and the real plot hides easily. With 100 families, chance rarely gets past ±0.25 and the real one stands out. A correlation from a small sample is a rough estimate; <strong>Is the slope real?</strong>, later in this series, turns the line-up into a test.</p>
+  <p>Even a solid correlation can arise without either thing causing the other:</p>
+  <ul class="facts">
+    <li><strong>A third thing drives both.</strong> In 2012 the cardiologist Franz Messerli, half in jest, reported a correlation of 0.79 between chocolate eaten per person and Nobel laureates per 10 million people across 23 countries. Rich countries buy more chocolate and fund more research. Ice-cream sales and drownings rise together for the same kind of reason: summer.</li>
+    <li><strong>The arrow points the other way.</strong> Messerli himself noted that clever people might eat more chocolate, rather than chocolate making people clever. The correlation is the same in both directions.</li>
+    <li><strong>Who got counted.</strong> Restrict or <a href="selection-bias.html">select</a> the sample and correlations appear, vanish or flip.</li>
+  </ul>
+  <p>Galton’s heights have a real cause behind them, genes and shared upbringing, but <em>r</em> could not have told him that. When a hidden variable splits the data into groups, a correlation can even reverse inside every group: that is <strong>Simpson’s paradox</strong>, later in this series.</p>
+</section>
+
+<!-- 6 -->
+<section id="uses">
+  <div class="secnum">06</div>
+  <h2>Where you will meet it</h2>
+  <div class="cards">
+    <div class="card"><h4>Investing</h4><p>A portfolio is only as diversified as its assets are uncorrelated. Two stocks with <em>r</em> = 0.9 fall together; mixing in assets with low or negative correlation is what smooths the ride.</p></div>
+    <div class="card"><h4>Twin studies</h4><p>Heritability estimates start from correlations: how much more alike identical twins are than fraternal twins on height, IQ or blood pressure.</p></div>
+    <div class="card"><h4>Test reliability</h4><p>Give people the same test twice. The correlation between the two sittings, the test–retest reliability, says how much of a score is the person and how much is the day.</p></div>
+    <div class="card"><h4>Weather forecasts</h4><p>Forecast centers score their maps by the correlation between forecast and observed departures from normal, the anomaly correlation; a common rule of thumb calls a forecast useful above 0.6.</p></div>
+    <div class="card"><h4>Machine learning</h4><p>A correlation matrix is a first look at any dataset: it flags inputs that track the target and pairs of inputs so correlated that one adds nothing.</p></div>
+    <div class="card"><h4>Medicine</h4><p>When a cheap test is proposed in place of an expensive one, the first check is how well the two correlate, though a high <em>r</em> alone does not prove they agree.</p></div>
+  </div>
+
+  <h3>Check yourself</h3>
+  <div class="widget">
+    <div class="quiz" id="quiz"></div>
+    <div class="readout" id="quizScore" style="margin-top:10px" aria-live="polite"></div>
+  </div>
+
+  <p>Sources: Galton’s family records as transcribed by J. A. Hanley, “Transmuting women into men: Galton’s family data on human stature”, <i>The American Statistician</i> 58 (2004), 237–243 (the <code>GaltonFamilies</code> dataset); F. Galton, “Co-relations and their measurement, chiefly from anthropometric data”, <i>Proceedings of the Royal Society of London</i> 45 (1888), 135–145; K. Pearson, “Mathematical contributions to the theory of evolution. III. Regression, heredity, and panmixia”, <i>Philosophical Transactions of the Royal Society A</i> 187 (1896), 253–318; F. J. Anscombe, “Graphs in statistical analysis”, <i>The American Statistician</i> 27 (1973), 17–21; R. A. Rensink and G. Baldridge, “The perception of correlation in scatterplots”, <i>Computer Graphics Forum</i> 29 (2010), 1203–1210; W. S. Cleveland, P. Diaconis and R. McGill, “Variables on scatterplots look more highly correlated when the scales are increased”, <i>Science</i> 216 (1982), 1138–1141; J. Matejka and G. Fitzmaurice, “Same stats, different graphs”, <i>CHI 2017</i>; F. H. Messerli, “Chocolate consumption, cognitive function, and Nobel laureates”, <i>New England Journal of Medicine</i> 367 (2012), 1562–1564.</p>
+  <p>Next, the line that <em>r</em> has been measuring all along: how to draw the best one through a cloud, and how its slope relates to <em>r</em>. <strong>Least squares</strong> (coming soon).</p>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../assets/explainer.js"></script>
+<script src="../assets/datasets.js"></script>
+<script>
+(function(){
+'use strict';
+const {$, $$, C, clamp, MONO, TAU, fit, redraws, setH, pressSeg, dot, ring, seg, vline, hline, txt, panelTitle, tag, rng, shuffled, corr} = XP.lib;
+const {SONS} = XP.data;
+
+/* ---------- shared ---------- */
+const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+const sdv = a => { const m = mean(a); return Math.sqrt(a.reduce((s, v) => s + (v - m) * (v - m), 0) / (a.length - 1)); };
+const fr = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
+const nrm = R => Math.sqrt(-2 * Math.log(1 - R())) * Math.cos(TAU * R());
+function scatter(ctx, x, y, X0, Y0, S, col, rad, alpha){
+  const mm = a => { let lo = Infinity, hi = -Infinity; a.forEach(v => { if (v < lo) lo = v; if (v > hi) hi = v; }); const p = (hi - lo) * .07 || 1; return [lo - p, hi + p]; };
+  const [xa, xb] = mm(x), [ya, yb] = mm(y);
+  ctx.fillStyle = col; ctx.globalAlpha = alpha || 1;
+  for (let i = 0; i < x.length; i++) dot(ctx, X0 + (x[i] - xa) / (xb - xa) * S, Y0 + S - (y[i] - ya) / (yb - ya) * S, rad);
+  ctx.globalAlpha = 1;
+}
+
+/* ---------- hero: guess the correlation ---------- */
+(function(){
+  const cv = $('#heroChart'), go = $('#heroGo'), gIn = $('#heroG'), gOut = $('#heroGOut'), hint = $('#heroHint');
+  setH(cv, 360, 600);
+  const hist = [];
+  let R = rng(26), X = [], Y = [], truth = 0, guess = .5, shown = false, streak = 0, best = 0;
+  function deal(){
+    const rho = R() * .98, n = 30 + Math.floor(R() * 91), s = Math.sqrt(1 - rho * rho);
+    X = []; Y = [];
+    for (let i = 0; i < n; i++) { const a = nrm(R); X.push(a); Y.push(rho * a + s * nrm(R)); }
+    truth = corr(X, Y);
+    if (truth < 0) { Y = Y.map(v => -v); truth = -truth; }
+    R = Math.random; shown = false; gIn.disabled = false;
+    gIn.value = .5; guess = .5; gOut.textContent = '0.50';
+    go.textContent = 'Check my guess';
+    draw();
+  }
+  function geo(w, h){
+    if (w >= 560) { const S = Math.min(h - 72, w * .5 - 40); return {S, sx: 14, sy: 24, hx: 14 + S + 62, hy: 24, hw: w - (14 + S + 62) - 14, hh: S}; }
+    const S = Math.min(w - 28, 320), hy = 24 + S + 84;
+    return {S, sx: (w - S) / 2, sy: 24, hx: 46, hy, hw: w - 46 - 14, hh: h - hy - 34};
+  }
+  function draw(){
+    const {ctx, w, h} = fit(cv), {S, sx, sy, hx, hy, hw, hh} = geo(w, h);
+    const ink2 = C('--ink-2'), ink3 = C('--ink-3'), line = C('--line'), acc = C('--accent'), gold = C('--gold'), one = C('--one');
+    /* the cloud */
+    panelTitle(ctx, `cloud ${hist.length + (shown ? 0 : 1)} · ${X.length} points`, sx, 4);
+    ctx.strokeStyle = line; ctx.lineWidth = 1; ctx.strokeRect(sx + .5, sy + .5, S, S);
+    scatter(ctx, X, Y, sx, sy, S, ink2, S < 300 ? 2.6 : 3, .9);
+    if (shown) tag(ctx, `r = ${fr(truth)}`, sx + 8, sy + 8, acc, 'left');
+    /* the 0–1 scale */
+    const gy = sy + S + 26, gx = v => sx + v * S;
+    hline(ctx, sx, sx + S, gy, line, 2);
+    for (let k = 0; k <= 4; k++) { vline(ctx, gx(k / 4), gy - 4, gy + 4, ink3, null, 1); txt(ctx, k === 0 ? '0' : k === 4 ? '1' : (k / 4).toFixed(2), gx(k / 4), gy + 8, ink3, 'center'); }
+    if (shown) {
+      seg(ctx, gx(guess), gy, gx(truth), gy, gold, 3, null, .5);
+      ctx.fillStyle = acc; ctx.beginPath(); ctx.moveTo(gx(truth), gy + 3); ctx.lineTo(gx(truth) + 6, gy + 13); ctx.lineTo(gx(truth) - 6, gy + 13); ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = gold; ctx.beginPath(); ctx.moveTo(gx(guess), gy - 3); ctx.lineTo(gx(guess) + 6, gy - 13); ctx.lineTo(gx(guess) - 6, gy - 13); ctx.closePath(); ctx.fill();
+    txt(ctx, `you ${guess.toFixed(2)}`, clamp(gx(guess), sx + 24, sx + S - 24), gy - 15, gold, 'center', '600 11px ' + MONO, 'bottom');
+    /* the history */
+    const n = hist.length, mae = n ? mean(hist.map(d => Math.abs(d.g - d.t))) : 0;
+    panelTitle(ctx, n ? `${n} round${n > 1 ? 's' : ''} · miss ${mae.toFixed(2)} · streak ${streak} · best ${best}` : 'your guesses against the truth', hx - (w >= 560 ? 30 : 34), hy - 20);
+    const px = v => hx + v * hw, py = v => hy + hh - v * hh;
+    ctx.fillStyle = one; ctx.globalAlpha = .08; ctx.beginPath();
+    ctx.moveTo(px(0), py(.1)); ctx.lineTo(px(.9), py(1)); ctx.lineTo(px(1), py(1)); ctx.lineTo(px(1), py(.9)); ctx.lineTo(px(.1), py(0)); ctx.lineTo(px(0), py(0)); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+    for (let k = 0; k <= 4; k++) {
+      const v = k / 4, lab = k === 0 ? '0' : k === 4 ? '1' : v.toFixed(2);
+      hline(ctx, px(0), px(1), py(v), line, 1); vline(ctx, px(v), py(0), py(1), line, null, 1);
+      txt(ctx, lab, px(v), py(0) + 5, ink3, 'center');
+      txt(ctx, lab, px(0) - 5, py(v), ink3, 'right', null, 'middle');
+    }
+    txt(ctx, 'true r →', px(1), py(0) + 18, ink3, 'right');
+    txt(ctx, 'your guess ↑', px(0) + 4, py(1) + 4, ink3, 'left');
+    seg(ctx, px(0), py(0), px(1), py(1), ink3, 1.2, [4, 3]);
+    txt(ctx, 'within 0.1', px(.97), py(.9) + 6, one, 'right');
+    hist.forEach((d, i) => {
+      seg(ctx, px(d.t), py(d.t), px(d.t), py(d.g), gold, 1, null, .45);
+      ctx.fillStyle = gold; dot(ctx, px(d.t), py(d.g), i === n - 1 ? 5 : 3.5);
+      if (i === n - 1) ring(ctx, px(d.t), py(d.g), 8, gold, 1.2);
+    });
+  }
+  function check(){
+    const err = guess - truth, a = Math.abs(err);
+    hist.push({t: truth, g: guess});
+    if (a <= .1) { streak++; best = Math.max(best, streak); } else streak = 0;
+    shown = true; gIn.disabled = true; go.textContent = 'Next cloud';
+    const verdict = a <= .05 ? `Bull’s-eye. Streak ${streak}.` : a <= .1 ? `Close enough: streak ${streak}.` : 'Streak reset.';
+    let lean = '';
+    if (hist.length >= 5) {
+      const mid = hist.filter(d => d.t > .3 && d.t < .85), b = mid.length >= 3 ? mean(mid.map(d => d.g - d.t)) : mean(hist.map(d => d.g - d.t));
+      lean = b < -.04 ? ` Across your rounds you guess low by ${(-b).toFixed(2)} on average, the usual human lean: middling correlations look weaker than they are.`
+        : b > .04 ? ` Across your rounds you guess high by ${b.toFixed(2)} on average; most people lean the other way.`
+        : ' So far you lean neither high nor low: a well-calibrated eye.';
+    }
+    hint.innerHTML = `True r = <b style="color:var(--accent)">${fr(truth)}</b>; you said <b style="color:var(--gold)">${guess.toFixed(2)}</b>, a miss of ${a.toFixed(2)}. ${verdict}${lean}`;
+    draw();
+  }
+  gIn.addEventListener('input', () => { guess = +gIn.value; gOut.textContent = guess.toFixed(2); draw(); });
+  gIn.addEventListener('keydown', e => { if (e.key === 'Enter') go.click(); });
+  go.addEventListener('click', () => { if (shown) deal(); else check(); });
+  deal(); redraws.push(draw);
+})();
+
+/* ---------- 2. every dot is a rectangle ---------- */
+(function(){
+  const cv = $('#rxChart'), rd = $('#rxRead');
+  setH(cv, 420, 380);
+  let P = [], drag = -1, out = false;
+  const PRE = {
+    galton(){
+      const R = rng(2), idx = new Set();
+      while (idx.size < 25) idx.add(Math.floor(R() * SONS.length));
+      return [...idx].map(i => ({x: (SONS[i].mp - 63.5) / 12.5 * 10, y: (SONS[i].h - 59) / 21 * 10}));
+    },
+    none(){ const R = rng(5); return Array.from({length: 20}, () => ({x: 1.5 + 7 * R(), y: 1.5 + 7 * R()})); },
+    clear(){ return []; }
+  };
+  const geo = () => { const r = cv.getBoundingClientRect(), X0 = 36, X1 = r.width - 14, Y0 = r.height - 30, Y1 = 44;
+    return {X0, X1, Y0, Y1, xs: v => X0 + v / 10 * (X1 - X0), ys: v => Y0 - v / 10 * (Y0 - Y1), ix: p => (p - X0) / (X1 - X0) * 10, iy: p => (Y0 - p) / (Y0 - Y1) * 10}; };
+  function stats(){
+    const Q = P.filter((p, i) => !(i === drag && out)), n = Q.length;
+    if (n < 2) return {n};
+    const x = Q.map(p => p.x), y = Q.map(p => p.y), mx = mean(x), my = mean(y), sx = sdv(x), sy = sdv(y);
+    if (sx < 1e-9 || sy < 1e-9) return {n, mx, my, sx, sy, flat: true};
+    let pos = 0, neg = 0;
+    Q.forEach(p => { const z = (p.x - mx) / sx * (p.y - my) / sy; if (z > 0) pos += z; else neg += z; });
+    return {n, mx, my, sx, sy, pos, neg, r: (pos + neg) / (n - 1)};
+  }
+  function draw(){
+    const {ctx, w} = fit(cv), g = geo(), {X0, X1, Y0, Y1, xs, ys} = g, st = stats();
+    const ink3 = C('--ink-3'), line = C('--line'), acc = C('--accent'), one = C('--one'), zero = C('--zero');
+    ctx.strokeStyle = line; ctx.lineWidth = 1; ctx.strokeRect(X0 + .5, Y1 + .5, X1 - X0, Y0 - Y1);
+    txt(ctx, 'x (z-score)', X1, Y0 + 16, ink3, 'right');
+    txt(ctx, 'y (z-score)', X0 - 4, Y1 - 4, ink3, 'left', null, 'bottom');
+    if (st.n >= 2 && st.sx > 1e-9 && st.sy > 1e-9 && !st.flat) {
+      for (let k = -3; k <= 3; k++) {
+        const vx = st.mx + k * st.sx, vy = st.my + k * st.sy, lab = k > 0 ? '+' + k : k < 0 ? '−' + -k : '0';
+        if (vx >= 0 && vx <= 10) { vline(ctx, xs(vx), Y0, Y0 + 5, ink3, null, 1); txt(ctx, lab, xs(vx), Y0 + 6, ink3, 'center'); }
+        if (vy >= 0 && vy <= 10) { hline(ctx, X0 - 5, X0, ys(vy), ink3, 1); txt(ctx, lab, X0 - 7, ys(vy), ink3, 'right', null, 'middle'); }
+      }
+      ctx.save(); ctx.beginPath(); ctx.rect(X0, Y1, X1 - X0, Y0 - Y1); ctx.clip();
+      P.forEach((p, i) => {
+        if (i === drag && out) return;
+        const col = (p.x - st.mx) * (p.y - st.my) > 0 ? one : zero, x0 = xs(st.mx), y0 = ys(st.my), x1 = xs(p.x), y1 = ys(p.y);
+        ctx.fillStyle = col; ctx.globalAlpha = .13; ctx.fillRect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0));
+        ctx.globalAlpha = .5; ctx.strokeStyle = col; ctx.strokeRect(Math.min(x0, x1) + .5, Math.min(y0, y1) + .5, Math.abs(x1 - x0), Math.abs(y1 - y0));
+        ctx.globalAlpha = 1;
+      });
+      ctx.restore();
+      vline(ctx, xs(st.mx), Y1, Y0, ink3, [4, 3], 1); seg(ctx, X0, ys(st.my), X1, ys(st.my), ink3, 1, [4, 3]);
+    }
+    P.forEach((p, i) => {
+      const gone = i === drag && out;
+      ctx.globalAlpha = gone ? .35 : 1; ctx.fillStyle = acc; dot(ctx, xs(p.x), ys(p.y), 5); ctx.globalAlpha = 1;
+      if (i === drag) ring(ctx, xs(p.x), ys(p.y), 9, acc, 1.2);
+      if (gone) txt(ctx, 'release to remove', xs(p.x), ys(p.y) - 12, ink3, 'center', null, 'bottom');
+    });
+    /* balance of blue against red */
+    if (st.r != null) {
+      panelTitle(ctx, `r = ${fr(st.r)}`, X0, 6);
+      const bx = X0 + 96, bw = Math.max(60, X1 - bx - 70), m = Math.max(st.pos, -st.neg, 1e-9);
+      ctx.fillStyle = one; ctx.globalAlpha = .7; ctx.fillRect(bx, 6, bw * st.pos / m, 9);
+      ctx.fillStyle = zero; ctx.fillRect(bx, 19, bw * -st.neg / m, 9); ctx.globalAlpha = 1;
+      txt(ctx, '+' + st.pos.toFixed(1), bx + bw * st.pos / m + 5, 10.5, one, 'left', null, 'middle');
+      txt(ctx, '−' + (-st.neg).toFixed(1), bx + bw * -st.neg / m + 5, 23.5, zero, 'left', null, 'middle');
+    } else panelTitle(ctx, st.flat ? 'r undefined: one axis does not vary' : 'add at least two dots', X0, 6);
+    rd.innerHTML = st.r == null ? (st.flat ? 'All the dots share one value on an axis, so its standard deviation is zero and the z-scores, and r, are undefined.' : 'Click the plot to add dots.')
+      : `${st.n} dots · blue rectangles add <b>+${st.pos.toFixed(1)}</b>, red ones <b>−${(-st.neg).toFixed(1)}</b> · total ${fr(st.pos + st.neg)} ÷ (${st.n} − 1) = <b>r = ${fr(st.r)}</b>`;
+  }
+  const at = e => { const r = cv.getBoundingClientRect(); return {px: e.clientX - r.left, py: e.clientY - r.top}; };
+  cv.addEventListener('pointerdown', e => {
+    const {px, py} = at(e), g = geo();
+    let bi = -1, bd = 15;
+    P.forEach((p, i) => { const d = Math.hypot(g.xs(p.x) - px, g.ys(p.y) - py); if (d < bd) { bd = d; bi = i; } });
+    if (bi < 0) {
+      if (px < g.X0 || px > g.X1 || py < g.Y1 || py > g.Y0) return;
+      P.push({x: g.ix(px), y: g.iy(py)}); bi = P.length - 1;
+    }
+    drag = bi; out = false; try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+    e.preventDefault(); draw();
+  });
+  cv.addEventListener('pointermove', e => {
+    if (drag < 0) return;
+    const {px, py} = at(e), g = geo(), x = g.ix(px), y = g.iy(py);
+    P[drag] = {x, y}; out = x < -.3 || x > 10.3 || y < -.3 || y > 10.3; draw();
+  });
+  const end = () => { if (drag < 0) return; if (out) P.splice(drag, 1); drag = -1; out = false; draw(); };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  $$('[data-rx]').forEach(b => b.addEventListener('click', () => { pressSeg('[data-rx]', 'rx', b.dataset.rx); P = PRE[b.dataset.rx](); draw(); }));
+  P = PRE.galton(); draw(); redraws.push(draw);
+})();
+
+/* ---------- 3. Anscombe's quartet ---------- */
+(function(){
+  const cv = $('#anChart');
+  setH(cv, 230, 470);
+  const X = [10, 8, 13, 9, 11, 14, 6, 4, 12, 7, 5], X4 = [8, 8, 8, 8, 8, 8, 8, 19, 8, 8, 8];
+  const D = [
+    [X, [8.04, 6.95, 7.58, 8.81, 8.33, 9.96, 7.24, 4.26, 10.84, 4.82, 5.68]],
+    [X, [9.14, 8.14, 8.74, 8.77, 9.26, 8.10, 6.13, 3.10, 9.13, 7.26, 4.74]],
+    [X, [7.46, 6.77, 12.74, 7.11, 7.81, 8.84, 6.08, 5.39, 8.15, 6.42, 5.73]],
+    [X4, [6.58, 5.76, 7.71, 8.84, 8.47, 7.04, 5.25, 12.50, 5.56, 7.91, 6.89]]
+  ];
+  function draw(){
+    const {ctx, w, h} = fit(cv), cols = w >= 560 ? 4 : 2, rows = 4 / cols, pw = w / cols, ph = h / rows;
+    const ink3 = C('--ink-3'), line = C('--line'), acc = C('--accent');
+    D.forEach(([x, y], k) => {
+      const ox = (k % cols) * pw, oy = Math.floor(k / cols) * ph, L = ox + 30, Rr = ox + pw - 10, T = oy + 24, B = oy + ph - 22;
+      const xs = v => L + (v - 2) / 18 * (Rr - L), ys = v => B - (v - 2) / 12 * (B - T);
+      ctx.strokeStyle = line; ctx.lineWidth = 1; ctx.strokeRect(L + .5, T + .5, Rr - L, B - T);
+      [5, 10, 15, 20].forEach(v => txt(ctx, String(v), xs(v), B + 4, ink3, 'center'));
+      [4, 8, 12].forEach(v => { hline(ctx, L, Rr, ys(v), line, 1); txt(ctx, String(v), L - 4, ys(v), ink3, 'right', null, 'middle'); });
+      seg(ctx, xs(2), ys(4), xs(20), ys(13), ink3, 1.2, [4, 3]);
+      ctx.fillStyle = acc; x.forEach((v, i) => dot(ctx, xs(v), ys(y[i]), 3.6));
+      panelTitle(ctx, ['I', 'II', 'III', 'IV'][k], L, oy + 4);
+      txt(ctx, `r = ${fr(corr(x, y))}`, Rr, oy + 6, acc, 'right', '600 11px ' + MONO);
+    });
+  }
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- 4. slicing Galton's families ---------- */
+(function(){
+  const cv = $('#gaChart'), sIn = $('#gaS'), wIn = $('#gaW'), rd = $('#gaRead');
+  setH(cv, 400, 420);
+  const WIN = [.5, .75, 1, 1.5, 2, 3, Infinity], MX = mean(SONS.map(s => s.mp));
+  const wLab = k => k === 6 ? 'all families' : `±${WIN[k]} in of average`;
+  const sd2 = v => v.toFixed(2);
+  function draw(){
+    const {ctx, w, h} = fit(cv), s = +sIn.value, win = WIN[+wIn.value], narrow = w < 560;
+    const X0 = 40, X1 = w - (narrow ? 84 : 120), Y0 = h - 34, Y1 = 26;
+    const xs = v => X0 + (v - 63.5) / 12.5 * (X1 - X0), ys = v => Y0 - (v - 59) / 21 * (Y0 - Y1);
+    const ink2 = C('--ink-2'), ink3 = C('--ink-3'), line = C('--line'), acc = C('--accent'), gold = C('--gold');
+    const keep = SONS.filter(p => Math.abs(p.mp - MX) <= win), sl = keep.filter(p => Math.abs(p.mp - s) <= .5);
+    for (let v = 64; v <= 76; v += 2) { vline(ctx, xs(v), Y1, Y0, line, null, 1); txt(ctx, String(v), xs(v), Y0 + 5, ink3, 'center'); }
+    for (let v = 60; v <= 80; v += 5) { hline(ctx, X0, X1, ys(v), line, 1); txt(ctx, String(v), X0 - 5, ys(v), ink3, 'right', null, 'middle'); }
+    txt(ctx, 'mid-parent height (in) →', X1, Y0 + 19, ink3, 'right');
+    txt(ctx, 'son (in) ↑', X0 + 4, Y1 + 3, ink3);
+    ctx.fillStyle = gold; ctx.globalAlpha = .14; ctx.fillRect(xs(s - .5), Y1, xs(s + .5) - xs(s - .5), Y0 - Y1); ctx.globalAlpha = 1;
+    SONS.forEach(p => {
+      const k = Math.abs(p.mp - MX) <= win;
+      ctx.fillStyle = k ? acc : ink3; ctx.globalAlpha = k ? .5 : .22; dot(ctx, xs(p.mp), ys(p.h), 2.6);
+    });
+    ctx.globalAlpha = 1;
+    const r = corr(keep.map(p => p.mp), keep.map(p => p.h)), hk = keep.map(p => p.h), mk = mean(hk), sk = sdv(hk);
+    panelTitle(ctx, `${keep.length} sons · r = ${fr(r)} · r² = ${(r * r).toFixed(2)}`, X0, 4);
+    /* spreads: average ± 1 SD */
+    const bar = (x, m, sd, col, lab) => {
+      vline(ctx, x, ys(m + sd), ys(m - sd), col, null, 3);
+      hline(ctx, x - 6, x + 6, ys(m + sd), col, 2); hline(ctx, x - 6, x + 6, ys(m - sd), col, 2);
+      ctx.fillStyle = col; dot(ctx, x, ys(m), 4);
+      txt(ctx, lab, x, Y0 + 5, col, 'center'); txt(ctx, '±' + sd2(sd), x, ys(m + sd) - 4, col, 'center', '600 11px ' + MONO, 'bottom');
+    };
+    const b1 = X1 + (narrow ? 22 : 34), b2 = X1 + (narrow ? 62 : 86);
+    txt(ctx, 'spread (SD)', (b1 + b2) / 2, Y1 + 3, ink2, 'center');
+    bar(b1, mk, sk, acc, 'all');
+    let sTxt;
+    if (sl.length >= 3) {
+      const hs = sl.map(p => p.h), ss = sdv(hs);
+      bar(b2, mean(hs), ss, gold, 'slice');
+      sTxt = `The <b>${sl.length}</b> sons whose mid-parent is within half an inch of ${s} in: SD <b>${sd2(ss)}</b> in, ${Math.round(100 * (1 - ss / sk))}% narrower. The formula √(1 − r²) = ${Math.sqrt(1 - r * r).toFixed(2)} predicts ${Math.round(100 * (1 - Math.sqrt(1 - r * r)))}% narrower on average.`;
+    } else sTxt = 'Too few kept families in the slice: move it toward the middle.';
+    rd.innerHTML = `Kept: <b>${keep.length}</b> sons, r = <b>${fr(r)}</b>, r² = <b>${(r * r).toFixed(2)}</b>. Their heights: SD <b>${sd2(sk)}</b> in. ${sTxt}`;
+  }
+  sIn.addEventListener('input', () => { $('#gaSOut').textContent = (+sIn.value).toFixed(1) + ' in'; draw(); });
+  wIn.addEventListener('input', () => { $('#gaWOut').textContent = wLab(+wIn.value); draw(); });
+  $('#gaSOut').textContent = (+sIn.value).toFixed(1) + ' in'; $('#gaWOut').textContent = wLab(+wIn.value);
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- 5. the line-up returns ---------- */
+(function(){
+  const el = $('#luGrid'), rd = $('#luRead'), cells = [], tally = {10: [0, 0], 30: [0, 0], 100: [0, 0]};
+  let n = 30, st = null;
+  for (let i = 0; i < 20; i++) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'lu-cell';
+    b.setAttribute('aria-label', `Plot ${i + 1}`);
+    b.innerHTML = `<canvas></canvas><span class="lu-n">${i + 1}</span>`;
+    b.addEventListener('click', () => pick(i));
+    el.appendChild(b); cells.push(b);
+  }
+  function deal(){
+    const idx = shuffled(SONS.map((_, i) => i)).slice(0, n), x = idx.map(i => SONS[i].mp), y = idx.map(i => SONS[i].h);
+    const real = Math.floor(Math.random() * 20), P = [];
+    for (let i = 0; i < 20; i++) { const yy = i === real ? y : shuffled(y); P.push({x, y: yy, r: corr(x, yy)}); }
+    st = {P, real, picked: null};
+    el.classList.remove('revealed'); cells.forEach(c => c.classList.remove('is-real', 'is-wrong'));
+    rd.textContent = `Each plot: ${n} families, mid-parent across, son up. Click the one you think is real; after you pick, every plot shows its r.`;
+    draw();
+  }
+  function pick(i){
+    if (!st || st.picked != null) return;
+    st.picked = i; const ok = i === st.real; tally[n][1]++; if (ok) tally[n][0]++;
+    el.classList.add('revealed'); cells[st.real].classList.add('is-real'); if (!ok) cells[i].classList.add('is-wrong');
+    const rs = st.P.filter((_, k) => k !== st.real).map(p => p.r), lo = Math.min(...rs), hi = Math.max(...rs);
+    const t = [10, 30, 100].filter(k => tally[k][1]).map(k => `${k} families: ${tally[k][0]} of ${tally[k][1]}`).join(' · ');
+    rd.innerHTML = (ok ? `<b>Found it.</b> Plot ${st.real + 1} is real, r = ${fr(st.P[st.real].r)}.` : `<b>Plot ${st.real + 1} was real</b>, r = ${fr(st.P[st.real].r)}. You picked plot ${i + 1}, pure chance at r = ${fr(st.P[i].r)}.`)
+      + ` The 19 shuffled plots ran from r = ${fr(lo)} to ${fr(hi)}. <br>Found so far: ${t}.`;
+    draw();
+  }
+  function draw(){
+    if (!st) return;
+    const ink2 = C('--ink-2'), ink3 = C('--ink-3'), acc = C('--accent');
+    cells.forEach((c, i) => {
+      const {ctx, w} = fit(c.querySelector('canvas')), on = st.picked != null, real = on && i === st.real, S = w - 16;
+      scatter(ctx, st.P[i].x, st.P[i].y, 8, 8, S, real ? acc : ink2, n >= 100 ? 1.5 : n >= 30 ? 2.1 : 2.8);
+      if (on) txt(ctx, fr(st.P[i].r), w - 6, w - 5, real ? acc : ink3, 'right', '600 10px ' + MONO, 'bottom');
+    });
+  }
+  $$('[data-lu]').forEach(b => b.addEventListener('click', () => { pressSeg('[data-lu]', 'lu', b.dataset.lu); n = +b.dataset.lu; deal(); }));
+  $('#luNew').addEventListener('click', deal);
+  deal(); redraws.push(draw);
+})();
+
+/* ---------- quiz ---------- */
+(function(){
+  const Q = [
+    {s: 'In Galton’s data, sons’ heights correlate 0.48 with the mid-parent. Predict: if you kept only families whose mid-parent is within 1 inch of the average, the correlation would be…',
+     o: ['still about 0.48: the link between parents and sons hasn’t changed', 'much smaller, about 0.14', 'larger, because the noisy extremes are gone', 'negative'], a: 1,
+     e: 'Restricting the range of x removes most of the variance the parents could explain, while the sons’ own variation stays. r falls to 0.14 even though heredity works exactly as before.'},
+    {s: 'In one class, hours of study and exam scores correlate at r = 0.8. Which of these readings is <em>wrong</em>?',
+     o: ['Students who studied more tended to score higher.', 'Study hours explain 80% of the variation in scores.', 'The points lie fairly close to an upward line.', 'Studying might not be what caused the higher scores.'], a: 1,
+     e: 'The share of variance explained is r², not r: 0.8² = 0.64, so 64%. The others are fair readings, including the last: a correlation alone cannot show cause.'},
+    {s: 'A scatterplot has r = 0. What can you conclude?',
+     o: ['x and y are unrelated.', 'There is no straight-line trend, but y could still depend strongly on x, for example in a U-shape.', 'The data must be random noise.', 'y is constant.'], a: 1,
+     e: 'r measures only straight-line association. A perfect U-shape, rising as much as it falls, has r = 0 although x fixes y exactly.'},
+    {s: 'You convert Galton’s heights from inches to centimeters. The correlation…',
+     o: ['grows by a factor of 2.54', 'shrinks by a factor of 2.54', 'stays exactly the same', 'changes unpredictably'], a: 2,
+     e: 'r is built from z-scores, which have no units. Any change of units, or adding a constant, leaves it unchanged.'},
+    {s: 'Knowing the mid-parent height gives r² = 0.23 for sons’ heights. By roughly how much does it shrink the typical spread (standard deviation) of a son’s height around the prediction?',
+     o: ['77%', '48%', '23%', '12%'], a: 3,
+     e: 'The variance left is 1 − 0.23 = 0.77; the standard deviation is its square root, √0.77 ≈ 0.88, so the spread shrinks by only about 12%, from 2.62 to about 2.30 inches.'},
+    {s: 'Across 23 countries, chocolate eaten per person correlates 0.79 with Nobel laureates per capita. What is the most reasonable reading?',
+     o: ['Eating chocolate makes a country smarter.', 'With 23 countries, an r of 0.79 must be a fluke.', 'Something else, such as national wealth, may drive both.', 'Nobel prizes cause chocolate sales.'], a: 2,
+     e: 'A strong correlation across countries is easily produced by a third variable. Wealthy countries buy more chocolate and fund more research; the correlation alone cannot pick among the explanations.'},
+    {s: 'Ten points all have x = 8, with assorted y values. You add one point at x = 19, high up. What happens to r?',
+     o: ['It stays undefined, since ten points have no spread in x.', 'It can jump to a strong value, like 0.82 in Anscombe’s fourth dataset.', 'It becomes exactly 1.', 'It becomes 0.'], a: 1,
+     e: 'The lone far point now supplies all the spread in x, and its huge rectangle dominates the average. That is Anscombe’s dataset IV: a correlation of 0.82 made by one point.'}
+  ];
+  XP.quiz(Q);
+})();
+})();
+</script>
+</body>
+</html>

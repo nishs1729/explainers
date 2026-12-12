@@ -52,7 +52,7 @@ See [docs/conventions-statistics.md](docs/conventions-statistics.md) first.
 - [x] [25. 📖 Finding Air France 447](https://nishs1729.github.io/explainers/statistics/air-france-447.html)
 
 ### [Relationships and regression](#regression)
-- [ ] [26. Correlation](#correlation)
+- [x] [26. Correlation](https://nishs1729.github.io/explainers/statistics/correlation.html)
 - [ ] [27. Least squares](#least-squares)
 - [ ] [28. ⚠ Regression to the mean](#regression-to-mean)
 - [ ] [29. Is the slope real?](#slope-inference)
@@ -95,31 +95,6 @@ See [docs/conventions-statistics.md](docs/conventions-statistics.md) for how eve
 
 How one quantity moves with another, and how to tell when it really does. Every slope is
 shown with its bootstrap and shuffle counterparts.
-
-<a id="correlation"></a>
-### **26. Correlation**
-
-> **Idea:** one number for how tightly two things move together in a straight line, and everything that number can hide.
->
-> **Hook:** "Guess the correlation." A quick scored game.
->
-> **Predict first:** the whole opening is the guessing game; score tracked.
->
-> **Sections:**
->   - **Guess the correlation**: calibrate your eye
->   - **What r measures**: products of z-scores, drawn as rectangles
->   - **What r hides**: Anscombe's quartet, curves, outliers, restricted range
->   - **r² and "variance explained"**
->   - **Correlation is not causation** (preview of page 31)
->   - Uses, quiz
->
-> **Widgets:**
->   - ★ Guess-the-correlation game with streak and error history
->   - Drag points: add or move points and watch r jump
->
-> **Data:** heights (parents vs children).
->
-> **Links:** builds on Normal (z-scores). Line-up returns: which scatter has real correlation?
 
 <a id="least-squares"></a>
 ### **27. Least squares**

@@ -169,6 +169,12 @@ window.EXPLAINERS = {
           "title": "Bayesian inference",
           "blurb": "Probability as a degree of belief, updated by data. It starts from likelihood, the idea the classical tests and Bayesian methods share.",
           "topics": ["likelihood", "bayes-theorem", "updating-beliefs", "choosing-priors", "credible-intervals", "model-comparison", "shrinkage", "mcmc", "prosecutors-fallacy", "air-france-447"]
+        },
+        {
+          "id": "regression",
+          "title": "Relationships and regression",
+          "blurb": "How one quantity moves with another, and how to tell when it really does. Every slope is shown with its bootstrap and shuffle counterparts.",
+          "topics": ["correlation"]
         }
       ],
       "topics": [
@@ -395,6 +401,15 @@ window.EXPLAINERS = {
           "summary": "An airliner vanished over the Atlantic in 2009, and three undersea searches found nothing. Build the probability map that found it in a week: blend the clues, let every failed search fade its area by Bayes’ rule, question the beacons, then race Bayes against your own search.",
           "tags": ["Bayesian search", "case study", "posterior", "likelihood", "search theory"],
           "preview": { "select": "#heroPlay", "click": ["#heroSkip", "#heroGo"] }
+        },
+        {
+          "id": "correlation",
+          "title": "Correlation",
+          "short": "Correlation",
+          "path": "statistics/correlation.html",
+          "summary": "How good is your eye? Guess the correlation in random clouds and track your streak, then see r as an average of z-score rectangles, why Anscombe's four datasets all score 0.82, and why Galton's r = 0.48 cuts the spread of sons' heights by only 12%.",
+          "tags": ["correlation", "scatterplots", "r-squared", "Anscombe", "Galton"],
+          "preview": { "select": "#heroPlay", "click": ["#heroGo"] }
         }
       ]
     },
