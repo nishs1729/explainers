@@ -57,7 +57,7 @@ See [docs/conventions-statistics.md](docs/conventions-statistics.md) first.
 - [x] [28. ⚠ Regression to the mean](https://nishs1729.github.io/explainers/statistics/regression-to-mean.html)
 - [x] [29. Is the slope real?](https://nishs1729.github.io/explainers/statistics/slope-inference.html)
 - [x] [30. Multiple regression](https://nishs1729.github.io/explainers/statistics/multiple-regression.html)
-- [ ] [31. ⚠ Simpson's paradox](#simpsons-paradox)
+- [x] [31. ⚠ Simpson's paradox](https://nishs1729.github.io/explainers/statistics/simpsons-paradox.html)
 - [ ] [32. Overfitting](#overfitting)
 - [ ] [33. Logistic regression](#logistic-regression)
 - [ ] [34. Generalised linear models](#glm)
@@ -92,29 +92,6 @@ See [docs/conventions-dimred.md](docs/conventions-dimred.md) first.
 
 How one quantity moves with another, and how to tell when it really does. Every slope is
 shown with its bootstrap and shuffle counterparts.
-
-<a id="simpsons-paradox"></a>
-### **31. ⚠ Simpson's paradox**
-
-> **Idea:** a trend in the combined data can reverse inside every group, because a hidden variable drives both; correlation is not causation.
->
-> **Hook:** "In 1973 Berkeley admitted 44% of male applicants and 35% of female. Yet department by department, women did as well or better." (Bickel, Hammel & O'Connell, 1975)
->
-> **Predict first:** before splitting by department, guess whether the gap will stay, shrink or reverse.
->
-> **Sections:**
->   - **The Berkeley data**: combined vs by department
->   - **The lurking variable**: department choice drives both
->   - **The reversal in pictures**: group lines vs overall line
->   - **Which answer is right?** It depends on the causal story (simple causal diagrams)
->   - **Randomisation breaks the link**: why trials beat observation
->   - Uses, quiz
->
-> **Widgets:**
->   - ★ Group toggle: scatter or bar chart with a "split by group" switch; the overall trend and within-group trends drawn together; a slider controls how strongly the confounder drives both
->   - Causal diagram: tiny DAG where you choose arrows and see which comparison is fair
->
-> **Links:** builds on Multiple regression, Who's missing?, the polio trial.
 
 <a id="overfitting"></a>
 ### **32. Overfitting**

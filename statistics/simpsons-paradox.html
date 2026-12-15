@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simpson's paradox — a visual introduction</title>
+<script>try{var t=localStorage.getItem('xp-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/explainer.css">
+<style>
+/* page 31 */
+table.summary td.w{color:var(--cat-2);font-weight:600}
+table.summary td.m{color:var(--cat-1);font-weight:600}
+</style>
+<script src="../assets/catalog.js" defer></script>
+<script src="../assets/site.js" defer></script>
+</head>
+<body>
+<main>
+
+<header class="hero">
+  <p class="kicker">A visual introduction</p>
+  <h1>Simpson’s paradox</h1>
+  <p class="lede">In the fall of 1973, the graduate school of the University of California, Berkeley, admitted 44% of the 8,442 men who applied and 35% of the 4,321 women. With that many applicants, a 9-point gap is far too big to be chance. Was Berkeley biased against women?</p>
+  <div class="hero-play" id="heroPlay">
+    <p class="ask">Here are the six largest departments: men were admitted at 45%, women at 30%. Admission decisions were made department by department. When we split the numbers by department, what happens to the gap?</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Your prediction">
+        <button class="btn" data-hg="stay" aria-pressed="false">stays about 15 points</button>
+        <button class="btn" data-hg="shrink" aria-pressed="false">shrinks, men still ahead</button>
+        <button class="btn" data-hg="flip" aria-pressed="false">vanishes or flips to women</button>
+      </div>
+    </div>
+    <canvas id="heroChart" style="height:360px" role="img" aria-label="Bar chart of admission rates. Combined over six departments, men 45% and women 30%. Split by department, women are admitted at a higher rate in departments A, B, D and F and slightly lower in C and E."></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--cat-1)"></i><span>men</span></span>
+      <span><i class="sw dot" style="background:var(--cat-2)"></i><span>women</span></span>
+      <span><span class="muted">numbers under each pair: how many applied</span></span>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="heroGo">Split by department</button>
+    </div>
+    <p class="hint" id="heroHint" aria-live="polite">Pick a prediction, then split the data.</p>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#the-berkeley-data">The Berkeley data</a></li>
+    <li><a href="#the-lurking-variable">The lurking variable</a></li>
+    <li><a href="#the-reversal-in-pictures">The reversal in pictures</a></li>
+    <li><a href="#which-answer-is-right">Which answer is right?</a></li>
+    <li><a href="#randomisation-breaks-the">Randomization breaks the link</a></li>
+    <li><a href="#uses">Where you will meet it</a></li>
+  </ol>
+</nav>
+
+<!-- 1 -->
+<section id="the-berkeley-data">
+  <div class="secnum">01</div>
+  <h2>The Berkeley data</h2>
+  <p>The university was worried enough about a lawsuit to ask the statistician Peter Bickel to look. With Eugene Hammel and J. William O’Connell he published the analysis in <em>Science</em> in 1975. Here are the six largest departments, the ones textbooks have used ever since (Berkeley never published their names, so they are just A to F):</p>
+  <div class="table-wrap">
+    <table class="summary">
+      <thead><tr><th>Department</th><th>Men applied</th><th>Men admitted</th><th>Women applied</th><th>Women admitted</th></tr></thead>
+      <tbody>
+        <tr><td>A</td><td>825</td><td class="m">62%</td><td>108</td><td class="w">82%</td></tr>
+        <tr><td>B</td><td>560</td><td class="m">63%</td><td>25</td><td class="w">68%</td></tr>
+        <tr><td>C</td><td>325</td><td class="m">37%</td><td>593</td><td class="w">34%</td></tr>
+        <tr><td>D</td><td>417</td><td class="m">33%</td><td>375</td><td class="w">35%</td></tr>
+        <tr><td>E</td><td>191</td><td class="m">28%</td><td>393</td><td class="w">24%</td></tr>
+        <tr><td>F</td><td>373</td><td class="m">6%</td><td>341</td><td class="w">7%</td></tr>
+        <tr><td><b>All six</b></td><td><b>2,691</b></td><td class="m">45%</td><td><b>1,835</b></td><td class="w">30%</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Read across any row and the two sexes are close: women ahead by 20 points in A, ahead by a little in B, D and F, behind by 3 or 4 points in C and E. Read the bottom row and men are ahead by 15. Every applicant in the bottom row appears in exactly one row above it. Nothing is hidden, and yet the totals tell the opposite story to the parts.</p>
+  <p>Bickel’s team found the same over all 85 departments they could study: compared department by department, there was if anything a small bias <em>in favor</em> of women. A trend that holds inside every group and reverses when the groups are pooled is called <strong>Simpson’s paradox</strong>, after Edward Simpson, who described it in 1951. Karl Pearson and Udny Yule had noticed versions of it around 1900.</p>
+  <div class="callout">It is not really a paradox. Nothing about arithmetic is broken. It only feels like one because we expect a total to behave like a typical part.</div>
+</section>
+
+<!-- 2 -->
+<section id="the-lurking-variable">
+  <div class="secnum">02</div>
+  <h2>The lurking variable</h2>
+  <p>Look at the “applied” columns, not the rates. Half of the men (51%) applied to A or B, the two departments that admitted almost two-thirds of everyone. Only 7% of the women did. Most women applied to C, D, E and F, where between 6% and 37% got in.</p>
+  <p>So department does two things at once. It is linked to sex, because men and women chose different departments, and it is linked to admission, because some departments were far harder to enter. A third variable tied to both sides of a comparison is a <strong>lurking variable</strong>, or <strong>confounder</strong>. The overall rate for women is mostly a rate for hard departments, and the overall rate for men is mostly a rate for easy ones.</p>
+  <div class="widget">
+    <p class="widget-title">Same departments, different mix</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Which mix of departments">
+        <button class="btn on" data-mix="own" aria-pressed="true">as they applied</button>
+        <button class="btn" data-mix="men" aria-pressed="false">everyone applies like the men</button>
+        <button class="btn" data-mix="wom" aria-pressed="false">everyone applies like the women</button>
+      </div>
+    </div>
+    <canvas id="mixChart" style="height:220px" role="img" aria-label="Two stacked bars showing how each sex's applications were spread across departments A to F, shaded by how easy each department was to enter, with the overall admission rate for each sex at the right."></canvas>
+    <div class="readout" id="mixRead" aria-live="polite"></div>
+  </div>
+  <p>Give both sexes the same mix of departments and keep each sex’s own admission rate inside each department. With the men’s mix, women come out ahead, 52% to 45%. With the women’s mix the two are level at 30%. The 15-point gap was the mix, not the treatment inside the departments. (This trick, recomputing a rate with a shared mix, is called <strong>standardization</strong>; it is how countries with different age profiles compare death rates.)</p>
+</section>
+
+<!-- 3 -->
+<section id="the-reversal-in-pictures">
+  <div class="secnum">03</div>
+  <h2>The reversal in pictures</h2>
+  <p>The same thing happens with measurements instead of percentages. Take a made-up survey of 120 adults in three age groups, in the spirit of the example in Pearl, Glymour and Jewell’s primer. In every age group, people who exercise more have lower cholesterol: each extra weekly hour takes about 4 mg/dL off. But older people exercise more, and older people have higher cholesterol. Use the slider to set how strongly age pushes on both.</p>
+  <div class="widget">
+    <p class="widget-title">★ Split it by group</p>
+    <div class="controls">
+      <label class="ctrl">how strongly age drives both <input type="range" id="spK" min="0" max="1" step="0.01" value="0.8"><output id="spKo"></output></label>
+      <div class="seg" role="group" aria-label="View">
+        <button class="btn on" data-sp="pool" aria-pressed="true">all together</button>
+        <button class="btn" data-sp="split" aria-pressed="false">split by age</button>
+      </div>
+    </div>
+    <canvas id="spChart" style="height:380px" role="img" aria-label="Scatterplot of cholesterol against weekly hours of exercise for 120 people. The line through all of them can slope upward while the lines inside each age group slope downward."></canvas>
+    <div class="legend">
+      <span><i class="sw line" style="background:var(--accent)"></i><span>everyone together</span></span>
+      <span><i class="sw dot" style="background:var(--cat-1)"></i><span>in their 20s</span></span>
+      <span><i class="sw dot" style="background:var(--cat-2)"></i><span>40s</span></span>
+      <span><i class="sw dot" style="background:var(--cat-3)"></i><span>60s</span></span>
+    </div>
+    <div class="readout" id="spRead" aria-live="polite"></div>
+  </div>
+  <p>At zero, age does nothing, the three groups sit on top of each other and both lines agree. Push the slider up and the groups slide apart along a rising diagonal: each group is a little cloud tilted downhill, but the clouds are stacked uphill. The line through everyone follows the stack, not the clouds. A little past 40%, its slope turns positive. This is exactly what the <a href="multiple-regression.html">multiple regression</a> page did with ice cream and temperature, except that holding age fixed here doesn’t just shrink the trend; it flips its sign.</p>
+  <p>Any pooled trend is a blend of two things: the trend <em>within</em> groups and the trend <em>between</em> the group averages. When the lurking variable spreads the groups far apart, the between-group part wins.</p>
+</section>
+
+<!-- 4 -->
+<section id="which-answer-is-right">
+  <div class="secnum">04</div>
+  <h2>Which answer is right?</h2>
+  <p>It is tempting to conclude “always split the data”. That’s wrong. The numbers alone cannot tell you whether to split; the same table can come from different causal stories, and the right comparison depends on the story. A <strong>causal diagram</strong> draws the story: one dot per variable, and an arrow from each cause to what it affects. Here X is the thing whose effect we want on Y, and Z is the third variable. Choose the arrows.</p>
+  <div class="widget">
+    <p class="widget-title">Draw the arrows</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Arrow between X and Z">
+        <button class="btn on" data-xz="zx" aria-pressed="true">Z → X</button>
+        <button class="btn" data-xz="xz" aria-pressed="false">X → Z</button>
+      </div>
+      <div class="seg" role="group" aria-label="Arrow between Z and Y">
+        <button class="btn on" data-zy="zy" aria-pressed="true">Z → Y</button>
+        <button class="btn" data-zy="yz" aria-pressed="false">Y → Z</button>
+      </div>
+    </div>
+    <canvas id="dagChart" style="height:250px" role="img" aria-label="A causal diagram with three nodes, X, Z and Y. X points to Y; the arrows between Z and the others are chosen with the buttons."></canvas>
+    <div class="readout" id="dagRead" aria-live="polite"></div>
+  </div>
+  <p>Three shapes cover most cases:</p>
+  <ul class="facts">
+    <li><b>Z causes both (a confounder).</b> Age drives exercise and cholesterol. Split by Z; the pooled trend is contaminated by the path through Z.</li>
+    <li><b>X causes Z, which causes Y (a mediator).</b> Sex influenced which department people applied to, and department influenced admission. Pooled, you get the whole effect of being a woman on getting in, including the route through choice of department. Split, you get only what the departments did with equal applicants. Both are real answers to different questions. Bickel’s team was asked whether the admission committees discriminated, so splitting was right for that question; they also noted that women might have been steered toward crowded, poorly funded fields long before they applied, which is a question about the arrow from sex to department.</li>
+    <li><b>Both cause Z (a collider).</b> Don’t split. Looking only inside one level of Z, say only hospital patients, manufactures a link between X and Y. That is the trap from <a href="selection-bias.html">Who’s Missing?</a></li>
+  </ul>
+</section>
+
+<!-- 5 -->
+<section id="randomisation-breaks-the">
+  <div class="secnum">05</div>
+  <h2>Randomization breaks the link</h2>
+  <p>In observational data you have to know the story, and you have to have measured every lurking variable, to know which comparison is fair. A randomized trial gets around both problems. If a coin decides who exercises, then age can’t influence exercise: the arrow from Z to X is cut, and so is every arrow into X from anything else, measured or not. The pooled comparison is then fair without splitting by anything.</p>
+  <div class="widget">
+    <p class="widget-title">200 studies, two ways</p>
+    <div class="controls">
+      <button class="btn primary" id="rtGo">Run 200 studies of each kind</button>
+      <button class="btn" id="rtReset">Reset</button>
+    </div>
+    <canvas id="rtChart" style="height:260px" role="img" aria-label="Histograms of the exercise slope found by many studies. Observational studies cluster around a positive slope; coin-flip trials cluster around the true slope of minus 4."></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--zero)"></i><span>observational: people choose their exercise</span></span>
+      <span><i class="sw dot" style="background:var(--one)"></i><span>trial: a coin assigns 2 or 10 hours a week</span></span>
+      <span><i class="sw line" style="background:var(--ink)"></i><span>true effect, −4 per hour</span></span>
+    </div>
+    <div class="readout" id="rtRead" aria-live="polite"></div>
+  </div>
+  <p>Each study draws 90 new people from the strongly confounded world above (slider at 100%) and reports the pooled slope, without splitting by age. The observational studies agree with each other beautifully and are all wrong: more data only makes them more confident in the wrong sign. The trials scatter more, because age still adds noise to cholesterol, but they center on the truth. This is why, of the two halves of the <a href="polio-trial.html">1954 polio trial</a>, the randomized placebo half is the one statisticians trust, not the half that compared vaccinated volunteers with children in other grades.</p>
+</section>
+
+<!-- 6 -->
+<section id="uses">
+  <div class="secnum">06</div>
+  <h2>Where you will meet it</h2>
+  <div class="cards">
+    <div class="card"><h4>Medicine</h4><p>A 1986 study of kidney stones: open surgery succeeded more often than a keyhole method for small stones (93% vs 87%) and for large ones (73% vs 69%), yet less often overall (78% vs 83%). Surgeons used open surgery mostly on large, harder stones.</p></div>
+    <div class="card"><h4>Death rates</h4><p>A country with an old population can have a higher overall death rate than another while having a lower rate in every age band. That is why health agencies publish age-standardized rates.</p></div>
+    <div class="card"><h4>Sports</h4><p>One hitter can have a better batting average than another in each of two seasons and a worse one over both, if most of the first hitter’s at-bats fell in the weaker season.</p></div>
+    <div class="card"><h4>Audits of pay and hiring</h4><p>A raw gap between groups, then the gap within job, grade or department. The two answer different questions, and whether the grouping is a confounder or a mediator is the whole argument.</p></div>
+  </div>
+
+  <h3>Check yourself</h3>
+  <div class="widget">
+    <div class="quiz" id="quiz"></div>
+    <div class="readout" id="quizScore" style="margin-top:10px" aria-live="polite"></div>
+  </div>
+
+  <p>Sources: P. J. Bickel, E. A. Hammel and J. W. O’Connell, “Sex bias in graduate admissions: data from Berkeley,” <em>Science</em> 187 (1975), 398–404, for the 1973 totals (8,442 men, 44% admitted; 4,321 women, 35%) and the department-by-department finding; the six-department table as given in D. Freedman, R. Pisani and R. Purves, <em>Statistics</em> (4th ed., 2007), chapter 2, and in R’s <code>UCBAdmissions</code> dataset; E. H. Simpson, “The interpretation of interaction in contingency tables,” <em>Journal of the Royal Statistical Society B</em> 13 (1951); J. Pearl, M. Glymour and N. Jewell, <em>Causal Inference in Statistics: A Primer</em> (2016), chapter 1, for the exercise–cholesterol picture and the causal-diagram reading (the survey numbers on this page are made up); C. R. Charig et al., <em>BMJ</em> 292 (1986), 879–882, and S. A. Julious and M. A. Mullee, <em>BMJ</em> 309 (1994), 1480, for the kidney-stone rates.</p>
+  <p>Next, what goes wrong when a model fits the data it has too closely and then meets new data: <strong>Overfitting</strong> (coming soon).</p>
+</section>
+</main>
+
+<script src="../assets/explainer.js"></script>
+<script>
+(function(){
+'use strict';
+const {$, C, MONO, RM, TAU, fit, redraws, bindRange, pickBtns, dot, ring, vline, hline, seg, txt, panelTitle, ticksIn, setH, rng, comma, fmtN} = XP.lib;
+
+/* ---------- shared: Berkeley's six largest departments [applied, admitted] ---------- */
+const DEPTS = ['A', 'B', 'C', 'D', 'E', 'F'];
+const MEN = [[825, 512], [560, 353], [325, 120], [417, 138], [191, 53], [373, 22]];
+const WOM = [[108, 89], [25, 17], [593, 202], [375, 131], [393, 94], [341, 24]];
+const total = D => D.reduce((s, d) => [s[0] + d[0], s[1] + d[1]], [0, 0]);
+const TM = total(MEN), TW = total(WOM);
+const RATE = DEPTS.map((_, i) => (MEN[i][1] + WOM[i][1]) / (MEN[i][0] + WOM[i][0]));
+const pc = v => Math.round(100 * v) + '%';
+const gs = R => Math.sqrt(-2 * Math.log(1 - R())) * Math.cos(TAU * R());
+const sgn = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1);
+function slope(P){
+  const n = P.length, mx = P.reduce((s, p) => s + p.x, 0) / n, my = P.reduce((s, p) => s + p.y, 0) / n;
+  let sxy = 0, sxx = 0; P.forEach(p => { sxy += (p.x - mx) * (p.y - my); sxx += (p.x - mx) ** 2; });
+  return {b: sxy / sxx, mx, my, sxy, sxx};
+}
+
+/* ---------- hero: combined, then by department ---------- */
+(function(){
+  const cv = $('#heroChart'), hint = $('#heroHint');
+  const GR = [{k: 'all six', m: TM, w: TW}].concat(DEPTS.map((d, i) => ({k: d, m: MEN[i], w: WOM[i]})));
+  let shown = false, guess = null;
+  function draw(){
+    setH(cv, 360, 320);
+    const {ctx, w, h} = fit(cv), X0 = 40, X1 = w - 8, Y1 = 26, Y0 = h - 50, G = shown ? GR : GR.slice(0, 1);
+    const ys = v => Y0 - v * (Y0 - Y1), narrow = w < 520;
+    [0, .25, .5, .75, 1].forEach(v => { hline(ctx, X0, X1, ys(v), C('--line')); txt(ctx, pc(v), X0 - 6, ys(v), C('--ink-3'), 'right', '10px ' + MONO, 'middle'); });
+    panelTitle(ctx, 'share of applicants admitted', X0, 4);
+    const gw = (X1 - X0) / G.length, bw = Math.min(gw * .36, shown ? 44 : 90);
+    if (shown) seg(ctx, X0 + gw, Y1, X0 + gw, Y0 + 44, C('--line'), 1, [3, 3]);
+    G.forEach((g, i) => {
+      const cx = X0 + gw * (i + .5);
+      [[g.m, '--cat-1', cx - bw - 1], [g.w, '--cat-2', cx + 1]].forEach(([d, c, x]) => {
+        const r = d[1] / d[0];
+        ctx.fillStyle = C(c); ctx.fillRect(x, ys(r), bw, Y0 - ys(r));
+        if (bw >= 15) txt(ctx, pc(r), x + bw / 2, ys(r) - 3, C(c), 'center', (bw < 26 ? '600 9px ' : '600 11px ') + MONO, 'bottom');
+      });
+      txt(ctx, g.k, cx, Y0 + 5, C('--ink'), 'center', '600 11px ' + MONO);
+      txt(ctx, comma(g.m[0]), cx, Y0 + 20, C('--cat-1'), 'center', (narrow ? '9px ' : '10px ') + MONO);
+      txt(ctx, comma(g.w[0]), cx, Y0 + 32, C('--cat-2'), 'center', (narrow ? '9px ' : '10px ') + MONO);
+    });
+    hline(ctx, X0, X1, Y0, C('--ink-3'));
+  }
+  pickBtns('hg', v => { guess = v; if (!shown) hint.textContent = 'Locked in. Now split by department.'; });
+  $('#heroGo').addEventListener('click', () => {
+    shown = true;
+    const ok = guess === 'flip';
+    hint.innerHTML = (guess ? (ok ? '<b class="ok">Right.</b> ' : '<b class="warn">Not quite.</b> ') : '') +
+      'Combined, men lead by 15 points. Department by department, women lead in A, B, D and F and trail by 3 or 4 points in C and E. The gap all but vanishes, and leans slightly toward women. Look at the counts: the men crowded into A and B, the easy departments.';
+    draw();
+  });
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- mix of departments ---------- */
+(function(){
+  const cv = $('#mixChart'), rd = $('#mixRead');
+  const share = D => { const n = total(D)[0]; return D.map(d => d[0] / n); };
+  const MIX = {own: null, men: share(MEN), wom: share(WOM)};
+  let mode = 'own', cur = [share(MEN), share(WOM)], anim = 0;
+  const target = () => mode === 'own' ? [share(MEN), share(WOM)] : [MIX[mode], MIX[mode]];
+  const overall = (wts, D) => wts.reduce((s, p, i) => s + p * D[i][1] / D[i][0], 0);
+  function draw(){
+    const {ctx, w, h} = fit(cv), X0 = 62, X1 = w - 62, narrow = w < 520;
+    txt(ctx, 'each bar = 100% of that group’s applications · darker = easier department', X0, 4, C('--ink-3'), 'left', (narrow ? '9px ' : '10px ') + MONO);
+    [['men', MEN, '--cat-1', 44], ['women', WOM, '--cat-2', 124]].forEach(([nm, D, c, y], r) => {
+      const bh = 56; let x = X0;
+      txt(ctx, nm, X0 - 8, y + bh / 2, C(c), 'right', '600 12px ' + MONO, 'middle');
+      cur[r].forEach((p, i) => {
+        const sw = p * (X1 - X0);
+        ctx.fillStyle = C('--accent'); ctx.globalAlpha = .1 + .85 * RATE[i]; ctx.fillRect(x, y, sw, bh); ctx.globalAlpha = 1;
+        ctx.strokeStyle = C('--surface'); ctx.lineWidth = 1.5; ctx.strokeRect(x, y, sw, bh);
+        if (sw > 12) txt(ctx, DEPTS[i], x + sw / 2, y + 10, C('--ink'), 'center', '600 11px ' + MONO);
+        if (sw > 30) txt(ctx, pc(D[i][1] / D[i][0]), x + sw / 2, y + bh - 8, C(c), 'center', '600 10px ' + MONO, 'bottom');
+        x += sw;
+      });
+      txt(ctx, (100 * overall(cur[r], D)).toFixed(1) + '%', X1 + 8, y + bh / 2, C(c), 'left', '600 13px ' + MONO, 'middle');
+    });
+    txt(ctx, 'in each block: that group’s admission rate there', X0, 190, C('--ink-3'), 'left', (narrow ? '9px ' : '10px ') + MONO);
+  }
+  function say(){
+    const m = overall(target()[0], MEN), wo = overall(target()[1], WOM);
+    rd.innerHTML = mode === 'own'
+      ? 'As they applied: men <b>' + (100 * m).toFixed(1) + '%</b>, women <b>' + (100 * wo).toFixed(1) + '%</b>. 51% of men applied to A or B; 7% of women did.'
+      : 'Same mix for both, each sex keeps its own rate in each department: men <b>' + (100 * m).toFixed(1) + '%</b>, women <b>' + (100 * wo).toFixed(1) + '%</b>. <span class="ok">The 15-point gap is gone.</span>';
+  }
+  function go(){
+    const from = cur.map(a => a.slice()), to = target(), t0 = performance.now(), id = ++anim;
+    if (RM) { cur = to; draw(); return; }
+    (function step(t){
+      if (id !== anim) return;
+      const u = Math.min(1, (t - t0) / 450), e = u * u * (3 - 2 * u);
+      cur = from.map((a, r) => a.map((v, i) => v + (to[r][i] - v) * e)); draw();
+      if (u < 1) requestAnimationFrame(step);
+    })(t0);
+  }
+  pickBtns('mix', v => { mode = v; say(); go(); });
+  say(); draw(); redraws.push(draw);
+})();
+
+/* ---------- ★ split it by group ---------- */
+(function(){
+  const cv = $('#spChart'), rd = $('#spRead'), R = rng(10), BASE = [];
+  for (let g = 0; g < 3; g++) for (let i = 0; i < 40; i++) BASE.push({g, ex: gs(R), ey: gs(R)});
+  const B = {x0: 0, x1: 16, y0: 120, y1: 280}, CAT = ['--cat-1', '--cat-2', '--cat-3'], AGE = ['20s', '40s', '60s'];
+  let k = .8, view = 'pool';
+  const make = () => BASE.map(p => { const x = Math.max(.2, 4 + 3.5 * k * p.g + 1.4 * p.ex); return {g: p.g, x, y: 190 + 40 * k * p.g - 4 * (x - 4) + 8 * p.ey}; });
+  function draw(){
+    setH(cv, 380, 330);
+    const {ctx, w, h} = fit(cv), X0 = 44, X1 = w - 40, Y1 = 22, Y0 = h - 38;
+    const xs = v => X0 + (v - B.x0) / (B.x1 - B.x0) * (X1 - X0), ys = v => Y0 - (v - B.y0) / (B.y1 - B.y0) * (Y0 - Y1);
+    ticksIn(B.y0, B.y1, 4).forEach(v => { hline(ctx, X0, X1, ys(v), C('--line')); txt(ctx, fmtN(v), X0 - 5, ys(v), C('--ink-3'), 'right', '10px ' + MONO, 'middle'); });
+    ticksIn(B.x0, B.x1, 5).forEach(v => txt(ctx, fmtN(v), xs(v), Y0 + 5, C('--ink-3'), 'center', '10px ' + MONO));
+    hline(ctx, X0, X1, Y0, C('--ink-3'));
+    txt(ctx, 'hours of exercise per week', (X0 + X1) / 2, Y0 + 20, C('--ink-2'), 'center', '11px ' + MONO);
+    panelTitle(ctx, 'cholesterol (mg/dL)', X0, 4);
+    const P = make(), all = slope(P), G = [0, 1, 2].map(g => slope(P.filter(p => p.g === g)));
+    const bw = G.reduce((s, q) => s + q.sxy, 0) / G.reduce((s, q) => s + q.sxx, 0), split = view === 'split';
+    ctx.save(); ctx.beginPath(); ctx.rect(X0, Y1, X1 - X0, Y0 - Y1); ctx.clip();
+    P.forEach(p => { ctx.fillStyle = C(split ? CAT[p.g] : '--accent'); ctx.globalAlpha = .75; dot(ctx, xs(p.x), ys(p.y), 3.2); });
+    ctx.globalAlpha = 1;
+    const xl = Math.min(...P.map(p => p.x)), xr = Math.max(...P.map(p => p.x)), yl = x => all.my + all.b * (x - all.mx);
+    seg(ctx, xs(xl), ys(yl(xl)), xs(xr), ys(yl(xr)), C(split ? '--ink-3' : '--accent'), split ? 1.5 : 2.5, split ? [5, 4] : null);
+    if (split) G.forEach((q, g) => {
+      const Q = P.filter(p => p.g === g), a = Math.min(...Q.map(p => p.x)), b = Math.max(...Q.map(p => p.x)), y = x => q.my + bw * (x - q.mx);
+      seg(ctx, xs(a), ys(y(a)), xs(b), ys(y(b)), C(CAT[g]), 3);
+    });
+    ctx.restore();
+    if (split) G.forEach((q, g) => {
+      const Q = P.filter(p => p.g === g), b = Math.max(...Q.map(p => p.x));
+      txt(ctx, AGE[g], Math.min(X1 + 4, xs(b) + 5), ys(q.my + bw * (b - q.mx)), C(CAT[g]), 'left', '600 11px ' + MONO, 'middle');
+    });
+    txt(ctx, 'together: ' + sgn(all.b) + ' per hour' + (split ? '   within age: ' + sgn(bw) : ''), X0 + 8, Y1 + 4, C(split ? '--ink' : '--accent'), 'left', '600 12px ' + MONO);
+    const flipped = all.b > 0;
+    rd.innerHTML = 'Everyone together: each extra hour of exercise goes with <b>' + sgn(all.b) + '</b> mg/dL of cholesterol. ' +
+      (split ? 'Within each age group: <b>' + sgn(bw) + '</b>. ' : 'Split by age to see the within-group trend. ') +
+      (flipped ? '<span class="warn">The pooled trend has the wrong sign.</span>' : all.b > bw + 1 ? 'The pooled trend is weaker than the truth, but not yet reversed.' : '<span class="ok">No lurking variable to speak of: the two agree.</span>');
+  }
+  bindRange($('#spK'), $('#spKo'), v => { k = v; draw(); }, v => Math.round(v * 100) + '%');
+  pickBtns('sp', v => { view = v; draw(); });
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- causal diagram ---------- */
+(function(){
+  const cv = $('#dagChart'), rd = $('#dagRead');
+  let xz = 'zx', zy = 'zy';
+  const STORY = {
+    'zx,zy': {k: 'conf', X: 'exercise', Z: 'age', Y: 'cholesterol',
+      say: '<b>Z is a confounder.</b> It pushes on both X and Y, so the pooled data mixes X’s effect with Z’s through the back path X ← Z → Y. <span class="ok">Fair comparison: split by Z.</span>'},
+    'xz,zy': {k: 'med', X: 'sex', Z: 'department', Y: 'admitted',
+      say: '<b>Z is a mediator:</b> part of X’s effect travels through it. <span class="ok">Pooled</span> gives X’s total effect, both routes; <span class="ok">split</span> gives only the direct route, X → Y. Pick the one that matches your question.'},
+    'xz,yz': {k: 'col', X: 'smoking', Z: 'in hospital', Y: 'lung disease',
+      say: '<b>Z is a collider:</b> X and Y both cause it. <span class="ok">Fair comparison: pooled.</span> <span class="warn">Splitting by Z</span> (studying only hospital patients) creates a link between X and Y that isn’t there.'},
+    'zx,yz': {k: 'loop', X: 'X', Z: 'Z', Y: 'Y',
+      say: '<span class="warn">That’s a loop:</span> X → Y → Z → X, so each would cause itself. A causal diagram can’t have one. Flip an arrow.'}
+  };
+  function arrow(ctx, a, b, r, color, lw, dash){
+    const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L;
+    const sx = a.x + ux * r, sy = a.y + uy * r, ex = b.x - ux * (r + 2), ey = b.y - uy * (r + 2);
+    seg(ctx, sx, sy, ex - ux * 6, ey - uy * 6, color, lw, dash);
+    ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(ex, ey);
+    ctx.lineTo(ex - ux * 11 - uy * 5.5, ey - uy * 11 + ux * 5.5); ctx.lineTo(ex - ux * 11 + uy * 5.5, ey - uy * 11 - ux * 5.5); ctx.closePath(); ctx.fill();
+  }
+  function draw(){
+    const {ctx, w, h} = fit(cv), S = STORY[xz + ',' + zy], r = 22, cx = w / 2, sp = Math.min(w * .32, 200);
+    const N = {X: {x: cx - sp, y: h - 62}, Y: {x: cx + sp, y: h - 62}, Z: {x: cx, y: 46}};
+    const side = S.k === 'conf' || S.k === 'loop' ? C('--zero') : S.k === 'med' ? C('--cat-2') : C('--ink-2');
+    arrow(ctx, N.X, N.Y, r, C('--accent'), 3);
+    if (xz === 'zx') arrow(ctx, N.Z, N.X, r, side, 2, S.k === 'conf' ? [6, 4] : null); else arrow(ctx, N.X, N.Z, r, side, 2);
+    if (zy === 'zy') arrow(ctx, N.Z, N.Y, r, side, 2, S.k === 'conf' ? [6, 4] : null); else arrow(ctx, N.Y, N.Z, r, side, 2);
+    Object.keys(N).forEach(n => {
+      const p = N[n], c = n === 'Z' ? C('--ink-2') : C('--accent');
+      ctx.fillStyle = C('--surface'); ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, TAU); ctx.fill();
+      ring(ctx, p.x, p.y, r, c, 2);
+      if (n === 'Z' && S.k === 'col') { ctx.setLineDash([3, 3]); ring(ctx, p.x, p.y, r + 6, C('--zero'), 1.5); ctx.setLineDash([]); }
+      txt(ctx, n, p.x, p.y, c, 'center', '600 16px ' + MONO, 'middle');
+      if (S.k !== 'loop') txt(ctx, S[n], p.x, n === 'Z' ? p.y - r - 18 : p.y + r + 8, C('--ink-2'), 'center', '12px ' + MONO, n === 'Z' ? 'top' : 'top');
+    });
+    txt(ctx, 'effect we want', (N.X.x + N.Y.x) / 2, N.X.y - 16, C('--accent'), 'center', '10px ' + MONO, 'bottom');
+    if (S.k === 'conf') txt(ctx, 'back path', N.X.x + (N.Z.x - N.X.x) * .5 - 14, (N.X.y + N.Z.y) / 2, C('--zero'), 'right', '10px ' + MONO, 'middle');
+    if (S.k === 'med') txt(ctx, 'indirect route', N.X.x + (N.Z.x - N.X.x) * .5 - 14, (N.X.y + N.Z.y) / 2, C('--cat-2'), 'right', '10px ' + MONO, 'middle');
+    rd.innerHTML = S.say;
+  }
+  pickBtns('xz', v => { xz = v; draw(); });
+  pickBtns('zy', v => { zy = v; draw(); });
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- randomized vs observational ---------- */
+(function(){
+  const cv = $('#rtChart'), rd = $('#rtRead'), R = rng(1954), LO = -8, HI = 8, BW = .5, NB = (HI - LO) / BW;
+  let obs = [], rct = [], timer = 0;
+  function study(coin){
+    const P = [];
+    for (let g = 0; g < 3; g++) for (let i = 0; i < 30; i++) {
+      const x = coin ? Math.max(.2, (R() < .5 ? 2 : 10) + gs(R)) : Math.max(.2, 4 + 3.5 * g + 1.4 * gs(R));
+      P.push({x, y: 190 + 40 * g - 4 * (x - 4) + 8 * gs(R)});
+    }
+    return slope(P).b;
+  }
+  const bins = A => { const c = Array(NB).fill(0); A.forEach(v => { const i = Math.floor((v - LO) / BW); if (i >= 0 && i < NB) c[i]++; }); return c; };
+  const mean = A => A.reduce((s, v) => s + v, 0) / A.length;
+  function draw(){
+    const {ctx, w, h} = fit(cv), X0 = 40, X1 = w - 10, Y1 = 22, Y0 = h - 36;
+    const co = bins(obs), cr = bins(rct), ym = Math.max(10, ...co, ...cr) * 1.1;
+    const xs = v => X0 + (v - LO) / (HI - LO) * (X1 - X0), ys = v => Y0 - v / ym * (Y0 - Y1);
+    ticksIn(0, ym, 3).forEach(v => { hline(ctx, X0, X1, ys(v), C('--line')); txt(ctx, fmtN(v), X0 - 5, ys(v), C('--ink-3'), 'right', '10px ' + MONO, 'middle'); });
+    ticksIn(LO, HI, 8).forEach(v => txt(ctx, (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v), xs(v), Y0 + 5, C('--ink-3'), 'center', '10px ' + MONO));
+    hline(ctx, X0, X1, Y0, C('--ink-3'));
+    txt(ctx, 'slope found by the study (mg/dL per hour of exercise)', (X0 + X1) / 2, Y0 + 20, C('--ink-2'), 'center', '11px ' + MONO);
+    panelTitle(ctx, 'number of studies', X0, 4);
+    [[co, '--zero'], [cr, '--one']].forEach(([c, col]) => {
+      ctx.fillStyle = C(col); ctx.globalAlpha = .7;
+      c.forEach((n, i) => { if (n) ctx.fillRect(xs(LO + i * BW) + 1, ys(n), xs(LO + BW) - xs(LO) - 2, Y0 - ys(n)); });
+      ctx.globalAlpha = 1;
+    });
+    vline(ctx, xs(-4), Y1, Y0, C('--ink'), null, 2);
+    if (!obs.length) txt(ctx, 'press Run', (X0 + X1) / 2, (Y0 + Y1) / 2, C('--ink-3'), 'center', '12px ' + MONO, 'middle');
+    rd.innerHTML = obs.length
+      ? obs.length + ' of each. Observational studies average <b>' + sgn(mean(obs)) + '</b>; coin-flip trials average <b>' + sgn(mean(rct)) + '</b>. The truth is <b>−4.0</b>.'
+      : 'Each study: 90 people, 30 per age group, one pooled slope.';
+  }
+  function run(){
+    clearInterval(timer);
+    obs = []; rct = [];
+    const add = n => { for (let i = 0; i < n && obs.length < 200; i++) { obs.push(study(false)); rct.push(study(true)); } draw(); };
+    if (RM) { add(200); return; }
+    timer = setInterval(() => { add(5); if (obs.length >= 200) clearInterval(timer); }, 30);
+  }
+  $('#rtGo').addEventListener('click', run);
+  $('#rtReset').addEventListener('click', () => { clearInterval(timer); obs = []; rct = []; draw(); });
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- quiz ---------- */
+(function(){
+  const Q = [
+    {s: 'Predict: a hospital compares two treatments for kidney stones. Treatment A succeeds more often than B for small stones, and also for large stones. Doctors gave A mostly to large stones, which are harder to treat. Over all patients, which will look better?',
+      o: ['A, since it wins in both groups', 'B', 'They must come out equal'], a: 1,
+      e: 'B can look better overall, because A’s patients were mostly the hard cases. In the 1986 study, open surgery won for small (93% vs 87%) and large stones (73% vs 69%) but lost overall (78% vs 83%).'},
+    {s: 'Which reading of the Berkeley data is <em>wrong</em>?',
+      o: ['Overall, men were admitted at a higher rate than women.', 'In most of the six large departments, women were admitted at a rate at least as high as men’s.', 'Since the overall rates differ by 15 points, at least one department must have favored men strongly.', 'Women applied more often to departments that admitted few applicants.'], a: 2,
+      e: 'The overall gap needs no department to favor men. It comes from the mix: women applied mostly to hard departments, men mostly to easy ones.'},
+    {s: 'Age drives both how much people exercise and their cholesterol. To learn what exercise itself does to cholesterol from survey data, you should…',
+      o: ['use the trend in everyone together, since it uses all the data', 'compare people within the same age group', 'give up; survey data can never say anything'], a: 1,
+      e: 'Age is a confounder: it causes both. Comparing within age groups removes its path; the pooled trend can even have the wrong sign.'},
+    {s: 'Sex influenced which department people applied to, and department influenced admission. Splitting by department answers which question?',
+      o: ['Did being a woman change your chances by any route at all?', 'Did departments treat equally placed men and women alike?', 'Did women choose their departments freely?'], a: 1,
+      e: 'Department is a mediator. Splitting removes the route through it, leaving the direct effect: what the departments did with the applicants they got. The pooled numbers answer the first question.'},
+    {s: 'A study of hospital patients only finds that two conditions are negatively related, though they are unrelated in the population. Both conditions send people to hospital. What went wrong?',
+      o: ['Too few patients', 'Selecting on hospital stay, a variable both conditions cause, created the link', 'Hospital stay is a confounder that should have been split on'], a: 1,
+      e: 'Being in hospital is a collider. Restricting to one level of it makes the two causes look related. The fix is not to split or select on it.'},
+    {s: 'Why doesn’t a randomized trial need to split its treatment comparison by age, sex or income?',
+      o: ['Trials are always larger than surveys', 'A coin decides the treatment, so nothing else, measured or not, can influence who gets it', 'Trials only enroll people of one age'], a: 1,
+      e: 'Randomization cuts every arrow into the treatment. Lurking variables still add noise to the outcome, but they can no longer push the comparison one way.'}
+  ];
+  XP.quiz(Q);
+})();
+})();
+</script>
+</body>
+</html>

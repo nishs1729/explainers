@@ -174,7 +174,7 @@ window.EXPLAINERS = {
           "id": "regression",
           "title": "Relationships and regression",
           "blurb": "How one quantity moves with another, and how to tell when it really does. Every slope is shown with its bootstrap and shuffle counterparts.",
-          "topics": ["correlation", "least-squares", "regression-to-mean", "slope-inference", "multiple-regression"]
+          "topics": ["correlation", "least-squares", "regression-to-mean", "slope-inference", "multiple-regression", "simpsons-paradox"]
         }
       ],
       "topics": [
@@ -445,6 +445,15 @@ window.EXPLAINERS = {
           "path": "statistics/multiple-regression.html",
           "summary": "Ice cream sales predict drownings at 0.13 per thousand cones. Hold temperature fixed and it falls to 0.006. Turn a fitted plane in 3-D, slice it, toggle Galton's parents and sex in and out, and watch collinearity smear two coefficients along a diagonal.",
           "tags": ["regression", "confounding", "partial slopes", "collinearity", "dummy variables"],
+          "preview": { "select": "#heroPlay", "click": ["#heroGo"] }
+        },
+        {
+          "id": "simpsons-paradox",
+          "title": "Simpson's paradox",
+          "short": "Simpson's paradox",
+          "path": "statistics/simpsons-paradox.html",
+          "summary": "Berkeley, 1973: men admitted at 44%, women at 35%. Split by department and the gap vanishes, even tilts toward women. Split data by group, slide a lurking variable until the trend flips, draw causal arrows, and watch coin-flip trials land on the truth.",
+          "tags": ["Simpson's paradox", "confounding", "causal diagrams", "randomization", "Berkeley admissions"],
           "preview": { "select": "#heroPlay", "click": ["#heroGo"] }
         }
       ]
