@@ -174,7 +174,7 @@ window.EXPLAINERS = {
           "id": "regression",
           "title": "Relationships and regression",
           "blurb": "How one quantity moves with another, and how to tell when it really does. Every slope is shown with its bootstrap and shuffle counterparts.",
-          "topics": ["correlation", "least-squares", "regression-to-mean"]
+          "topics": ["correlation", "least-squares", "regression-to-mean", "slope-inference"]
         }
       ],
       "topics": [
@@ -428,6 +428,15 @@ window.EXPLAINERS = {
           "summary": "The top 10% on one test score lower on the next, with no one getting worse. Pick the extremes and you pick their luck too. Galton saw it in 1886: tall parents' sons kept only about two-thirds of the lead. See why praise seems to backfire.",
           "tags": ["regression to the mean", "Galton", "control group", "skill and luck", "selection"],
           "preview": { "select": "#heroPlay", "click": ["#heroDown"] }
+        },
+        {
+          "id": "slope-inference",
+          "title": "Is the slope real?",
+          "short": "Is the slope real?",
+          "path": "statistics/slope-inference.html",
+          "summary": "Is a trend real or a line through noise? Spot Galton's real sons among 19 shuffled decoys, watch bootstrap lines fan out to a 0.3–1.2 range for a 0.70 slope, see shuffles give p ≈ 0.011, and learn why prediction bands never shrink below ±4.5 inches.",
+          "tags": ["regression", "bootstrap", "permutation test", "confidence bands", "residuals"],
+          "preview": { "select": "#heroPlay", "click": ["#heroGo"] }
         }
       ]
     },

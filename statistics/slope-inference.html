@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Is the slope real? — a visual introduction</title>
+<script>try{var t=localStorage.getItem('xp-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/explainer.css">
+<style>
+/* page 29 */
+.sw.box{width:12px;height:10px;border-radius:2px;opacity:.6}
+</style>
+<script src="../assets/catalog.js" defer></script>
+<script src="../assets/site.js" defer></script>
+</head>
+<body>
+<main>
+
+<header class="hero">
+  <p class="kicker">A visual introduction</p>
+  <h1>Is the slope real?</h1>
+  <p class="lede">Draw a line through any cloud of dots and it will tilt one way or the other. Here are 30 sons picked at random from Francis Galton’s family records of the 1880s, each plotted against his parents’ average height. The line through them rises 0.70 inches for every inch of parent. Is that trend real, or a line drawn through noise?</p>
+  <div class="hero-play" id="heroPlay">
+    <p class="ask">One of these 20 plots is the real 30 sons. In the other 19, the sons’ heights were shuffled at random among the families, so any slope there is pure chance. Click the one you think is real.</p>
+    <canvas id="heroChart" class="pick" tabindex="0" style="height:360px" role="img" aria-label="A line-up of 20 small scatterplots, each with a fitted line. One shows Galton's real sons against their parents' average height; the other 19 show the same heights shuffled among families. Clicking a panel reveals which one is real."></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--ink-2)"></i><span>a panel (real or shuffled)</span></span>
+      <span><i class="sw line" style="background:var(--accent)"></i><span>the real sons (after the reveal)</span></span>
+      <span><i class="sw line" style="background:var(--zero)"></i><span>a wrong pick</span></span>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="heroGo">Show the real one</button>
+      <button class="btn" id="heroAgain">New line-up</button>
+    </div>
+    <p class="hint" id="heroHint" aria-live="polite">Keyboard: focus the plots, move with the arrow keys, press Enter to pick.</p>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#bootstrap-the-line">Bootstrap the line</a></li>
+    <li><a href="#shuffle-y">Shuffle y</a></li>
+    <li><a href="#the-formula-shortcut">The formula shortcut</a></li>
+    <li><a href="#prediction-vs-confidence">Prediction vs confidence bands</a></li>
+    <li><a href="#residual-checks">Residual checks</a></li>
+    <li><a href="#uses">Where you will meet it</a></li>
+  </ol>
+</nav>
+
+<!-- 1 -->
+<section id="bootstrap-the-line">
+  <div class="secnum">01</div>
+  <h2>Bootstrap the line</h2>
+  <p>The 30 sons give a slope of 0.70: each extra inch of parental height goes with about 0.7 of an inch more son. A different 30 sons would give a different line. Nobody can go back to 1880s London for more families, but the <a href="bootstrap.html">bootstrap</a> fakes it. Draw 30 sons from these 30 <em>with replacement</em> (some twice, some not at all), fit the least-squares line, and repeat. Each resampled line is one the data could just as easily have produced.</p>
+  <p>Before you run it, commit to a guess. Set the gold bracket to the range you think holds the middle 95% of those slopes, then add lines.</p>
+
+  <div class="widget">
+    <p class="widget-title">★ The line fan</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Simulation">
+        <button class="btn on" data-fm="boot" aria-pressed="true">bootstrap (resample sons)</button>
+        <button class="btn" data-fm="shuf" aria-pressed="false">shuffle y (chance alone)</button>
+      </div>
+      <label class="ctrl">your 95% guess: 0.70 <input type="range" id="fanGuess" min="0.05" max="1" step="0.05" value="0.2"><output id="fanGuessOut"></output></label>
+    </div>
+    <div class="controls">
+      <button class="btn" id="fanOne">+1</button>
+      <button class="btn" id="fanMany">+100</button>
+      <button class="btn primary" id="fanRun">Run</button>
+      <button class="btn" id="fanReset">Clear</button>
+      <button class="btn" id="fanFormula" aria-pressed="false">Overlay the formula</button>
+    </div>
+    <canvas id="fanChart" style="height:380px" role="img" aria-label="Left: the 30 sons with their fitted line and a fan of resampled lines. Right: a histogram of the resampled slopes building up, with the observed slope 0.70 marked and the reader's guessed range in gold."></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--accent)"></i><span>a son; observed slope</span></span>
+      <span><i class="sw line" style="background:var(--ink-3)"></i><span>simulated lines and slopes</span></span>
+      <span><i class="sw box" style="background:var(--gold)"></i><span>your guess</span></span>
+      <span><i class="sw line" style="background:var(--ink)"></i><span>formula (when on)</span></span>
+    </div>
+    <div class="readout" id="fanRead" aria-live="polite"></div>
+  </div>
+
+  <p>After a few hundred lines the fan is pinched in the middle and flares at the ends. Every least-squares line passes through the point of averages (from <a href="least-squares.html">Least squares</a>), and the averages barely move from one resample to the next. What moves is the tilt. The middle 95% of the bootstrap slopes runs from about 0.3 to 1.2, and that is the interval. These 30 sons are consistent with anything from a third of an inch to over an inch of son per inch of parent. How much the slope wobbles from sample to sample is its <strong>standard error</strong>, about 0.22 by the bootstrap.</p>
+  <p>Was your bracket wide enough? Most people guess too narrow, because the dots look like they pin the line down. The slope from all 481 sons in the records is 0.71, well inside the interval. But a different 30 sons could easily have said 0.4, or 1.1.</p>
+</section>
+
+<!-- 2 -->
+<section id="shuffle-y">
+  <div class="secnum">02</div>
+  <h2>Shuffle y</h2>
+  <p>The bootstrap asks how much the slope wobbles. A test asks a different question: could a slope this steep come from no relationship at all? Build that world, as in <a href="permutation-tests.html">Shuffling to test</a>. Keep the 30 parental heights and the 30 son heights, but deal the sons out to the families at random. Any link between parent and son is destroyed, and the spread of each is left exactly as it was. Fit a line, record its slope, repeat. These are the 19 decoys in the line-up at the top.</p>
+  <p>Switch the fan above to <em>shuffle y</em>. Now the lines pivot around a flat middle, tipping up and down by chance. Their slopes pile up around 0, typically about 0.28 either way. A slope as steep as 0.70, up or down, turns up about once in 90 shuffles, so <em>p</em> ≈ 0.011. The world of “parents and sons unrelated” is the <strong>null hypothesis</strong>, and it is a poor explanation of these 30 families.</p>
+  <div class="callout">Two simulations, two questions. The <b>bootstrap</b> is centered on the slope you got and gives a range. The <b>shuffle</b> is centered on zero and gives a <em>p</em>-value. The line-up is the shuffle test done by eye: if you pick the real panel out of 20 on your first try, chance alone would manage that 1 time in 20, which is <em>p</em> = 0.05.</div>
+</section>
+
+<!-- 3 -->
+<section id="the-formula-shortcut">
+  <div class="secnum">03</div>
+  <h2>The formula shortcut</h2>
+  <p>Before computers, nobody drew a thousand resamples. A formula predicts the wobble from the one sample:</p>
+  <div class="mathbox">SE(slope) = <em>s</em> / √Σ(<em>x</em> − <em>x̄</em>)²</div>
+  <p>where <em>s</em> is the typical size of a miss: the residuals squared, added up, divided by <em>n</em> − 2, square-rooted. Read it as a lever. The slope wobbles more when the dots scatter widely around the line (big <em>s</em>), and less when the <em>x</em> values are spread out (big sum), because a long lever is hard to tilt. More data grows the sum, so the SE shrinks like 1/√<em>n</em>.</p>
+  <p>For the 30 sons: <em>s</em> = 2.34 inches, Σ(<em>x</em> − <em>x̄</em>)² = 82.8, so SE = 2.34 / √82.8 = 0.257. The test statistic is <em>t</em> = slope / SE = 0.70 / 0.257 = 2.71, compared against <a href="student-t.html">Student’s <em>t</em></a> with <em>n</em> − 2 = 28 degrees of freedom (two numbers, intercept and slope, were fitted from the data). That gives <em>p</em> = 0.011, the same as the shuffle. The 95% interval is 0.70 ± 2.05 × 0.257, or 0.17 to 1.22.</p>
+  <p>Press <em>Overlay the formula</em> in the fan. In both modes the <em>t</em> curve sits on the histogram the simulation built.</p>
+  <div class="table-wrap"><table class="summary">
+    <tr><th>method</th><th>how much the slope wobbles</th><th>95% range</th><th>p (slope = 0)</th></tr>
+    <tr><td>bootstrap</td><td>≈ 0.22</td><td>≈ 0.30 to 1.16</td><td>—</td></tr>
+    <tr><td>shuffle</td><td>—</td><td>—</td><td>≈ 0.011</td></tr>
+    <tr><td>formula (<em>t</em>, 28 df)</td><td>0.257</td><td>0.17 to 1.22</td><td>0.011</td></tr>
+  </table></div>
+  <p class="cap">Bootstrap figures from 20,000 resamples; your run will differ slightly.</p>
+  <p>The two intervals differ by about 15% in width, which is normal at <em>n</em> = 30. The formula assumes the scatter around the line is equally wide everywhere; the percentile bootstrap assumes nothing about that, but tends to run a little narrow with small samples. When they disagree badly, the residual plot in section 5 usually says why.</p>
+</section>
+
+<!-- 4 -->
+<section id="prediction-vs-confidence">
+  <div class="secnum">04</div>
+  <h2>Prediction vs confidence bands</h2>
+  <p>Take parents who average 72 inches. Two questions sound alike. Where is the <em>average</em> son of such parents? And how tall will the <em>next</em> such son be? The first is about the line; the second is about one person.</p>
+  <p>The <strong>confidence band</strong> answers the first. It is the fan from section 1, cut at its 95% edges: narrowest at the average parent, flaring toward the ends where the tilt matters most. The <strong>prediction band</strong> answers the second. It adds the son’s own scatter around the line, which no amount of data removes. Move the slider to all 481 sons.</p>
+
+  <div class="widget">
+    <p class="widget-title">Band explorer</p>
+    <div class="controls">
+      <label class="ctrl">sons in the sample <input type="range" id="bandN" min="5" max="481" step="1" value="30"><output id="bandNOut"></output></label>
+      <button class="btn" id="bandNew">New sample</button>
+    </div>
+    <canvas id="bandChart" style="height:380px" role="img" aria-label="A scatter of sampled sons with the fitted line, a shaded 95% confidence band for the line and dashed 95% prediction bands for a single son. As the sample grows the confidence band shrinks to a thin sleeve while the prediction band stays about 9 inches wide."></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--accent)"></i><span>a sampled son</span></span>
+      <span><i class="sw box" style="background:var(--accent)"></i><span>95% confidence band (the line)</span></span>
+      <span><i class="sw dash" style="border-color:var(--ink-2)"></i><span>95% prediction band (one son)</span></span>
+      <span><i class="sw dash" style="border-color:var(--ink-3)"></i><span>line from all 481 sons</span></span>
+    </div>
+    <div class="readout" id="bandRead" aria-live="polite"></div>
+  </div>
+
+  <div class="mathbox">confidence half-width at <em>x</em> = <em>t</em> × <em>s</em> × √( 1/<em>n</em> + (<em>x</em> − <em>x̄</em>)² / Σ(<em>x</em> − <em>x̄</em>)² )<br>prediction half-width at <em>x</em> = <em>t</em> × <em>s</em> × √( <b>1</b> + 1/<em>n</em> + (<em>x</em> − <em>x̄</em>)² / Σ(<em>x</em> − <em>x̄</em>)² )</div>
+  <p>The only difference is the bold 1: one more son’s worth of scatter. As <em>n</em> grows, everything else under the root goes to zero and the confidence band collapses onto the line. The prediction band can never get narrower than about ±1.96 × 2.3 ≈ ±4.5 inches, because sons of the same parents really do differ by that much. Quoting the confidence band when someone asks about one person is a common way to sound far more certain than the data allow.</p>
+</section>
+
+<!-- 5 -->
+<section id="residual-checks">
+  <div class="secnum">05</div>
+  <h2>Residual checks</h2>
+  <p>Every method so far trusts something. All of them trust that a straight line is a fair summary. The formula also trusts that the scatter around the line is equally wide everywhere and that each point is independent of the others. The quickest check is to plot the <strong>residuals</strong> (each point’s miss, actual minus line) against <em>x</em>. If the line is a fair summary, they form a shapeless band around zero. Galton’s sons do. The other three datasets are made up to show what failure looks like.</p>
+
+  <div class="widget">
+    <p class="widget-title">What the residuals say</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Dataset">
+        <button class="btn on" data-rc="galton" aria-pressed="true">Galton’s 30 sons</button>
+        <button class="btn" data-rc="curve" aria-pressed="false">a curve</button>
+        <button class="btn" data-rc="funnel" aria-pressed="false">a funnel</button>
+        <button class="btn" data-rc="outlier" aria-pressed="false">an outlier</button>
+      </div>
+    </div>
+    <canvas id="resChart" style="height:420px" role="img" aria-label="Top: a scatterplot with its fitted line. Bottom: the residuals plotted against x around a zero line. Four datasets: Galton's sons, a curved pattern, a funnel whose spread grows with x, and one far-out point."></canvas>
+    <div class="readout" id="resRead" aria-live="polite"></div>
+  </div>
+
+  <ul class="facts">
+    <li><b>A curve.</b> The residuals make a U. The slope is near zero and <em>p</em> is large, yet <em>y</em> depends strongly on <em>x</em>. A flat slope means “no straight-line trend,” not “no relationship.”</li>
+    <li><b>A funnel.</b> The scatter widens with <em>x</em>. The slope is still a fair estimate, but the formula’s SE averages the narrow end with the wide end and comes out too small. Bootstrapping whole (<em>x</em>, <em>y</em>) pairs carries the funnel along and gives a more honest, wider range.</li>
+    <li><b>An outlier.</b> One point far out to the side acts like a hand on the end of the lever. Fitting with and without it shows how much one point is deciding.</li>
+    <li><b>Points that are not independent.</b> No residual plot shows this one. Brothers share parents, so Galton’s 481 sons are really 205 families; neighboring years in a time series share weather and economy. Treating them as independent makes every method above too confident. Resample whole families (or blocks of years), not individual points.</li>
+  </ul>
+</section>
+
+<!-- 6 -->
+<section id="uses">
+  <div class="secnum">06</div>
+  <h2>Where you will meet it</h2>
+  <div class="cards">
+    <div class="card"><h4>Dose and response</h4><p>Does each extra milligram lower blood pressure further? The slope’s interval, not the line alone, says whether the effect is clearly above zero and how large it could be.</p></div>
+    <div class="card"><h4>Economics</h4><p>The slope of earnings on years of schooling is a classic regression. Funnels are the rule in money data, so economists routinely report robust standard errors that don’t assume equal scatter.</p></div>
+    <div class="card"><h4>Climate trends</h4><p>A warming rate per decade comes with an interval. Neighboring years are not independent, so honest intervals resample blocks of years or correct the formula for it.</p></div>
+    <div class="card"><h4>Lab calibration</h4><p>A calibration line turns an instrument reading into a concentration. How precise one new reading is comes from the prediction band, not the confidence band.</p></div>
+    <div class="card"><h4>Is this chart real?</h4><p>The line-up from the top of this page is a published method for testing a pattern you spotted by eye: hide the real plot among decoys and see if someone else can find it.</p></div>
+  </div>
+
+  <h3>Check yourself</h3>
+  <div class="widget">
+    <div class="quiz" id="quiz"></div>
+    <div class="readout" id="quizScore" style="margin-top:10px" aria-live="polite"></div>
+  </div>
+
+  <p>Sources: Francis Galton, “Regression towards mediocrity in hereditary stature,” <em>Journal of the Anthropological Institute</em> 15 (1886); heights as transcribed by James Hanley, “Transmuting women into men,” <em>The American Statistician</em> 58 (2004), the GaltonFamilies dataset (481 sons in 205 families; mid-parent = (father + 1.08 × mother) / 2); Bradley Efron, “Bootstrap methods: another look at the jackknife,” <em>Annals of Statistics</em> 7 (1979); Bradley Efron and Robert Tibshirani, <em>An Introduction to the Bootstrap</em> (1993), chapter 9 on regression; Andreas Buja and colleagues, “Statistical inference for exploratory data analysis and model diagnostics,” <em>Philosophical Transactions of the Royal Society A</em> 367 (2009), for the line-up; David Freedman, Robert Pisani and Roger Purves, <em>Statistics</em>, 4th ed. (2007), chapters on regression; Allen Downey, “There is only one test” (2011). The 30 sons are a fixed random draw from the 481; all figures for them were computed on this page’s data.</p>
+  <p>Next, what happens when two things could explain the outcome at once, and how to hold one still while you look at the other: <strong>Multiple regression</strong> (coming soon).</p>
+</section>
+</main>
+
+<script src="../assets/explainer.js"></script>
+<script src="../assets/datasets.js"></script>
+<script>
+(function(){
+'use strict';
+const {$, C, clamp, MONO, RM, fit, redraws, bindRange, pickBtns, dot, vline, seg, txt, panelTitle, hline, ticksIn, setH, rng, ibeta, lgam, fmtN} = XP.lib;
+const {SONS} = XP.data;
+
+/* ---------- shared: fits, t distribution, panels ---------- */
+function fitL(P){
+  const n = P.length; let mx = 0, my = 0;
+  P.forEach(p => { mx += p.x; my += p.y; }); mx /= n; my /= n;
+  let sxx = 0, sxy = 0, syy = 0;
+  P.forEach(p => { sxx += (p.x - mx) ** 2; sxy += (p.x - mx) * (p.y - my); syy += (p.y - my) ** 2; });
+  const b = sxx > 1e-12 ? sxy / sxx : 0, a = my - b * mx;
+  let rss = 0; P.forEach(p => { rss += (p.y - a - b * p.x) ** 2; });
+  const s = Math.sqrt(rss / Math.max(1, n - 2));
+  return {n, a, b, mx, my, sxx, s, se: s / Math.sqrt(sxx), r: sxy / Math.sqrt(sxx * syy)};
+}
+function pick(seed, n){
+  const R = rng(seed), I = new Set();
+  while (I.size < n) I.add(Math.floor(R() * SONS.length));
+  return [...I].map(i => ({x: SONS[i].mp, y: SONS[i].h}));
+}
+function shuffleY(P, R){
+  const ys = P.map(p => p.y);
+  for (let k = ys.length - 1; k > 0; k--) { const j = Math.floor(R() * (k + 1)); [ys[k], ys[j]] = [ys[j], ys[k]]; }
+  return P.map((p, k) => ({x: p.x, y: ys[k]}));
+}
+const resample = (P, R) => P.map(() => P[Math.floor(R() * P.length)]);
+const nrm = R => Math.sqrt(-2 * Math.log(1 - R())) * Math.cos(2 * Math.PI * R());
+function tcdf(t, df){ const p = 0.5 * ibeta(df / (df + t * t), df / 2, 0.5); return t > 0 ? 1 - p : p; }
+function tq(p, df){ let lo = 0, hi = 60; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (tcdf(m, df) < p) lo = m; else hi = m; } return (lo + hi) / 2; }
+const tpdf = (t, df) => Math.exp(lgam((df + 1) / 2) - lgam(df / 2) - 0.5 * Math.log(df * Math.PI) - (df + 1) / 2 * Math.log(1 + t * t / df));
+const f2 = v => (Math.abs(v) < 0.005 ? 0 : v).toFixed(2);
+
+const P30 = pick(36, 30), F30 = fitL(P30), ALL = fitL(SONS.map(s => ({x: s.mp, y: s.h})));
+const SB = {x0: 64, x1: 72.5, y0: 61.5, y1: 75.5};   // scatter bounds for the 30 sons
+
+function mapper(r, B){
+  return {xs: v => r.x0 + (v - B.x0) / (B.x1 - B.x0) * (r.x1 - r.x0), ys: v => r.y0 - (v - B.y0) / (B.y1 - B.y0) * (r.y0 - r.y1)};
+}
+function axes(ctx, r, B, M, o){
+  o = o || {}; const g = C('--line'), ink = C('--ink-3'), F = o.fmt || fmtN;
+  ticksIn(B.y0, B.y1, o.ny || 4).forEach(v => { const y = M.ys(v); hline(ctx, r.x0, r.x1, y, g); txt(ctx, F(v), r.x0 - 5, y, ink, 'right', '10px ' + MONO, 'middle'); });
+  ticksIn(B.x0, B.x1, o.nx || 5).forEach(v => txt(ctx, F(v), M.xs(v), r.y0 + 5, ink, 'center', '10px ' + MONO));
+  hline(ctx, r.x0, r.x1, r.y0, ink);
+  if (o.xl) txt(ctx, o.xl, (r.x0 + r.x1) / 2, r.y0 + 19, C('--ink-2'), 'center', '11px ' + MONO);
+}
+function clip(ctx, r){ ctx.save(); ctx.beginPath(); ctx.rect(r.x0, r.y1, r.x1 - r.x0, r.y0 - r.y1); ctx.clip(); }
+function lineIn(ctx, r, M, B, a, b, color, lw, alpha, dash){
+  clip(ctx, r); seg(ctx, M.xs(B.x0), M.ys(a + b * B.x0), M.xs(B.x1), M.ys(a + b * B.x1), color, lw, dash, alpha); ctx.restore();
+}
+
+/* ---------- hero: line-up ---------- */
+(function(){
+  const cv = $('#heroChart'), hint = $('#heroHint');
+  let round = 0, panels = [], real = 0, chosen = -1, cursor = -1, shown = false, cells = [], hits = 0, tries = 0;
+  function build(){
+    const R = rng(500 + round); real = Math.floor(R() * 20); panels = [];
+    for (let i = 0; i < 20; i++) { const P = i === real ? P30 : shuffleY(P30, R); panels.push({P, f: fitL(P)}); }
+    chosen = -1; cursor = -1; shown = false;
+  }
+  function draw(){
+    setH(cv, 360, 520);
+    const {ctx, w, h} = fit(cv), cols = w < 560 ? 4 : 5, rows = 20 / cols, gw = w / cols, gh = h / rows;
+    cells = [];
+    for (let i = 0; i < 20; i++) { const c = i % cols, rr = Math.floor(i / cols); cells.push({x0: c * gw + 5, x1: (c + 1) * gw - 5, y1: rr * gh + 17, y0: (rr + 1) * gh - 5}); }
+    cells.forEach((r, i) => {
+      const M = mapper(r, SB), p = panels[i], isReal = shown && i === real, col = isReal ? C('--accent') : C('--ink-2');
+      let edge = C('--line'), lw = 1;
+      if (i === chosen && shown) { edge = i === real ? C('--one') : C('--zero'); lw = 2.5; }
+      else if (isReal) { edge = C('--accent'); lw = 2; }
+      else if (i === cursor) { edge = C('--gold'); lw = 2; }
+      ctx.strokeStyle = edge; ctx.lineWidth = lw; ctx.strokeRect(r.x0 + .5, r.y1 + .5, r.x1 - r.x0 - 1, r.y0 - r.y1 - 1);
+      txt(ctx, String(i + 1), r.x0 + 1, r.y1 - 14, C('--ink-3'), 'left', '10px ' + MONO);
+      if (shown) txt(ctx, 'slope ' + f2(p.f.b), r.x1 - 1, r.y1 - 14, isReal ? C('--accent') : C('--ink-3'), 'right', '10px ' + MONO);
+      ctx.fillStyle = col; ctx.globalAlpha = .75;
+      p.P.forEach(q => dot(ctx, M.xs(q.x), M.ys(q.y), 1.8));
+      ctx.globalAlpha = 1;
+      lineIn(ctx, r, M, SB, p.f.a, p.f.b, col, isReal ? 2.2 : 1.4);
+    });
+  }
+  function reveal(){
+    if (shown) return;
+    shown = true;
+    const steepest = Math.max(...panels.filter((_, i) => i !== real).map(p => Math.abs(p.f.b)));
+    if (chosen >= 0) {
+      tries++; if (chosen === real) hits++;
+      hint.innerHTML = (chosen === real ? '<b class="ok">Right.</b> ' : '<b class="warn">Not that one:</b> panel ' + (chosen + 1) + ' was shuffled (slope ' + f2(panels[chosen].f.b) + '). ') +
+        'The real sons are panel ' + (real + 1) + ', slope ' + f2(F30.b) + '. The steepest of the 19 shuffled panels has slope ±' + f2(steepest) + '. Your score: ' + hits + ' of ' + tries + ' line-ups.';
+    } else {
+      hint.innerHTML = 'The real sons are panel ' + (real + 1) + ', slope ' + f2(F30.b) + '. The steepest of the 19 shuffled panels has slope ±' + f2(steepest) + '. Press <b>New line-up</b> and try to find it.';
+    }
+    draw();
+  }
+  function choose(i){ if (shown || i < 0) return; chosen = i; reveal(); }
+  cv.addEventListener('pointerdown', e => {
+    const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
+    choose(cells.findIndex(r => x >= r.x0 && x <= r.x1 && y >= r.y1 - 16 && y <= r.y0));
+  });
+  cv.addEventListener('keydown', e => {
+    if (shown) return;
+    const cols = cv.getBoundingClientRect().width < 560 ? 4 : 5, k = e.key;
+    let c = cursor < 0 ? 0 : cursor;
+    if (k === 'ArrowRight') c = Math.min(19, c + 1); else if (k === 'ArrowLeft') c = Math.max(0, c - 1);
+    else if (k === 'ArrowDown') c = Math.min(19, c + cols); else if (k === 'ArrowUp') c = Math.max(0, c - cols);
+    else if (k === 'Enter' || k === ' ') { e.preventDefault(); choose(cursor < 0 ? 0 : cursor); return; }
+    else return;
+    e.preventDefault(); cursor = c; draw();
+  });
+  $('#heroGo').addEventListener('click', reveal);
+  $('#heroAgain').addEventListener('click', () => { round++; build(); hint.textContent = 'Same 30 real sons, 19 fresh shuffles, a new position. Click the real one.'; draw(); });
+  build(); draw(); redraws.push(draw);
+})();
+
+/* ---------- ★ line fan: bootstrap / shuffle ---------- */
+(function(){
+  const cv = $('#fanChart'), rd = $('#fanRead'), runB = $('#fanRun'), fB = $('#fanFormula');
+  const HB = {x0: -1, x1: 1.8}, BW = 0.04, NB = Math.round((HB.x1 - HB.x0) / BW), CAP = 5000;
+  const df = F30.n - 2, tc = tq(0.975, df);
+  const S = {boot: {sl: [], ln: [], c: new Array(NB).fill(0)}, shuf: {sl: [], ln: [], c: new Array(NB).fill(0)}};
+  let mode = 'boot', guess = 0.2, formula = false, running = false, raf = 0;
+  function add(k){
+    const st = S[mode];
+    for (let i = 0; i < k && st.sl.length < CAP; i++) {
+      const f = fitL(mode === 'boot' ? resample(P30, Math.random) : shuffleY(P30, Math.random));
+      st.sl.push(f.b); st.ln.push([f.a, f.b]); if (st.ln.length > 300) st.ln.shift();
+      const j = Math.floor((f.b - HB.x0) / BW); if (j >= 0 && j < NB) st.c[j]++;
+    }
+  }
+  function quant(a, q){ const s = a.slice().sort((x, y) => x - y); return s[clamp(Math.floor(q * (s.length - 1)), 0, s.length - 1)]; }
+  function draw(){
+    setH(cv, 380, 640);
+    const {ctx, w, h} = fit(cv), st = S[mode], N = st.sl.length, wide = w >= 640;
+    const r1 = wide ? {x0: 44, x1: w * 0.47, y1: 24, y0: h - 38} : {x0: 44, x1: w - 12, y1: 24, y0: h / 2 - 36};
+    const r2 = wide ? {x0: w * 0.47 + 46, x1: w - 12, y1: 24, y0: h - 38} : {x0: 44, x1: w - 12, y1: h / 2 + 26, y0: h - 38};
+    // scatter + fan
+    const M = mapper(r1, SB);
+    axes(ctx, r1, SB, M, {xl: "parents' average height (in)"});
+    panelTitle(ctx, '30 sons, son height (in)', r1.x0, 4);
+    st.ln.forEach(L => lineIn(ctx, r1, M, SB, L[0], L[1], C('--ink-3'), 1, RM ? .12 : .07));
+    ctx.fillStyle = C('--accent'); P30.forEach(p => dot(ctx, M.xs(p.x), M.ys(p.y), 3));
+    lineIn(ctx, r1, M, SB, F30.a, F30.b, C('--accent'), 2.5);
+    // histogram (density scale)
+    const se = F30.se, ctr = mode === 'boot' ? F30.b : 0;
+    const dens = st.c.map(c => N ? c / (N * BW) : 0), curvePk = tpdf(0, df) / se;
+    const ymax = Math.max(formula || !N ? curvePk : 0, ...dens) * 1.15;
+    const H = mapper(r2, {x0: HB.x0, x1: HB.x1, y0: 0, y1: ymax});
+    ticksIn(HB.x0, HB.x1, 6).forEach(v => { txt(ctx, f2(v), H.xs(v), r2.y0 + 5, C('--ink-3'), 'center', '10px ' + MONO); });
+    hline(ctx, r2.x0, r2.x1, r2.y0, C('--ink-3'));
+    txt(ctx, 'fitted slope (in per in)', (r2.x0 + r2.x1) / 2, r2.y0 + 19, C('--ink-2'), 'center', '11px ' + MONO);
+    panelTitle(ctx, mode === 'boot' ? 'slopes of resampled sons' : 'slopes after shuffling', r2.x0, 4);
+    if (mode === 'boot') {
+      const g0 = H.xs(F30.b - guess), g1 = H.xs(F30.b + guess);
+      ctx.fillStyle = C('--gold'); ctx.globalAlpha = .15; ctx.fillRect(g0, r2.y1, g1 - g0, r2.y0 - r2.y1); ctx.globalAlpha = 1;
+      vline(ctx, g0, r2.y0, r2.y1, C('--gold'), null, 1.5); vline(ctx, g1, r2.y0, r2.y1, C('--gold'), null, 1.5);
+      txt(ctx, 'your guess', (g0 + g1) / 2, r2.y0 - 14, C('--gold'), 'center', '10px ' + MONO);
+    }
+    const bw = (r2.x1 - r2.x0) / NB, obs = Math.abs(F30.b);
+    for (let j = 0; j < NB; j++) {
+      if (!st.c[j]) continue;
+      const mid = HB.x0 + (j + .5) * BW, hot = mode === 'shuf' && Math.abs(mid) >= obs - 1e-9;
+      ctx.fillStyle = hot ? C('--accent') : C('--ink-3');
+      const y = H.ys(dens[j]); ctx.fillRect(r2.x0 + j * bw + .5, y, Math.max(1, bw - 1), r2.y0 - y);
+    }
+    if (mode === 'boot' && N >= 40) {
+      [quant(st.sl, .025), quant(st.sl, .975)].forEach(q => { vline(ctx, H.xs(q), r2.y0, r2.y1 + 16, C('--ink-2'), [3, 3], 1.2); txt(ctx, f2(q), H.xs(q), r2.y1 + 14, C('--ink-2'), 'center', '10px ' + MONO); });
+    }
+    vline(ctx, H.xs(F30.b), r2.y0, r2.y1 + 28, C('--accent'), null, 2);
+    txt(ctx, 'observed ' + f2(F30.b), H.xs(F30.b) + 4, r2.y1 + 28, C('--accent'), 'left', '10px ' + MONO);
+    if (mode === 'shuf') vline(ctx, H.xs(-F30.b), r2.y0, r2.y1 + 28, C('--accent'), [4, 3], 1.5);
+    if (formula) {
+      ctx.save(); ctx.strokeStyle = C('--ink'); ctx.lineWidth = 2; ctx.beginPath();
+      for (let i = 0; i <= 200; i++) { const x = HB.x0 + (HB.x1 - HB.x0) * i / 200, y = tpdf((x - ctr) / se, df) / se; i ? ctx.lineTo(H.xs(x), H.ys(y)) : ctx.moveTo(H.xs(x), H.ys(y)); }
+      ctx.stroke(); ctx.restore();
+    }
+    // readout
+    let s = '';
+    if (mode === 'boot') {
+      if (!N) s = 'Set your gold bracket, then press <b>+100</b> or <b>Run</b>.';
+      else {
+        const lo = F30.b - guess, hi = F30.b + guess, inside = st.sl.filter(v => v >= lo && v <= hi).length / N;
+        const m = st.sl.reduce((a, v) => a + v, 0) / N, sd = Math.sqrt(st.sl.reduce((a, v) => a + (v - m) ** 2, 0) / N);
+        s = '<b>' + N + '</b> resamples. ';
+        if (N >= 40) s += 'Middle 95% of slopes: <b>' + f2(quant(st.sl, .025)) + '</b> to <b>' + f2(quant(st.sl, .975)) + '</b>; they wobble by about <b>' + f2(sd) + '</b>. ';
+        s += 'Your bracket ' + f2(lo) + ' to ' + f2(hi) + ' holds <b>' + Math.round(inside * 100) + '%</b> of them';
+        s += N < 100 ? '.' : inside < 0.9 ? ' <span class="warn">— too narrow.</span>' : inside > 0.99 ? ' — wider than it needs to be.' : ' <span class="ok">— about right.</span>';
+      }
+      if (formula) s += '<br>Formula: SE = ' + se.toFixed(3) + ', 95% interval ' + f2(F30.b - tc * se) + ' to ' + f2(F30.b + tc * se) + '.';
+    } else {
+      if (!N) s = 'Press <b>+100</b> or <b>Run</b> to shuffle the sons among the families.';
+      else {
+        const k = st.sl.filter(v => Math.abs(v) >= obs - 1e-9).length, steep = Math.max(...st.sl.map(Math.abs));
+        s = '<b>' + N + '</b> shuffles. Steepest so far: ±' + f2(steep) + '. As steep as ±' + f2(F30.b) + ': <b>' + k + '</b>, so <em>p</em> ≈ <b>' + (k / N).toFixed(3) + '</b>.';
+      }
+      if (formula) s += '<br>Formula: <em>t</em> = ' + (F30.b / se).toFixed(2) + ' on ' + df + ' df, <em>p</em> = ' + (2 * (1 - tcdf(F30.b / se, df))).toFixed(3) + '.';
+    }
+    rd.innerHTML = s;
+  }
+  function loop(){
+    add(RM ? 200 : 6); draw();
+    if (S[mode].sl.length >= CAP) stop();
+    if (running) raf = requestAnimationFrame(loop);
+  }
+  function stop(){ running = false; cancelAnimationFrame(raf); runB.textContent = 'Run'; }
+  runB.addEventListener('click', () => { if (running) stop(); else { running = true; runB.textContent = 'Pause'; loop(); } });
+  $('#fanOne').addEventListener('click', () => { add(1); draw(); });
+  $('#fanMany').addEventListener('click', () => { add(100); draw(); });
+  $('#fanReset').addEventListener('click', () => { stop(); S[mode] = {sl: [], ln: [], c: new Array(NB).fill(0)}; draw(); });
+  fB.addEventListener('click', () => { formula = !formula; fB.classList.toggle('on', formula); fB.setAttribute('aria-pressed', formula); draw(); });
+  pickBtns('fm', v => { stop(); mode = v; draw(); });
+  bindRange($('#fanGuess'), $('#fanGuessOut'), v => { guess = v; draw(); }, v => '± ' + v.toFixed(2));
+  redraws.push(draw);
+})();
+
+/* ---------- band explorer ---------- */
+(function(){
+  const cv = $('#bandChart'), rd = $('#bandRead'), B = {x0: 63.5, x1: 76, y0: 58, y1: 80};
+  let n = 30, seed = 0;
+  function draw(){
+    setH(cv, 380, 340);
+    const {ctx, w, h} = fit(cv), r = {x0: 44, x1: w - 12, y1: 22, y0: h - 38}, M = mapper(r, B);
+    const P = n >= SONS.length ? SONS.map(s => ({x: s.mp, y: s.h})) : pick(2000 + seed, n), f = fitL(P), t = tq(0.975, f.n - 2);
+    const half = (x, one) => t * f.s * Math.sqrt(one + 1 / f.n + (x - f.mx) ** 2 / f.sxx);
+    axes(ctx, r, B, M, {xl: "parents' average height (in)"});
+    panelTitle(ctx, 'son height (in)', r.x0, 4);
+    clip(ctx, r);
+    const xsN = []; for (let i = 0; i <= 80; i++) xsN.push(B.x0 + (B.x1 - B.x0) * i / 80);
+    ctx.beginPath();
+    xsN.forEach((x, i) => { const y = M.ys(f.a + f.b * x + half(x, 0)); i ? ctx.lineTo(M.xs(x), y) : ctx.moveTo(M.xs(x), y); });
+    xsN.slice().reverse().forEach(x => ctx.lineTo(M.xs(x), M.ys(f.a + f.b * x - half(x, 0))));
+    ctx.closePath(); ctx.fillStyle = C('--accent'); ctx.globalAlpha = .22; ctx.fill(); ctx.globalAlpha = 1;
+    [1, -1].forEach(sg => {
+      ctx.save(); ctx.strokeStyle = C('--ink-2'); ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.beginPath();
+      xsN.forEach((x, i) => { const y = M.ys(f.a + f.b * x + sg * half(x, 1)); i ? ctx.lineTo(M.xs(x), y) : ctx.moveTo(M.xs(x), y); });
+      ctx.stroke(); ctx.restore();
+    });
+    ctx.restore();
+    ctx.fillStyle = C('--accent'); ctx.globalAlpha = n > 150 ? .4 : .8;
+    P.forEach(p => dot(ctx, M.xs(p.x), M.ys(p.y), n > 150 ? 2 : 3)); ctx.globalAlpha = 1;
+    lineIn(ctx, r, M, B, ALL.a, ALL.b, C('--ink-3'), 1.5, null, [2, 4]);
+    lineIn(ctx, r, M, B, f.a, f.b, C('--accent'), 2.2);
+    const x72 = 72, c = half(x72, 0), p = half(x72, 1), yh = f.a + f.b * x72;
+    vline(ctx, M.xs(x72), r.y0, r.y1, C('--line'), [2, 3], 1);
+    rd.innerHTML = '<b>' + f.n + '</b> sons: slope ' + f2(f.b) + ' ± ' + f2(t * f.se) + '. Parents averaging 72 in: the <em>average</em> son is ' + yh.toFixed(1) + ' ± <b>' + c.toFixed(1) + '</b> in (confidence); the <em>next</em> son is ' + yh.toFixed(1) + ' ± <b>' + p.toFixed(1) + '</b> in (prediction).';
+  }
+  bindRange($('#bandN'), $('#bandNOut'), v => { n = v; draw(); }, 0);
+  $('#bandNew').addEventListener('click', () => { seed++; draw(); });
+  redraws.push(draw);
+})();
+
+/* ---------- residual checks ---------- */
+(function(){
+  const cv = $('#resChart'), rd = $('#resRead');
+  function synth(seed, k, g){ const R = rng(seed), P = []; for (let i = 0; i < k; i++) { const x = 10 * R(); P.push({x, y: g(x, nrm(R))}); } return P; }
+  const outP = synth(41, 25, (x, e) => 3 + 0.5 * x + e);
+  outP.push({x: 19, y: 2});
+  const D = {
+    galton: {P: P30, xl: "parents' average height (in)"},
+    curve: {P: synth(11, 40, (x, e) => 2 + 0.35 * (x - 5) ** 2 + 0.8 * e)},
+    funnel: {P: synth(27, 60, (x, e) => 2 + 0.6 * x + e * (0.05 + 0.06 * x * x))},
+    outlier: {P: outP}
+  };
+  function bootSE(P){ const R = rng(99), a = []; for (let i = 0; i < 2000; i++) a.push(fitL(resample(P, R)).b); const m = a.reduce((s, v) => s + v, 0) / a.length; return Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / a.length); }
+  Object.values(D).forEach(d => {
+    d.f = fitL(d.P); d.boot = bootSE(d.P); d.res = d.P.map(p => ({x: p.x, y: p.y - d.f.a - d.f.b * p.x}));
+    const xs = d.P.map(p => p.x), ys = d.P.map(p => p.y), rs = d.res.map(p => Math.abs(p.y));
+    const px = (Math.max(...xs) - Math.min(...xs)) * .05, py = (Math.max(...ys) - Math.min(...ys)) * .08, rm = Math.max(...rs) * 1.15;
+    d.B = {x0: Math.min(...xs) - px, x1: Math.max(...xs) + px, y0: Math.min(...ys) - py, y1: Math.max(...ys) + py};
+    d.RB = {x0: d.B.x0, x1: d.B.x1, y0: -rm, y1: rm};
+  });
+  const noOut = fitL(outP.slice(0, -1));
+  let key = 'galton';
+  function draw(){
+    setH(cv, 420, 440);
+    const {ctx, w, h} = fit(cv), d = D[key], f = d.f;
+    const r1 = {x0: 44, x1: w - 12, y1: 22, y0: h * 0.58 - 36}, r2 = {x0: 44, x1: w - 12, y1: h * 0.58 + 14, y0: h - 38};
+    const M1 = mapper(r1, d.B), M2 = mapper(r2, d.RB);
+    axes(ctx, r1, d.B, M1, {});
+    panelTitle(ctx, 'data and fitted line', r1.x0, 4);
+    ctx.fillStyle = C('--accent'); d.P.forEach(p => dot(ctx, M1.xs(p.x), M1.ys(p.y), 3));
+    if (key === 'outlier') lineIn(ctx, r1, M1, d.B, noOut.a, noOut.b, C('--ink-3'), 1.5, null, [5, 4]);
+    lineIn(ctx, r1, M1, d.B, f.a, f.b, C('--ink'), 2);
+    axes(ctx, r2, d.RB, M2, {ny: 4, xl: d.xl || 'x'});
+    panelTitle(ctx, 'residuals (actual − line)', r2.x0, r2.y1 - 16);
+    hline(ctx, r2.x0, r2.x1, M2.ys(0), C('--ink-2'), 1.5);
+    ctx.fillStyle = C('--accent'); d.res.forEach(p => dot(ctx, M2.xs(p.x), M2.ys(p.y), 3));
+    const t = f.b / f.se, p = 2 * (1 - tcdf(Math.abs(t), f.n - 2)), base = 'slope ' + f2(f.b) + ', formula SE ' + f2(f.se) + ', bootstrap SE ' + f2(d.boot) + ', <em>p</em> ' + (p < 0.001 ? '&lt; 0.001' : '= ' + p.toFixed(3)) + '. ';
+    rd.innerHTML = base + ({
+      galton: '<span class="ok">A shapeless band around zero:</span> the line is a fair summary, and the formula and bootstrap roughly agree.',
+      curve: '<span class="warn">The residuals make a U.</span> The slope says “nothing here,” yet <em>y</em> follows <em>x</em> closely along a curve.',
+      funnel: '<span class="warn">The residuals fan out.</span> The formula SE is ' + Math.round((1 - f.se / d.boot) * 100) + '% smaller than the bootstrap’s, so the formula interval is too narrow.',
+      outlier: '<span class="warn">One point sits far to the right.</span> Without it the slope would be ' + f2(noOut.b) + ' (dashed line), not ' + f2(f.b) + '.'
+    })[key];
+  }
+  pickBtns('rc', v => { key = v; draw(); });
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- quiz ---------- */
+(function(){
+  const Q = [
+    {s: 'Predict: the 30 sons give a bootstrap 95% range for the slope of about 0.3 to 1.2. With 120 sons from the same records instead, the range would be roughly…', o: ['about half as wide', 'about a quarter as wide', 'the same width, since the scatter of sons doesn’t change', 'wider, since there are more sons to vary'], a: 0, e: 'The slope’s wobble shrinks like 1/√<em>n</em>. Four times the data halves it. A quarter would need 16 times the data.'},
+    {s: 'For the 30 sons: slope 0.70, 95% interval 0.17 to 1.22, <em>p</em> = 0.011. Which reading is <b>wrong</b>?', o: ['If parents and sons were unrelated, a slope this steep would turn up about once in 90 shuffles.', 'There is a 1.1% chance that the true slope is zero.', 'Intervals built this way catch the true slope in about 95% of samples.', 'The data fit with slopes anywhere from about 0.2 to 1.2.'], a: 1, e: 'A <em>p</em>-value is computed assuming the slope is zero; it is the chance of data this extreme in that world, not the chance that world is true.'},
+    {s: 'Shuffling the son heights among the families destroys…', o: ['the spread of the son heights', 'the link between each family and its son', 'the average son height', 'the spread of the parental heights'], a: 1, e: 'Shuffling keeps every height and every parental average exactly as they were. Only the pairing changes, so only the relationship is removed.'},
+    {s: 'With all 481 sons, the slope’s SE is about 0.06. Someone asks how tall the next son of 72-inch parents will be. The honest range is about…', o: ['± 0.2 inches', '± 1 inch', '± 4.5 inches', '± 10 inches'], a: 2, e: 'That is a prediction band question. The line is pinned down well, but the son’s own scatter around it (about 2.3 inches, times 1.96) stays.'},
+    {s: 'Residuals fan out: small at low <em>x</em>, large at high <em>x</em>. What is most likely untrustworthy?', o: ['the slope itself', 'the formula’s standard error and the intervals built from it', 'the shuffle test', 'the point of averages'], a: 1, e: 'The least-squares slope is still a fair estimate. The formula SE assumes equal scatter everywhere and usually comes out too small; bootstrapping pairs or robust standard errors fix it.'},
+    {s: 'A dataset gives slope 0.02, <em>p</em> = 0.9, but the residual plot is a clear U. The right conclusion is…', o: ['y does not depend on x', 'there is no straight-line trend, but y may depend strongly on x along a curve', 'the sample is too small', 'the shuffle test would find a relationship'], a: 1, e: 'A slope only measures the straight-line part. A U-shaped relationship can have a slope of zero and still be strong.'}
+  ];
+  XP.quiz(Q);
+})();
+})();
+</script>
+</body>
+</html>

@@ -55,7 +55,7 @@ See [docs/conventions-statistics.md](docs/conventions-statistics.md) first.
 - [x] [26. Correlation](https://nishs1729.github.io/explainers/statistics/correlation.html)
 - [x] [27. Least squares](https://nishs1729.github.io/explainers/statistics/least-squares.html)
 - [x] [28. ⚠ Regression to the mean](https://nishs1729.github.io/explainers/statistics/regression-to-mean.html)
-- [ ] [29. Is the slope real?](#slope-inference)
+- [x] [29. Is the slope real?](https://nishs1729.github.io/explainers/statistics/slope-inference.html)
 - [ ] [30. Multiple regression](#multiple-regression)
 - [ ] [31. ⚠ Simpson's paradox](#simpsons-paradox)
 - [ ] [32. Overfitting](#overfitting)
@@ -92,31 +92,6 @@ See [docs/conventions-dimred.md](docs/conventions-dimred.md) first.
 
 How one quantity moves with another, and how to tell when it really does. Every slope is
 shown with its bootstrap and shuffle counterparts.
-
-<a id="slope-inference"></a>
-### **29. Is the slope real?**
-
-> **Idea:** a fitted slope wobbles like any estimate; bootstrap it for an interval, shuffle it to test it.
->
-> **Hook:** "Is this trend real, or a line drawn through noise?" (line-up of scatterplots with fitted lines)
->
-> **Predict first:** guess the slope's 95% range before bootstrapping.
->
-> **Sections:**
->   - **Bootstrap the line**: a fan of lines
->   - **Shuffle y**: the slope chance alone gives
->   - **The formula shortcut**: SE of the slope, t-test
->   - **Prediction vs confidence bands**: where the line is vs where the next point will be
->   - **Residual checks**: curves, funnels, outliers
->   - Uses, quiz
->
-> **Widgets:**
->   - ★ Line fan: bootstrap lines accumulate as a translucent fan; switch to shuffle mode and watch flat-ish lines form the null
->   - Band explorer: confidence vs prediction bands with n slider
->
-> **Data:** heights.
->
-> **Links:** builds on Least squares, The bootstrap, Shuffling to test, Student's t.
 
 <a id="multiple-regression"></a>
 ### **30. Multiple regression**
