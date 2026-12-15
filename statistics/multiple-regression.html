@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Multiple regression — a visual introduction</title>
+<script>try{var t=localStorage.getItem('xp-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/explainer.css">
+<style>
+/* page 30 */
+canvas.drag{cursor:grab;touch-action:none}
+.sw.box{width:12px;height:10px;border-radius:2px;opacity:.6}
+</style>
+<script src="../assets/catalog.js" defer></script>
+<script src="../assets/site.js" defer></script>
+</head>
+<body>
+<main>
+
+<header class="hero">
+  <p class="kicker">A visual introduction</p>
+  <h1>Multiple regression</h1>
+  <p class="lede">In a coastal state, weeks when people buy more ice cream are also weeks when more people drown. Across two years of weekly figures the link is strong: every extra thousand cones sold goes with 0.13 more drownings that week. Should the state ban ice cream?</p>
+  <div class="hero-play" id="heroPlay">
+    <p class="ask">You suspect the weather is behind both. Suppose we add each week’s temperature to the fit, so ice cream is compared only between weeks of the same temperature. What happens to the 0.13?</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Your prediction">
+        <button class="btn" data-hg="same" aria-pressed="false">stays about 0.13</button>
+        <button class="btn" data-hg="half" aria-pressed="false">drops to about half</button>
+        <button class="btn" data-hg="zero" aria-pressed="false">drops to about zero</button>
+        <button class="btn" data-hg="up" aria-pressed="false">gets bigger</button>
+      </div>
+    </div>
+    <canvas id="heroChart" style="height:360px" role="img" aria-label="A scatterplot of weekly drownings against weekly ice-cream sales, rising steeply. After temperature is added, the dots are colored by temperature band and the fitted lines within each band are almost flat."></canvas>
+    <div class="legend" id="heroLegend">
+      <span><i class="sw dot" style="background:var(--accent)"></i><span>a week</span></span>
+      <span><i class="sw line" style="background:var(--accent)"></i><span>ice cream alone</span></span>
+      <span><i class="sw dot" style="background:var(--cat-1)"></i><span>below 55 °F</span></span>
+      <span><i class="sw dot" style="background:var(--cat-2)"></i><span>55–75 °F</span></span>
+      <span><i class="sw dot" style="background:var(--cat-3)"></i><span>75 °F and up</span></span>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="heroGo">Add temperature</button>
+    </div>
+    <p class="hint" id="heroHint" aria-live="polite">Pick a prediction, then add temperature. (The weekly figures are made up, in the spirit of the classic example.)</p>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#holding-constant">Holding constant</a></li>
+    <li><a href="#a-plane">A plane instead of a line</a></li>
+    <li><a href="#coefficients-change">Coefficients change when you add variables</a></li>
+    <li><a href="#collinearity">Collinearity</a></li>
+    <li><a href="#categorical-predictors">Categorical predictors</a></li>
+    <li><a href="#uses">Where you will meet it</a></li>
+  </ol>
+</nav>
+
+<!-- 1 -->
+<section id="holding-constant">
+  <div class="secnum">01</div>
+  <h2>Holding constant</h2>
+  <p>Hot weeks bring out both the ice cream and the swimmers. Ice cream sales and temperature move together so closely here (correlation 0.96) that a line through drownings and ice cream is mostly a line through drownings and temperature in disguise. Temperature is a <strong>confounder</strong>: a third thing that drives both.</p>
+  <p>The fix is to compare like with like. Take only the weeks around 70 °F. Among those, do the weeks with more ice cream have more drownings? Hardly. Do the same around 50 °F, and around 85 °F. Within each slice of temperature, the ice cream line is nearly flat. That is what “holding temperature constant” means, and it is exactly what the colored lines in the hero show.</p>
+  <p>Slicing works when there is plenty of data in every slice. With two or three things to hold fixed at once, the slices run out of weeks fast. Multiple regression does the slicing for every value of temperature at once, by fitting one equation to all the weeks:</p>
+  <div class="mathbox">drownings = −6.3 + <b>0.006</b> × ice cream + <b>0.22</b> × temperature</div>
+  <p>Read the 0.006 as: among weeks with the <em>same</em> temperature, a thousand extra cones goes with 0.006 more drownings, which is nothing. Read the 0.22 as: among weeks with the <em>same</em> ice cream sales, each extra degree goes with 0.22 more drownings. Each number is a <strong>partial slope</strong>, the slope with everything else in the equation held fixed.</p>
+</section>
+
+<!-- 2 -->
+<section id="a-plane">
+  <div class="secnum">02</div>
+  <h2>A plane instead of a line</h2>
+  <p>One predictor and one outcome make a flat scatterplot, and least squares fits a line. Two predictors and one outcome make a cloud in three dimensions, and least squares fits a <em>plane</em>: the tilted sheet that makes the total of the squared vertical misses as small as possible. The plane has two slopes, one along each predictor’s direction. Drag to turn it.</p>
+
+  <div class="widget">
+    <p class="widget-title">★ The plane fitter</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Dataset">
+        <button class="btn on" data-pd="ice" aria-pressed="true">ice cream &amp; drownings</button>
+        <button class="btn" data-pd="gal" aria-pressed="false">Galton: father, mother → son</button>
+      </div>
+      <button class="btn on" id="pfSlice" aria-pressed="true">Show the slice</button>
+      <button class="btn" id="pfReset">Reset view</button>
+    </div>
+    <div class="controls">
+      <label class="ctrl"><span id="pfHoldName">hold temperature at</span> <input type="range" id="pfHold" min="0" max="1" step="0.01" value="0.5"><output id="pfHoldOut"></output></label>
+    </div>
+    <canvas id="pfChart" class="drag" tabindex="0" style="height:440px" role="img" aria-label="A rotatable 3-D scatterplot with a fitted plane. A vertical slice holds the first predictor fixed; the line where the slice meets the plane has the partial slope of the second predictor."></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--accent)"></i><span>a point in the slice</span></span>
+      <span><i class="sw dot" style="background:var(--ink-3)"></i><span>other points</span></span>
+      <span><i class="sw line" style="background:var(--ink-3)"></i><span>fitted plane</span></span>
+      <span><i class="sw line" style="background:var(--ink)"></i><span>the plane along the slice (partial slope)</span></span>
+    </div>
+    <p class="hint">Drag, or focus the plot and use the arrow keys, to turn it.</p>
+    <div class="readout" id="pfRead" aria-live="polite"></div>
+  </div>
+
+  <p>Move the slice through the ice cream data. Wherever you hold temperature, the black line, which is the plane cut along the ice cream direction, stays flat. The plane leans in the temperature direction and barely at all in the ice cream direction. Seen from the side that shows ice cream alone, the leaning plane casts the steep shadow you saw in the hero.</p>
+  <p>Switch to Galton’s 481 sons with their fathers and mothers as two separate predictors. Here both directions slope: holding the father fixed, each inch of mother goes with about a third of an inch of son; holding the mother fixed, each inch of father goes with about 0.4 of an inch. Neither parent is a stand-in for the other.</p>
+</section>
+
+<!-- 3 -->
+<section id="coefficients-change">
+  <div class="secnum">03</div>
+  <h2>Coefficients change when you add variables</h2>
+  <p>The ice cream coefficient fell from 0.13 to 0.006 when temperature joined. Yet in Galton’s data, adding the mother barely moves the father’s coefficient. Toggle predictors in and out and watch which numbers move.</p>
+
+  <div class="widget">
+    <p class="widget-title">Add and remove predictors</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Dataset">
+        <button class="btn on" data-cd="gal" aria-pressed="true">Galton: 934 children</button>
+        <button class="btn" data-cd="ice" aria-pressed="false">ice cream &amp; drownings</button>
+      </div>
+    </div>
+    <div class="controls" id="coefVars"></div>
+    <canvas id="coefChart" style="height:260px" role="img" aria-label="One row per predictor. A filled dot with whiskers shows the predictor's coefficient and its 95% range in the current model; a hollow ring shows its coefficient when it is the only predictor."></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--accent)"></i><span>coefficient in this model, ± 2 SE</span></span>
+      <span><i class="sw dot" style="background:var(--ink-3)"></i><span>coefficient on its own (ring)</span></span>
+    </div>
+    <div class="readout" id="coefRead" aria-live="polite"></div>
+  </div>
+
+  <p>A coefficient moves when the newcomer is related to <em>both</em> the outcome and the predictor already there. The amount is simple bookkeeping:</p>
+  <div class="mathbox">slope alone = slope holding Z fixed + (Z’s slope) × (how much Z rises per unit of the predictor)<br>0.134 = 0.006 + 0.22 × 0.58</div>
+  <p>Temperature rises 0.58 °F for every extra thousand cones, and each degree brings 0.22 drownings, so ice cream on its own borrows 0.128 of temperature’s effect. This is <strong>omitted-variable bias</strong>. In Galton’s families, fathers’ and mothers’ heights are almost unrelated (correlation about 0.1; Galton himself found little sign that tall people married tall people), so leaving the mother out costs the father’s coefficient almost nothing. And whether a child is a son or a daughter has nothing to do with the parents’ heights, so adding sex leaves the parents’ coefficients alone while it shrinks the scatter from 3.4 to 2.2 inches.</p>
+  <p>The flip side is a warning. A coefficient’s meaning depends on what else is in the equation. “The effect of ice cream” is 0.13 in one model and 0.006 in another, and both are correct answers to different questions. A confounder you never measured can’t be held fixed at all.</p>
+</section>
+
+<!-- 4 -->
+<section id="collinearity">
+  <div class="secnum">04</div>
+  <h2>Collinearity</h2>
+  <p>Holding temperature fixed and varying ice cream asks for weeks that are hot but low in ice cream, or cool but high. When two predictors move almost in lockstep, such weeks are rare, and the data have little to say about each one separately. The coefficients still come out, but they wobble. In the ice cream data, adding temperature tripled the ice cream coefficient’s standard error, from 0.007 to 0.021.</p>
+  <p>Below, two predictors each truly add 1 to the outcome. Each dot is one simulated study of 50 points, refit from scratch. Raise their correlation.</p>
+
+  <div class="widget">
+    <p class="widget-title">When two predictors tell the same story</p>
+    <div class="controls">
+      <label class="ctrl">correlation between the predictors <input type="range" id="colR" min="0" max="0.99" step="0.01" value="0"><output id="colROut"></output></label>
+      <button class="btn" id="colNew">New studies</button>
+    </div>
+    <canvas id="colChart" style="height:340px" role="img" aria-label="A scatter of 300 pairs of estimated coefficients. With uncorrelated predictors it is a small round cloud around the true values (1, 1). As the correlation rises, the cloud stretches into a long thin streak along the line where the two coefficients add to 2."></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--ink-3)"></i><span>one simulated study’s two coefficients</span></span>
+      <span><i class="sw dot" style="background:var(--accent)"></i><span>the truth (1, 1)</span></span>
+      <span><i class="sw dash" style="border-color:var(--ink-2)"></i><span>coefficients adding to 2</span></span>
+    </div>
+    <div class="readout" id="colRead" aria-live="polite"></div>
+  </div>
+
+  <p>The cloud stretches along a diagonal. When one coefficient comes out too high, the other comes out too low, because the data can’t tell them apart. Their <em>sum</em> stays sharp: the model still predicts well. Only the split between the two is uncertain. The standard error of each coefficient grows by a factor of 1/√(1 − <em>r</em>²): about 2 at <em>r</em> = 0.87, 7 at <em>r</em> = 0.99. Dropping one of the pair, collecting data where they disagree, or reporting their combined effect are the usual ways out.</p>
+</section>
+
+<!-- 5 -->
+<section id="categorical-predictors">
+  <div class="secnum">05</div>
+  <h2>Categorical predictors</h2>
+  <p>A predictor doesn’t have to be a measurement. Code a category as 0 or 1 and the coefficient becomes a difference between groups. Take the <a href="is-it-real.html">button test</a>: 1,000 visitors saw the gray button (50 clicked) and 1,000 saw the orange one (64 clicked). Write each visitor as a row: clicked = 1 or 0, orange = 1 or 0. Fit</p>
+  <div class="mathbox">clicked = 0.050 + 0.014 × orange</div>
+  <p>The intercept is the gray click rate; the coefficient is the difference, 6.4% − 5.0% = 1.4 points. Its standard error comes out 0.0104, so <em>t</em> = 1.35, the same number as the two-proportion test, with <em>p</em> ≈ 0.18. A <em>t</em>-test is a regression on one 0/1 predictor; with several groups, several 0/1 columns give <a href="anova.html">ANOVA</a>.</p>
+  <p>Mixed with measurements, a 0/1 column shifts the plane up or down without tilting it. In Galton’s data, adding “son” to the parents’ heights gives</p>
+  <div class="mathbox">child = 16.5 + 0.39 × father + 0.32 × mother + 5.2 × son</div>
+  <p>A son is about 5.2 inches taller than a daughter of the same two parents, and the parent slopes are shared by sons and daughters. (Galton, lacking regression software, did the same job by multiplying every daughter’s height by 1.08.) Whether the slopes should be shared is itself a choice; letting them differ means adding a column for son × father, an <strong>interaction</strong>.</p>
+</section>
+
+<!-- 6 -->
+<section id="uses">
+  <div class="secnum">06</div>
+  <h2>Where you will meet it</h2>
+  <div class="cards">
+    <div class="card"><h4>Medicine</h4><p>Observational studies of a drug or a diet “adjust for” age, sex, smoking and income by putting them in the equation. The adjusted coefficient is only as good as the list of confounders.</p></div>
+    <div class="card"><h4>Pay gaps</h4><p>A raw gap between two groups, then the gap holding job, hours and experience fixed. The two numbers answer different questions, and which variables belong in the equation is the whole argument.</p></div>
+    <div class="card"><h4>House prices</h4><p>Price on size, bedrooms and location. Size and bedrooms are collinear, so the bedroom coefficient can even come out negative: an extra bedroom carved from the same floor area.</p></div>
+    <div class="card"><h4>Experiments</h4><p>In a randomized trial, the treatment is unrelated to everything else by design, so adding covariates doesn’t move its coefficient. It only shrinks the scatter and tightens the interval, like sex in Galton’s data.</p></div>
+  </div>
+
+  <h3>Check yourself</h3>
+  <div class="widget">
+    <div class="quiz" id="quiz"></div>
+    <div class="readout" id="quizScore" style="margin-top:10px" aria-live="polite"></div>
+  </div>
+
+  <p>Sources: Francis Galton, “Regression towards mediocrity in hereditary stature,” <em>Journal of the Anthropological Institute</em> 15 (1886), for the 1.08 factor, and <em>Natural Inheritance</em> (1889), on how little spouses matched in height; heights as transcribed by James Hanley, “Transmuting women into men,” <em>The American Statistician</em> 58 (2004), the GaltonFamilies dataset (205 families, 934 adult children, 481 sons); David Freedman, Robert Pisani and Roger Purves, <em>Statistics</em>, 4th ed. (2007); Andrew Gelman, Jennifer Hill and Aki Vehtari, <em>Regression and Other Stories</em> (2020), chapters 10–11 on multiple predictors and interpreting coefficients. The ice cream and drowning figures are invented for this page; the button test is this site’s running example. All coefficients were computed on this page’s data.</p>
+  <p>Next, a case where holding a third variable fixed doesn’t just shrink a trend but reverses it: <strong>Simpson’s paradox</strong> (coming soon).</p>
+</section>
+</main>
+
+<script src="../assets/explainer.js"></script>
+<script src="../assets/datasets.js"></script>
+<script>
+(function(){
+'use strict';
+const {$, $$, C, clamp, MONO, RM, fit, redraws, bindRange, pickBtns, pressSeg, dot, ring, vline, hline, seg, txt, panelTitle, ticksIn, setH, rng, fmtN} = XP.lib;
+const {GALTON} = XP.data;
+
+/* ---------- shared: least squares with SEs, data ---------- */
+function ols(X, y){
+  const n = y.length, k = X[0].length, M = [...Array(k)].map(() => Array(2 * k).fill(0)), v = Array(k).fill(0);
+  X.forEach((r, i) => { for (let a = 0; a < k; a++) { v[a] += r[a] * y[i]; for (let c = 0; c < k; c++) M[a][c] += r[a] * r[c]; } });
+  for (let i = 0; i < k; i++) M[i][k + i] = 1;
+  for (let c = 0; c < k; c++) {
+    let p = c; for (let r = c + 1; r < k; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+    [M[c], M[p]] = [M[p], M[c]];
+    const piv = M[c][c]; for (let j = 0; j < 2 * k; j++) M[c][j] /= piv;
+    for (let r = 0; r < k; r++) if (r !== c) { const f = M[r][c]; for (let j = 0; j < 2 * k; j++) M[r][j] -= f * M[c][j]; }
+  }
+  const inv = M.map(r => r.slice(k)), b = inv.map(r => r.reduce((s, x, j) => s + x * v[j], 0));
+  let rss = 0, tss = 0; const my = y.reduce((s, x) => s + x, 0) / n;
+  X.forEach((r, i) => { const e = y[i] - r.reduce((s, x, j) => s + x * b[j], 0); rss += e * e; tss += (y[i] - my) ** 2; });
+  const s2 = rss / (n - k);
+  return {b, se: inv.map((r, i) => Math.sqrt(s2 * r[i])), r2: 1 - rss / tss, s: Math.sqrt(s2)};
+}
+const nrm = R => Math.sqrt(-2 * Math.log(1 - R())) * Math.cos(2 * Math.PI * R());
+// invented weekly data: temperature (°F), ice cream (1,000 cones), drownings
+const WEEKS = (() => {
+  const R = rng(3), W = [];
+  for (let i = 0; i < 104; i++) {
+    const T = Math.round(62 - 22 * Math.cos(2 * Math.PI * (i + R() * 2) / 52) + 4 * nrm(R));
+    const I = Math.round(Math.max(5, 20 + 1.5 * (T - 35) + 8 * nrm(R)));
+    const D = Math.max(0, Math.round(2 + 0.22 * (T - 35) + 1.8 * nrm(R)));
+    W.push({T, I, D});
+  }
+  return W;
+})();
+// Galton children: father, mother, son (0/1), height
+const KIDS = [];
+GALTON.split('|').forEach(s => {
+  const a = s.split(' ').map(Number);
+  for (let i = 2; i < a.length; i++) KIDS.push({f: a[0] / 10, m: a[1] / 10, son: a[i] > 0 ? 1 : 0, h: Math.abs(a[i]) / 10});
+});
+const ICE1 = ols(WEEKS.map(w => [1, w.I]), WEEKS.map(w => w.D));
+const ICE2 = ols(WEEKS.map(w => [1, w.I, w.T]), WEEKS.map(w => w.D));
+const f2 = v => (Math.abs(v) < 0.005 ? 0 : v).toFixed(2), f3 = v => (Math.abs(v) < 0.0005 ? 0 : v).toFixed(3);
+
+function mapper(r, B){
+  return {xs: v => r.x0 + (v - B.x0) / (B.x1 - B.x0) * (r.x1 - r.x0), ys: v => r.y0 - (v - B.y0) / (B.y1 - B.y0) * (r.y0 - r.y1)};
+}
+function axes(ctx, r, B, M, o){
+  o = o || {}; const g = C('--line'), ink = C('--ink-3'), F = o.fmt || fmtN;
+  ticksIn(B.y0, B.y1, o.ny || 4).forEach(v => { const y = M.ys(v); hline(ctx, r.x0, r.x1, y, g); txt(ctx, F(v), r.x0 - 5, y, ink, 'right', '10px ' + MONO, 'middle'); });
+  ticksIn(B.x0, B.x1, o.nx || 5).forEach(v => txt(ctx, F(v), M.xs(v), r.y0 + 5, ink, 'center', '10px ' + MONO));
+  hline(ctx, r.x0, r.x1, r.y0, ink);
+  if (o.xl) txt(ctx, o.xl, (r.x0 + r.x1) / 2, r.y0 + 19, C('--ink-2'), 'center', '11px ' + MONO);
+}
+
+/* ---------- hero: ice cream, then temperature ---------- */
+(function(){
+  const cv = $('#heroChart'), hint = $('#heroHint'), B = {x0: 0, x1: 120, y0: 0, y1: 20};
+  const bands = [{lo: -99, hi: 55, c: '--cat-1'}, {lo: 55, hi: 75, c: '--cat-2'}, {lo: 75, hi: 999, c: '--cat-3'}];
+  bands.forEach(b => {
+    const W = WEEKS.filter(w => w.T >= b.lo && w.T < b.hi);
+    b.T = W.reduce((s, w) => s + w.T, 0) / W.length; b.i0 = Math.min(...W.map(w => w.I)); b.i1 = Math.max(...W.map(w => w.I));
+  });
+  let shown = false, guess = null;
+  function draw(){
+    setH(cv, 360, 320);
+    const {ctx, w, h} = fit(cv), r = {x0: 44, x1: w - 14, y1: 22, y0: h - 38}, M = mapper(r, B);
+    axes(ctx, r, B, M, {xl: 'ice cream sold that week (1,000 cones)'});
+    panelTitle(ctx, 'drownings that week', r.x0, 4);
+    WEEKS.forEach(wk => {
+      const band = bands.find(b => wk.T >= b.lo && wk.T < b.hi);
+      ctx.fillStyle = shown ? C(band.c) : C('--accent'); ctx.globalAlpha = .8; dot(ctx, M.xs(wk.I), M.ys(wk.D), 3.2);
+    });
+    ctx.globalAlpha = 1;
+    const a = ICE1.b[0], b = ICE1.b[1];
+    if (!shown) seg(ctx, M.xs(B.x0), M.ys(a), M.xs(B.x1), M.ys(a + b * B.x1), C('--accent'), 2.5);
+    else {
+      seg(ctx, M.xs(B.x0), M.ys(a), M.xs(B.x1), M.ys(a + b * B.x1), C('--ink-3'), 1.5, [5, 4]);
+      bands.forEach(bd => {
+        const y = i => ICE2.b[0] + ICE2.b[1] * i + ICE2.b[2] * bd.T;
+        seg(ctx, M.xs(bd.i0), M.ys(y(bd.i0)), M.xs(bd.i1), M.ys(y(bd.i1)), C(bd.c), 3);
+        txt(ctx, Math.round(bd.T) + ' °F', M.xs(bd.i1) + 6, M.ys(y(bd.i1)), C(bd.c), 'left', '600 11px ' + MONO, 'middle');
+      });
+    }
+    txt(ctx, shown ? 'holding temperature fixed: ' + f3(ICE2.b[1]) + ' per 1,000 cones' : 'slope ' + f2(b) + ' drownings per 1,000 cones', r.x0 + 8, r.y1 + 8, shown ? C('--ink') : C('--accent'), 'left', '600 12px ' + MONO);
+  }
+  pickBtns('hg', v => { guess = v; if (!shown) hint.textContent = 'Locked in. Now add temperature.'; });
+  $('#heroGo').addEventListener('click', () => {
+    shown = true;
+    const ok = guess === 'zero';
+    hint.innerHTML = (guess ? (ok ? '<b class="ok">Right.</b> ' : '<b class="warn">Not quite.</b> ') : '') +
+      'Holding temperature fixed, the ice cream coefficient falls from ' + f2(ICE1.b[1]) + ' to ' + f3(ICE2.b[1]) + ' (± ' + f3(2 * ICE2.se[1]) + '): no detectable effect. Within each band of temperature the lines are nearly flat; the steep dashed line was temperature in disguise.';
+    draw();
+  });
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- ★ plane fitter ---------- */
+(function(){
+  const cv = $('#pfChart'), rd = $('#pfRead'), hold = $('#pfHold'), sliceB = $('#pfSlice');
+  const SONSF = KIDS.filter(k => k.son);
+  const D = {
+    ice: {P: WEEKS.map(w => ({a: w.T, b: w.I, z: w.D})), A: [30, 100], Bb: [0, 120], Z: [0, 18], w: 3,
+      na: 'temperature', nb: 'ice cream', nz: 'drownings', ua: '°F', ub: 'drownings per 1,000 cones', hold0: 70},
+    gal: {P: SONSF.map(k => ({a: k.f, b: k.m, z: k.h})), A: [62, 79], Bb: [58, 71], Z: [60, 80], w: 0.75,
+      na: "father's height", nb: "mother's height", nz: "son's height", ua: 'in', ub: 'in per inch', hold0: 69}
+  };
+  Object.values(D).forEach(d => { d.fit = ols(d.P.map(p => [1, p.a, p.b]), d.P.map(p => p.z)); });
+  let key = 'ice', yaw = -0.75, pitch = 0.32, slice = true, a0 = 70, drag = null;
+  const nz = (v, R) => (v - R[0]) / (R[1] - R[0]) * 2 - 1;
+  function setHold(){
+    const d = D[key]; hold.min = d.A[0] + 2; hold.max = d.A[1] - 2; hold.step = key === 'ice' ? 1 : 0.5;
+    hold.value = d.hold0; a0 = d.hold0; $('#pfHoldName').textContent = 'hold ' + d.na + ' at';
+    $('#pfHoldOut').textContent = a0 + ' ' + d.ua;
+  }
+  function draw(){
+    setH(cv, 440, 380);
+    const {ctx, w, h} = fit(cv), d = D[key], F = d.fit.b, S = Math.min(w, h) * 0.34, cx = w / 2, cy = h / 2 + 10;
+    const cy_ = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const prj = (a, b, z) => {
+      const u = nz(a, d.A), v = nz(b, d.Bb), q = nz(z, d.Z);
+      const X = u * cy_ - v * sy, d0 = u * sy + v * cy_;
+      return {x: cx + X * S, y: cy - (q * cp + d0 * sp) * S, dp: d0 * cp - q * sp};
+    };
+    const L = (p, q, col, lw, dash, al) => seg(ctx, p.x, p.y, q.x, q.y, col, lw, dash, al);
+    // box
+    const A = d.A, Bb = d.Bb, Z = d.Z, ln = C('--line');
+    [[A[0], Bb[0]], [A[1], Bb[0]], [A[1], Bb[1]], [A[0], Bb[1]]].forEach((c, i, arr) => {
+      const n = arr[(i + 1) % 4];
+      L(prj(c[0], c[1], Z[0]), prj(n[0], n[1], Z[0]), ln, 1);
+      L(prj(c[0], c[1], Z[1]), prj(n[0], n[1], Z[1]), ln, 1, [2, 4]);
+      L(prj(c[0], c[1], Z[0]), prj(c[0], c[1], Z[1]), ln, 1, [2, 4]);
+    });
+    const ink2 = C('--ink-2'), lab = (s, p) => { ctx.font = '11px ' + MONO; const hw = ctx.measureText(s).width / 2 + 4; txt(ctx, s, clamp(p.x, hw, w - hw), clamp(p.y, 8, h - 8), ink2, 'center', '11px ' + MONO, 'middle'); };
+    L(prj(A[0], Bb[0], Z[0]), prj(A[1], Bb[0], Z[0]), C('--ink-3'), 1.5);
+    L(prj(A[0], Bb[0], Z[0]), prj(A[0], Bb[1], Z[0]), C('--ink-3'), 1.5);
+    L(prj(A[0], Bb[0], Z[0]), prj(A[0], Bb[0], Z[1]), C('--ink-3'), 1.5);
+    lab(d.na + ' → ' + A[1], prj(A[1] + (A[1] - A[0]) * .1, Bb[0] - (Bb[1] - Bb[0]) * .06, Z[0]));
+    lab(d.nb + ' → ' + Bb[1], prj(A[0] - (A[1] - A[0]) * .06, Bb[1] + (Bb[1] - Bb[0]) * .1, Z[0]));
+    lab(d.nz + ' ↑ ' + Z[1], prj(A[0], Bb[0], Z[1] + (Z[1] - Z[0]) * .07));
+    // plane mesh
+    const pz = (a, b) => F[0] + F[1] * a + F[2] * b;
+    const pl = C('--ink-3');
+    ctx.beginPath();
+    [[A[0], Bb[0]], [A[1], Bb[0]], [A[1], Bb[1]], [A[0], Bb[1]]].forEach((c, i) => { const p = prj(c[0], c[1], pz(c[0], c[1])); i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); });
+    ctx.closePath(); ctx.fillStyle = pl; ctx.globalAlpha = .12; ctx.fill(); ctx.globalAlpha = 1;
+    for (let i = 0; i <= 8; i++) {
+      const a = A[0] + (A[1] - A[0]) * i / 8, b = Bb[0] + (Bb[1] - Bb[0]) * i / 8;
+      L(prj(a, Bb[0], pz(a, Bb[0])), prj(a, Bb[1], pz(a, Bb[1])), pl, 1, null, .55);
+      L(prj(A[0], b, pz(A[0], b)), prj(A[1], b, pz(A[1], b)), pl, 1, null, .55);
+    }
+    // slice sheet
+    if (slice) {
+      ctx.beginPath();
+      [[Bb[0], Z[0]], [Bb[1], Z[0]], [Bb[1], Z[1]], [Bb[0], Z[1]]].forEach((c, i) => { const p = prj(a0, c[0], c[1]); i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); });
+      ctx.closePath(); ctx.fillStyle = C('--accent'); ctx.globalAlpha = .07; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = C('--accent'); ctx.lineWidth = 1; ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]);
+    }
+    // points, far to near
+    const pts = d.P.map(p => Object.assign(prj(p.a, p.b, p.z), {inS: Math.abs(p.a - a0) <= d.w}));
+    pts.sort((p, q) => q.dp - p.dp);
+    pts.forEach(p => {
+      const on = !slice || p.inS;
+      ctx.fillStyle = on ? C('--accent') : C('--ink-3'); ctx.globalAlpha = on ? .9 : (key === 'gal' ? .25 : .4);
+      dot(ctx, p.x, p.y, on ? 3.2 : 2.4);
+    });
+    ctx.globalAlpha = 1;
+    if (slice) L(prj(a0, Bb[0], pz(a0, Bb[0])), prj(a0, Bb[1], pz(a0, Bb[1])), C('--ink'), 3);
+    // readout
+    const inS = d.P.filter(p => Math.abs(p.a - a0) <= d.w);
+    let own = '';
+    if (inS.length >= 6) { const f = ols(inS.map(p => [1, p.b]), inS.map(p => p.z)); own = ' The ' + inS.length + ' points in the slice (' + d.na + ' ' + (a0 - d.w) + '–' + (a0 + d.w) + ' ' + d.ua + ') have their own slope of ' + f3(f.b[1]) + ', noisier but in line with it.'; }
+    rd.innerHTML = 'Plane: ' + d.nz + ' = ' + F[0].toFixed(1) + ' + <b>' + f3(F[1]) + '</b> × ' + d.na + ' + <b>' + f3(F[2]) + '</b> × ' + d.nb + '. ' +
+      (slice ? 'Along the slice the plane rises <b>' + f3(F[2]) + '</b> ' + d.ub + ' of ' + d.nb + ', wherever you hold ' + d.na + '.' + own : '');
+  }
+  function turn(dy, dp){ yaw += dy; pitch = clamp(pitch + dp, -0.15, 1.45); draw(); }
+  cv.addEventListener('pointerdown', e => { drag = {x: e.clientX, y: e.clientY}; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', e => { if (!drag) return; turn((e.clientX - drag.x) * 0.01, (e.clientY - drag.y) * 0.01); drag = {x: e.clientX, y: e.clientY}; });
+  ['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, () => { drag = null; }));
+  cv.addEventListener('keydown', e => {
+    const m = {ArrowLeft: [-0.08, 0], ArrowRight: [0.08, 0], ArrowUp: [0, -0.06], ArrowDown: [0, 0.06]}[e.key];
+    if (m) { e.preventDefault(); turn(m[0], m[1]); }
+  });
+  sliceB.addEventListener('click', () => { slice = !slice; sliceB.classList.toggle('on', slice); sliceB.setAttribute('aria-pressed', slice); draw(); });
+  $('#pfReset').addEventListener('click', () => { yaw = -0.75; pitch = 0.32; draw(); });
+  hold.addEventListener('input', () => { a0 = +hold.value; $('#pfHoldOut').textContent = a0 + ' ' + D[key].ua; draw(); });
+  pickBtns('pd', v => { key = v; setHold(); draw(); });
+  setHold(); draw(); redraws.push(draw);
+})();
+
+/* ---------- add / remove predictors ---------- */
+(function(){
+  const cv = $('#coefChart'), rd = $('#coefRead'), box = $('#coefVars');
+  const D = {
+    gal: {rows: KIDS, y: k => k.h, yname: "child's height (in)", vars: [
+      {n: 'father', u: 'in per in', g: k => k.f}, {n: 'mother', u: 'in per in', g: k => k.m}, {n: 'son (1) vs daughter (0)', u: 'in', g: k => k.son}], on: [true, false, false]},
+    ice: {rows: WEEKS, y: w => w.D, yname: 'drownings', vars: [
+      {n: 'ice cream', u: 'per 1,000 cones', g: w => w.I}, {n: 'temperature', u: 'per °F', g: w => w.T}], on: [true, false]}
+  };
+  Object.values(D).forEach(d => {
+    const k = d.vars.length, y = d.rows.map(d.y);
+    d.fits = {};
+    for (let m = 1; m < (1 << k); m++) {
+      const idx = d.vars.map((_, i) => i).filter(i => m & (1 << i));
+      d.fits[m] = {idx, f: ols(d.rows.map(r => [1, ...idx.map(i => d.vars[i].g(r))]), y)};
+    }
+    d.vars.forEach((v, i) => {
+      let lo = 0, hi = 0;
+      Object.values(d.fits).forEach(F => { const j = F.idx.indexOf(i); if (j >= 0) { lo = Math.min(lo, F.f.b[j + 1] - 2 * F.f.se[j + 1]); hi = Math.max(hi, F.f.b[j + 1] + 2 * F.f.se[j + 1]); } });
+      const pad = (hi - lo) * .08; v.lo = lo - pad; v.hi = hi + pad;
+      v.alone = d.fits[1 << i].f.b[1];
+    });
+  });
+  let key = 'gal';
+  function buttons(){
+    const d = D[key];
+    box.innerHTML = d.vars.map((v, i) => '<button class="btn' + (d.on[i] ? ' on' : '') + '" data-vi="' + i + '" aria-pressed="' + d.on[i] + '">' + (d.on[i] ? '✓ ' : '+ ') + v.n + '</button>').join('');
+    box.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+      const i = +b.dataset.vi, on = d.on.slice(); on[i] = !on[i];
+      if (!on.some(Boolean)) return;
+      d.on = on; buttons(); draw();
+    }));
+  }
+  function draw(){
+    const d = D[key], m = d.on.reduce((s, o, i) => s + (o ? 1 << i : 0), 0), F = d.fits[m], k = d.vars.length;
+    setH(cv, 70 * k + 40, 80 * k + 40);
+    const {ctx, w, h} = fit(cv), narrow = w < 560, lx = narrow ? 12 : 200, x0 = narrow ? 12 : 210, x1 = w - 16, rh = (h - 20) / k;
+    d.vars.forEach((v, i) => {
+      const top = 10 + i * rh, yy = top + rh * (narrow ? 0.62 : 0.5), xs = c => x0 + (c - v.lo) / (v.hi - v.lo) * (x1 - x0);
+      txt(ctx, v.n, narrow ? lx : lx - 12, narrow ? top + 2 : yy, C('--ink'), narrow ? 'left' : 'right', '600 12px ' + MONO, narrow ? 'top' : 'middle');
+      hline(ctx, x0, x1, yy, C('--line'));
+      ticksIn(v.lo, v.hi, 5).forEach(t => { vline(ctx, xs(t), yy - 4, yy + 4, C('--line')); txt(ctx, fmtN(t), xs(t), yy + 10, C('--ink-3'), 'center', '10px ' + MONO); });
+      vline(ctx, xs(0), yy - 14, yy + 6, C('--ink-2'), [2, 3], 1);
+      ring(ctx, xs(v.alone), yy, 6, C('--ink-3'), 2);
+      const j = F.idx.indexOf(i);
+      if (j >= 0) {
+        const b = F.f.b[j + 1], se = F.f.se[j + 1];
+        seg(ctx, xs(b - 2 * se), yy, xs(b + 2 * se), yy, C('--accent'), 2.5);
+        ctx.fillStyle = C('--accent'); dot(ctx, xs(b), yy, 5);
+        txt(ctx, (Math.abs(b) < 0.1 ? f3(b) : f2(b)) + ' ' + v.u, xs(b), yy - 10, C('--accent'), 'center', '600 11px ' + MONO, 'bottom');
+      } else txt(ctx, 'not in the model', x1, yy - 10, C('--ink-3'), 'right', '11px ' + MONO, 'bottom');
+    });
+    const terms = F.idx.map((i, j) => (F.f.b[j + 1] < 0 ? ' − ' : ' + ') + f3(Math.abs(F.f.b[j + 1])) + ' × ' + d.vars[i].n.split(' (')[0]).join('');
+    rd.innerHTML = d.yname + ' = ' + F.f.b[0].toFixed(2) + terms + '. Scatter around the fit: <b>' + F.f.s.toFixed(2) + '</b>; share of the variation explained: <b>' + Math.round(F.f.r2 * 100) + '%</b>.';
+  }
+  pickBtns('cd', v => { key = v; buttons(); draw(); });
+  buttons(); draw(); redraws.push(draw);
+})();
+
+/* ---------- collinearity ---------- */
+(function(){
+  const cv = $('#colChart'), rd = $('#colRead'), B = {x0: -4, x1: 6, y0: -4, y1: 6};
+  let rho = 0, seed = 1, est = [];
+  function sim(){
+    const R = rng(seed * 1000 + Math.round(rho * 100)), q = Math.sqrt(1 - rho * rho); est = [];
+    for (let s = 0; s < 300; s++) {
+      const X = [], y = [];
+      for (let i = 0; i < 50; i++) { const z1 = nrm(R), x2 = rho * z1 + q * nrm(R); X.push([1, z1, x2]); y.push(z1 + x2 + 2 * nrm(R)); }
+      const f = ols(X, y); est.push([f.b[1], f.b[2]]);
+    }
+  }
+  const sd = a => { const m = a.reduce((s, v) => s + v, 0) / a.length; return Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / a.length); };
+  function draw(){
+    setH(cv, 340, 340);
+    const {ctx, w, h} = fit(cv), side = Math.min(w - 60, h - 58), r = {x0: (w - side) / 2 + 10, x1: (w + side) / 2 + 10, y1: 22, y0: 22 + side}, M = mapper(r, B);
+    axes(ctx, r, B, M, {xl: 'coefficient of predictor 1'});
+    panelTitle(ctx, 'coefficient of predictor 2', r.x0 - 40, 2);
+    seg(ctx, M.xs(B.x0), M.ys(2 - B.x0), M.xs(B.x1), M.ys(2 - B.x1), C('--ink-2'), 1.2, [5, 4]);
+    ctx.fillStyle = C('--ink-3'); ctx.globalAlpha = .5;
+    est.forEach(e => { if (e[0] > B.x0 && e[0] < B.x1 && e[1] > B.y0 && e[1] < B.y1) dot(ctx, M.xs(e[0]), M.ys(e[1]), 2.4); });
+    ctx.globalAlpha = 1; ctx.fillStyle = C('--accent'); dot(ctx, M.xs(1), M.ys(1), 5);
+    const s1 = sd(est.map(e => e[0])), sS = sd(est.map(e => e[0] + e[1]));
+    rd.innerHTML = 'Correlation ' + rho.toFixed(2) + ': each coefficient wobbles by <b>' + s1.toFixed(2) + '</b> (about ' + (1 / Math.sqrt(1 - rho * rho)).toFixed(1) + '× the uncorrelated case); their sum wobbles by only <b>' + sS.toFixed(2) + '</b>.';
+  }
+  bindRange($('#colR'), $('#colROut'), v => { rho = v; sim(); draw(); }, 2);
+  $('#colNew').addEventListener('click', () => { seed++; sim(); draw(); });
+  redraws.push(draw);
+})();
+
+/* ---------- quiz ---------- */
+(function(){
+  const Q = [
+    {s: 'Predict: weekly drownings on ice cream sales gives a slope of 0.13 per 1,000 cones. Ice cream and temperature are correlated 0.96, and temperature drives drownings. After temperature joins the model, the ice cream coefficient will most likely…', o: ['stay near 0.13', 'fall to near zero', 'double', 'become strongly negative'], a: 1, e: 'Almost all of the 0.13 was temperature’s effect borrowed through ice cream: 0.22 drownings per °F × 0.58 °F per 1,000 cones ≈ 0.13. What is left is 0.006.'},
+    {s: 'The fitted model is drownings = −6.3 + 0.006 × ice cream + 0.22 × temperature. Which reading is <b>wrong</b>?', o: ['Among weeks of the same temperature, ice cream sales tell you almost nothing more about drownings.', 'Ice cream sales are useless for predicting drownings.', 'Among weeks with the same ice cream sales, each extra degree goes with about 0.22 more drownings.', 'Banning ice cream would not be expected to save lives.'], a: 1, e: 'On its own, ice cream predicts drownings well (it is a good proxy for temperature). It just adds nothing once temperature is known. A coefficient answers “holding the others fixed.”'},
+    {s: 'In Galton’s data, adding the mother’s height barely changes the father’s coefficient (0.385 → 0.368). Why?', o: ['Mothers’ heights don’t affect children', 'Fathers’ and mothers’ heights are nearly unrelated', 'There are more fathers than mothers', 'The father’s coefficient is fixed by the 1.08 factor'], a: 1, e: 'A newcomer moves a coefficient only if it is related to both the outcome and that predictor. Mothers matter to children, but spouses’ heights correlate only about 0.1.'},
+    {s: 'Two predictors are correlated 0.99. What happens to the fitted model?', o: ['Its predictions become badly wrong', 'Each coefficient becomes very uncertain, though their combined effect is still well pinned down', 'Both coefficients are forced to zero', 'Nothing; correlation between predictors doesn’t matter'], a: 1, e: 'The data can’t split the effect between two near-copies. Each SE grows about 7-fold (1/√(1 − 0.99²)), but the sum, and the predictions, stay sharp.'},
+    {s: 'In the button test, clicked = 0.050 + 0.014 × orange. The 0.014 is…', o: ['the orange click rate', 'the difference in click rates, orange minus gray', 'the p-value', 'the correlation between button color and clicking'], a: 1, e: 'With a 0/1 predictor the intercept is the 0 group’s mean (5.0%) and the coefficient is the difference between groups (6.4% − 5.0%).'},
+    {s: 'A randomized trial assigns treatment by coin flip. Adding age and sex to the regression will mostly…', o: ['change the treatment coefficient a lot', 'leave the treatment coefficient about the same but narrow its interval', 'make the treatment coefficient biased', 'turn the trial into an observational study'], a: 1, e: 'Randomization makes treatment unrelated to age and sex, so they can’t confound it. They still explain some of the outcome’s scatter, which tightens the estimate, just as sex did for the parents’ coefficients in Galton’s data.'}
+  ];
+  XP.quiz(Q);
+})();
+})();
+</script>
+</body>
+</html>

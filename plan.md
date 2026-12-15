@@ -56,7 +56,7 @@ See [docs/conventions-statistics.md](docs/conventions-statistics.md) first.
 - [x] [27. Least squares](https://nishs1729.github.io/explainers/statistics/least-squares.html)
 - [x] [28. ⚠ Regression to the mean](https://nishs1729.github.io/explainers/statistics/regression-to-mean.html)
 - [x] [29. Is the slope real?](https://nishs1729.github.io/explainers/statistics/slope-inference.html)
-- [ ] [30. Multiple regression](#multiple-regression)
+- [x] [30. Multiple regression](https://nishs1729.github.io/explainers/statistics/multiple-regression.html)
 - [ ] [31. ⚠ Simpson's paradox](#simpsons-paradox)
 - [ ] [32. Overfitting](#overfitting)
 - [ ] [33. Logistic regression](#logistic-regression)
@@ -92,31 +92,6 @@ See [docs/conventions-dimred.md](docs/conventions-dimred.md) first.
 
 How one quantity moves with another, and how to tell when it really does. Every slope is
 shown with its bootstrap and shuffle counterparts.
-
-<a id="multiple-regression"></a>
-### **30. Multiple regression**
-
-> **Idea:** a coefficient in multiple regression is the effect of one variable while holding the others fixed.
->
-> **Hook:** "Ice-cream sales predict drownings. Should we ban ice cream?"
->
-> **Predict first:** after adding temperature, what happens to the ice-cream coefficient?
->
-> **Sections:**
->   - **Holding constant**: slicing the data by the third variable
->   - **A plane instead of a line**
->   - **Coefficients change when you add variables**, and why
->   - **Collinearity**: when two predictors tell the same story
->   - **Categorical predictors**: the button test as a regression
->   - Uses, quiz
->
-> **Widgets:**
->   - ★ Plane fitter: rotatable 3-D scatter with a fitted plane; a "hold temperature fixed" slice shows the partial slope
->   - Add/remove predictors and watch coefficients move
->
-> **Data:** heights (mother's and father's height as two predictors, plus sex of child).
->
-> **Links:** builds on Is the slope real?, ANOVA (ANOVA is regression).
 
 <a id="simpsons-paradox"></a>
 ### **31. ⚠ Simpson's paradox**

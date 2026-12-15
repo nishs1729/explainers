@@ -174,7 +174,7 @@ window.EXPLAINERS = {
           "id": "regression",
           "title": "Relationships and regression",
           "blurb": "How one quantity moves with another, and how to tell when it really does. Every slope is shown with its bootstrap and shuffle counterparts.",
-          "topics": ["correlation", "least-squares", "regression-to-mean", "slope-inference"]
+          "topics": ["correlation", "least-squares", "regression-to-mean", "slope-inference", "multiple-regression"]
         }
       ],
       "topics": [
@@ -436,6 +436,15 @@ window.EXPLAINERS = {
           "path": "statistics/slope-inference.html",
           "summary": "Is a trend real or a line through noise? Spot Galton's real sons among 19 shuffled decoys, watch bootstrap lines fan out to a 0.3–1.2 range for a 0.70 slope, see shuffles give p ≈ 0.011, and learn why prediction bands never shrink below ±4.5 inches.",
           "tags": ["regression", "bootstrap", "permutation test", "confidence bands", "residuals"],
+          "preview": { "select": "#heroPlay", "click": ["#heroGo"] }
+        },
+        {
+          "id": "multiple-regression",
+          "title": "Multiple regression",
+          "short": "Multiple regression",
+          "path": "statistics/multiple-regression.html",
+          "summary": "Ice cream sales predict drownings at 0.13 per thousand cones. Hold temperature fixed and it falls to 0.006. Turn a fitted plane in 3-D, slice it, toggle Galton's parents and sex in and out, and watch collinearity smear two coefficients along a diagonal.",
+          "tags": ["regression", "confounding", "partial slopes", "collinearity", "dummy variables"],
           "preview": { "select": "#heroPlay", "click": ["#heroGo"] }
         }
       ]
