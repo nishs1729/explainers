@@ -10,15 +10,44 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
-main{max-width:1080px;margin:0 auto;padding:0 20px 80px}
+main{max-width:1200px;margin:0 auto;padding:0 20px 80px}
 a{color:var(--accent)}
-.home-hero{text-align:center;padding:56px 0 28px}
+.home-hero{text-align:center;padding:44px 0 24px}
 .kicker{text-transform:uppercase;letter-spacing:.14em;font-size:13px;color:var(--ink-3);margin:0}
 h1,h2,h3{font-family:var(--serif);font-weight:600;line-height:1.2;letter-spacing:-.01em}
 h1{font-size:clamp(2.2rem,6vw,3.2rem);margin:.2em 0 .3em}
 .lede{font-size:1.15rem;color:var(--ink-2);max-width:600px;margin:0 auto}
 
-.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:8px 0 6px;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.xs-bar .xs-in,.xs-foot .xs-in{max-width:1200px}
+
+/* two-column layout */
+.layout{display:grid;grid-template-columns:244px minmax(0,1fr);gap:24px 36px;align-items:start;margin-top:8px;padding-top:20px;border-top:1px solid var(--line)}
+.side{position:sticky;top:20px;max-height:calc(100vh - 40px);overflow-y:auto;padding-right:4px}
+.side-tog{all:unset;box-sizing:border-box;display:none;width:100%;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font:15px var(--sans);color:var(--ink);cursor:pointer}
+.side-tog .side-tog-l{display:flex;align-items:baseline;gap:8px;min-width:0}
+.side-tog .side-tog-k{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink-3)}
+.side-tog strong{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side-tog .chev{width:14px;height:14px;flex:none;color:var(--ink-3);transition:transform .15s}
+.side-tog[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.side-tog:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.side-nav{display:flex;flex-direction:column;gap:4px}
+.side-sec{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.side-kick{margin:0 0 8px;padding:0 10px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.11em;color:var(--ink-3)}
+.side-cats,.side-sub{list-style:none;margin:0;padding:0}
+.side-cats{display:flex;flex-direction:column;gap:10px}
+.side-sub{margin:3px 0 0 10px;padding-left:10px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
+.side-link{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:8px;font-size:14.5px;line-height:1.35;color:var(--ink-2);text-decoration:none;transition:background-color .12s,color .12s}
+.side-link.is-cat{font-weight:600;color:var(--ink)}
+.side-link:hover{background:var(--surface-2);color:var(--accent)}
+.side-link.is-active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.side-link.is-dim{opacity:.48}
+.side-link:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.side-n{flex:none;font:12px var(--mono);color:var(--ink-3)}
+.side-link.is-active .side-n{color:var(--accent)}
+
+.main-col{min-width:0}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:0 0 6px;padding-bottom:14px;border-bottom:1px solid var(--line)}
 .search{flex:1 1 240px;display:flex;align-items:center;gap:8px;padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink-3)}
 .search:focus-within{border-color:var(--accent)}
 .search svg{width:16px;height:16px;flex:none}
@@ -29,16 +58,22 @@ h1{font-size:clamp(2.2rem,6vw,3.2rem);margin:.2em 0 .3em}
 .views button svg{width:15px;height:15px}
 .views button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
 .views button:focus-visible,.search input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.jump{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
-.jump a{font-size:14px;padding:4px 12px;border:1px solid var(--line);border-radius:999px;color:var(--ink-2);text-decoration:none;background:var(--surface)}
-.jump a:hover{border-color:var(--accent);color:var(--accent)}
 
-.cat{padding-top:34px;scroll-margin-top:12px}
+.scope-note{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin:14px 0 4px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:14px;color:var(--ink-2)}
+.scope-note button{all:unset;font-size:13.5px;font-weight:600;color:var(--accent);cursor:pointer;border-radius:4px}
+.scope-note button:hover{text-decoration:underline}
+.scope-note button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.cat{padding-top:28px;scroll-margin-top:12px}
+.cat:first-child{padding-top:18px}
+.cat-kick{margin:0 0 4px;font-size:12.5px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.1em}
+.cat-kick a{color:var(--ink-2);text-decoration:none}
+.cat-kick a:hover{color:var(--accent);text-decoration:underline}
 .cat-head,.group-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
 .cat-head{margin-bottom:.25em}
-.cat-head h2{font-size:clamp(1.6rem,4vw,2.1rem);margin:0}
-.cat-head .meta,.group-head .meta{font-size:13px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.1em}
-.cat-body > .blurb{color:var(--ink-2);margin:0 0 6px;max-width:680px}
+.cat-head h2{font-size:clamp(1.6rem,3.6vw,2.05rem);margin:0}
+.cat-head .meta,.group-head .meta,.s-head .meta{font-size:13px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.1em}
+.cat-body > .blurb{color:var(--ink-2);margin:0 0 6px;max-width:720px}
 .tog{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:8px;cursor:pointer;border-radius:6px}
 .tog:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .tog:hover span{color:var(--accent)}
@@ -47,10 +82,47 @@ h1{font-size:clamp(2.2rem,6vw,3.2rem);margin:.2em 0 .3em}
 .tog .chev{width:.7em;height:.7em;flex:none;color:var(--ink-3);transition:transform .15s}
 .tog[aria-expanded="false"] .chev{transform:rotate(-90deg)}
 .tog[disabled] .chev{opacity:.4}
-.group{margin-top:26px}
+.group{margin-top:24px}
 .group-head{margin-bottom:4px}
 .group-head h3{font-size:1.25rem;margin:0}
-.group-body > .blurb{font-size:15px;color:var(--ink-2);margin:0 0 14px;max-width:680px}
+.group-head h3 a{color:var(--ink);text-decoration:none}
+.group-head h3 a:hover{color:var(--accent);text-decoration:underline}
+.group-body > .blurb{font-size:15px;color:var(--ink-2);margin:0 0 14px;max-width:720px}
+
+/* series overview */
+.s-list{display:flex;flex-direction:column;gap:16px;margin-top:16px}
+.s-card{display:grid;grid-template-columns:236px minmax(0,1fr);border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden;transition:border-color .15s,box-shadow .15s}
+.s-card:hover{border-color:var(--accent);box-shadow:0 6px 18px rgba(0,0,0,.05)}
+.s-mosaic{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:1px;background:var(--line);border-right:1px solid var(--line);min-height:164px;text-decoration:none}
+.s-mosaic.n-1{grid-template-columns:1fr;grid-template-rows:1fr}
+.s-mosaic.n-2{grid-template-rows:1fr}
+.s-cell{position:relative;background:var(--surface-2);overflow:hidden}
+.s-cell img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.s-cell .ph{position:absolute;inset:0;display:grid;place-items:center;font:600 1.4rem var(--serif);color:var(--ink-3)}
+.s-body{padding:16px 18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.s-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}
+.s-title{text-decoration:none;color:var(--ink)}
+.s-title h3{font-size:1.3rem;margin:0}
+.s-title:hover h3{color:var(--accent)}
+.s-blurb{margin:0;font-size:14.5px;line-height:1.5;color:var(--ink-2)}
+.s-parts{list-style:none;margin:2px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.s-parts a{display:inline-flex;align-items:center;gap:5px;padding:3px 9px 3px 5px;border:1px solid var(--line);border-radius:999px;background:var(--bg);font-size:12.5px;line-height:1.3;color:var(--ink-2);text-decoration:none;transition:border-color .12s,color .12s}
+.s-parts a:hover{border-color:var(--accent);color:var(--accent)}
+.s-parts a:focus-visible,.s-title:focus-visible,.s-foot a:focus-visible,.s-mosaic:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.s-n{display:inline-grid;place-items:center;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:var(--surface-2);font:600 11px var(--mono);color:var(--ink-3)}
+.s-parts a:hover .s-n{background:var(--accent-soft);color:var(--accent)}
+.s-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin-top:auto;padding-top:4px;font-size:14px}
+.s-open{font-weight:600;text-decoration:none}
+.s-open:hover{text-decoration:underline}
+.s-start{color:var(--ink-2);text-decoration:none;font-size:13.5px}
+.s-start:hover{color:var(--accent);text-decoration:underline}
+
+/* overview in list mode */
+body[data-view="list"] .s-list{gap:0;border-top:1px solid var(--line);max-width:780px}
+body[data-view="list"] .s-card{grid-template-columns:1fr;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;box-shadow:none}
+body[data-view="list"] .s-card:hover{box-shadow:none}
+body[data-view="list"] .s-mosaic,body[data-view="list"] .s-parts{display:none}
+body[data-view="list"] .s-body{padding:14px 0;gap:6px}
 
 /* cards view */
 .grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
@@ -70,19 +142,27 @@ h1{font-size:clamp(2.2rem,6vw,3.2rem);margin:.2em 0 .3em}
 .tags span{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--surface-2);color:var(--ink-2)}
 
 /* list view */
-.list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line);max-width:780px}
 .list li{display:grid;grid-template-columns:32px 1fr;gap:2px 10px;padding:12px 0;border-bottom:1px solid var(--line)}
 .list.unordered li{grid-template-columns:1fr}
 .list .num{grid-row:span 2;font:600 13px var(--mono);color:var(--ink-3);padding-top:4px}
 .list a{font:600 1.08rem var(--serif);color:var(--ink);text-decoration:none}
 .list a:hover{color:var(--accent);text-decoration:underline}
 .list p{margin:0;font-size:14.5px;line-height:1.5;color:var(--ink-2)}
-.xs-bar .xs-in,.xs-foot .xs-in{max-width:1080px}
-body[data-view="list"] main,body[data-view="list"] .xs-bar .xs-in,body[data-view="list"] .xs-foot .xs-in{max-width:820px}
 
 .empty{padding:40px 0;text-align:center;color:var(--ink-3)}
 footer{text-align:center;color:var(--ink-3);font-size:14px;padding:40px 20px 60px;border-top:1px solid var(--line);margin-top:40px}
-@media (prefers-reduced-motion:reduce){.tog .chev{transition:none}.card{transition:none}.card:hover{transform:none}}
+
+@media (max-width:860px){
+  .layout{grid-template-columns:1fr;gap:14px;padding-top:14px}
+  .side{position:static;max-height:none;overflow:visible;padding-right:0}
+  .side-tog{display:flex}
+  .side-nav{margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+  .side-nav[hidden]{display:none}
+  .s-card{grid-template-columns:1fr}
+  .s-mosaic{border-right:0;border-bottom:1px solid var(--line);aspect-ratio:16/7;min-height:0}
+}
+@media (prefers-reduced-motion:reduce){.tog .chev,.side-tog .chev,.card,.s-card,.side-link,.s-parts a{transition:none}.card:hover{transform:none}}
 </style>
 </head>
 <body>
@@ -92,16 +172,27 @@ footer{text-align:center;color:var(--ink-3);font-size:14px;padding:40px 20px 60p
     <h1 id="siteTitle">Explainers</h1>
     <p class="lede" id="siteTagline"></p>
   </header>
-  <div class="toolbar">
-    <label class="search"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.6 10.6l3.6 3.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><input id="q" type="search" placeholder="Search topics, e.g. variance" aria-label="Search explainers" autocomplete="off"></label>
-    <div class="views" role="group" aria-label="Layout">
-      <button type="button" data-view="cards" aria-pressed="true"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1.2" fill="currentColor"/><rect x="9" y="1.5" width="5.5" height="5.5" rx="1.2" fill="currentColor"/><rect x="1.5" y="9" width="5.5" height="5.5" rx="1.2" fill="currentColor"/><rect x="9" y="9" width="5.5" height="5.5" rx="1.2" fill="currentColor"/></svg>Cards</button>
-      <button type="button" data-view="list" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><g fill="currentColor"><rect x="1.5" y="2.5" width="2.5" height="2.5" rx=".6"/><rect x="1.5" y="6.75" width="2.5" height="2.5" rx=".6"/><rect x="1.5" y="11" width="2.5" height="2.5" rx=".6"/><rect x="5.5" y="3" width="9" height="1.6" rx=".8"/><rect x="5.5" y="7.2" width="9" height="1.6" rx=".8"/><rect x="5.5" y="11.4" width="9" height="1.6" rx=".8"/></g></svg>List</button>
+  <div class="layout">
+    <aside class="side" aria-label="Categories and series">
+      <button type="button" class="side-tog" id="sideTog" aria-expanded="false" aria-controls="sideNav">
+        <span class="side-tog-l"><span class="side-tog-k">Browse</span><strong id="sideLabel">Series overview</strong></span>
+        <svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <nav class="side-nav" id="sideNav" aria-label="Browse"></nav>
+    </aside>
+    <div class="main-col">
+      <div class="toolbar">
+        <label class="search"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.6 10.6l3.6 3.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><input id="q" type="search" placeholder="Search topics, e.g. variance" aria-label="Search explainers" autocomplete="off"></label>
+        <div class="views" role="group" aria-label="Layout">
+          <button type="button" data-view="cards" aria-pressed="true"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1.2" fill="currentColor"/><rect x="9" y="1.5" width="5.5" height="5.5" rx="1.2" fill="currentColor"/><rect x="1.5" y="9" width="5.5" height="5.5" rx="1.2" fill="currentColor"/><rect x="9" y="9" width="5.5" height="5.5" rx="1.2" fill="currentColor"/></svg>Cards</button>
+          <button type="button" data-view="list" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><g fill="currentColor"><rect x="1.5" y="2.5" width="2.5" height="2.5" rx=".6"/><rect x="1.5" y="6.75" width="2.5" height="2.5" rx=".6"/><rect x="1.5" y="11" width="2.5" height="2.5" rx=".6"/><rect x="5.5" y="3" width="9" height="1.6" rx=".8"/><rect x="5.5" y="7.2" width="9" height="1.6" rx=".8"/><rect x="5.5" y="11.4" width="9" height="1.6" rx=".8"/></g></svg>List</button>
+        </div>
+      </div>
+      <div id="scopeNote"></div>
+      <div id="content"></div>
+      <p class="empty" id="empty" hidden>No explainers match that search.</p>
     </div>
   </div>
-  <nav class="jump" id="jump" aria-label="Categories" hidden></nav>
-  <div id="content"></div>
-  <p class="empty" id="empty" hidden>No explainers match that search.</p>
 </main>
 <script src="assets/catalog.js" defer></script>
 <script src="assets/site.js" defer></script>
