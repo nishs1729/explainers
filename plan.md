@@ -58,7 +58,7 @@ See [docs/conventions-statistics.md](docs/conventions-statistics.md) first.
 - [x] [29. Is the slope real?](https://nishs1729.github.io/explainers/statistics/slope-inference.html)
 - [x] [30. Multiple regression](https://nishs1729.github.io/explainers/statistics/multiple-regression.html)
 - [x] [31. ⚠ Simpson's paradox](https://nishs1729.github.io/explainers/statistics/simpsons-paradox.html)
-- [ ] [32. Overfitting](#overfitting)
+- [x] [32. Overfitting](https://nishs1729.github.io/explainers/statistics/overfitting.html)
 - [ ] [33. Logistic regression](#logistic-regression)
 - [ ] [34. Generalised linear models](#glm)
 - [ ] [35. 📖 The Challenger O-rings](#challenger)
@@ -92,29 +92,6 @@ See [docs/conventions-dimred.md](docs/conventions-dimred.md) first.
 
 How one quantity moves with another, and how to tell when it really does. Every slope is
 shown with its bootstrap and shuffle counterparts.
-
-<a id="overfitting"></a>
-### **32. Overfitting**
-
-> **Idea:** a model that fits the past perfectly predicts the future badly; regularisation trades a little fit for much better prediction.
->
-> **Hook:** "This curve passes through every data point. Why is it useless?"
->
-> **Predict first:** as the polynomial degree increases, sketch what happens to the error on new data.
->
-> **Sections:**
->   - **Underfit, just right, overfit**
->   - **Training vs test error**: the U-shaped curve
->   - **Cross-validation**: hold data out to keep yourself honest
->   - **Regularisation**: ridge and lasso as shrinkage (page 22 again)
->   - **Bias–variance one last time**
->   - Uses, quiz
->
-> **Widgets:**
->   - ★ Degree slider: fit on training points, fresh test points appear; train/test error curves trace out; "new sample" button shows how wild high-degree fits are
->   - Penalty slider: coefficients shrink (lasso sends some to zero)
->
-> **Links:** builds on Least squares, Multiple regression, Shrinkage, What makes a good guess, Forking paths (overfitting is p-hacking's cousin).
 
 <a id="logistic-regression"></a>
 ### **33. Logistic regression**

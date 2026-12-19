@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Overfitting — a visual introduction</title>
+<script>try{var t=localStorage.getItem('xp-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/explainer.css">
+<style>
+/* page 32 */
+.sw.ring{width:9px;height:9px;border-radius:50%;background:transparent;border:2px solid var(--ink)}
+#heroChart{touch-action:none;cursor:crosshair}
+</style>
+<script src="../assets/catalog.js" defer></script>
+<script src="../assets/site.js" defer></script>
+</head>
+<body>
+<main>
+
+<header class="hero">
+  <p class="kicker">A visual introduction</p>
+  <h1>Overfitting</h1>
+  <p class="lede">Twelve measurements, each with a little noise in it. The curve on the left passes through every one of them exactly: its error on the data is zero. As a guide to where the <em>next</em> measurement will land, it is nearly useless. Why?</p>
+  <div class="hero-play" id="heroPlay">
+    <p class="ask">The curve is a polynomial, and its <b>degree</b> sets how much it can bend: degree 1 is a straight line, degree 11 can thread all 12 points. Sketch on the right panel what you think happens to the error on <em>new</em> points as the degree goes from 0 to 11.</p>
+    <canvas id="heroChart" style="height:340px" role="img" aria-label="Left: twelve noisy points with a degree-11 polynomial that passes through all of them and swings wildly between them. Right: a panel where you sketch the error on new data against polynomial degree from 0 to 11. After the reveal it shows the typical training error, which falls to zero, and the typical error on new data, which falls, bottoms out around degree 3 to 5 and then climbs steeply."></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--accent)"></i><span>the 12 points it was fitted to</span></span>
+      <span><i class="sw ring" style="border-color:var(--cat-2)"></i><span>new points</span></span>
+      <span><i class="sw dot" style="background:var(--gold)"></i><span>your sketch</span></span>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="heroGo" disabled>Show the real errors</button>
+      <button class="linkbtn" id="heroSkip">skip the sketch</button>
+    </div>
+    <p class="hint" id="heroHint" aria-live="polite">Drag across the right panel to draw your curve. Sketch at least half the degrees.</p>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#underfit-just-right">Underfit, just right, overfit</a></li>
+    <li><a href="#training-vs-test-error">Training vs test error</a></li>
+    <li><a href="#cross-validation">Cross-validation</a></li>
+    <li><a href="#regularization">Regularization</a></li>
+    <li><a href="#bias-variance-one-last">Bias–variance one last time</a></li>
+    <li><a href="#uses">Where you will meet it</a></li>
+  </ol>
+</nav>
+
+<!-- 1 -->
+<section id="underfit-just-right">
+  <div class="secnum">01</div>
+  <h2>Underfit, just right, overfit</h2>
+  <p>The points on this page come from a smooth wave, \(y = \sin 2\pi x\), plus random noise with a typical size of 0.25. That wave is what we would like to recover. The noise is what we would like to ignore. A model only ever sees the points, though, and nothing on them says which part is wave and which part is noise.</p>
+  <p>A polynomial of degree \(d\) has \(d+1\) numbers to tune. A straight line (degree 1) has two: a slope and an intercept, chosen by <a href="least-squares.html">least squares</a> exactly as before. A degree-3 curve has four. A degree-11 curve has twelve, as many knobs as there are points, so it can hit every point exactly. John von Neumann is said to have joked, “with four parameters I can fit an elephant, and with five I can make him wiggle his trunk.”</p>
+  <p>Fit all three to the same twelve points, then draw a fresh twelve and fit again. Each fresh sample is a different roll of the same dice. Watch which curves stay put.</p>
+
+  <div class="widget">
+    <p class="widget-title">Three curves, many samples</p>
+    <div class="controls">
+      <button class="btn primary" id="miniNew">New sample</button>
+      <button class="btn" id="miniMany">Add 20 samples</button>
+    </div>
+    <canvas id="miniChart" style="height:220px" role="img" aria-label="Three panels showing fits of degree 1, 3 and 11 to the same twelve points, with the true sine wave dashed. Fits from earlier samples stay as faint lines: the degree-1 lines all miss the wave in the same way, the degree-3 lines cluster around the wave, and the degree-11 lines fly off in different directions every time."></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--accent)"></i><span>this sample</span></span>
+      <span><i class="sw line"></i><span>its fit</span></span>
+      <span><i class="sw line" style="border-color:var(--ink-3)"></i><span>fits to earlier samples</span></span>
+      <span><i class="sw dash" style="border-color:var(--ink-3)"></i><span>the true wave</span></span>
+    </div>
+    <div class="readout" id="miniRead" aria-live="polite"></div>
+  </div>
+
+  <p>The straight line is <strong>underfit</strong>: it is too stiff to follow the wave, and it misses in the same way on every sample. The degree-11 curve is <strong>overfit</strong>: it is so flexible that it follows the noise, and because the noise is different every time, so is the curve. The degree-3 curve is stiff enough to ignore most of the noise and flexible enough to follow the wave.</p>
+</section>
+
+<!-- 2 -->
+<section id="training-vs-test-error">
+  <div class="secnum">02</div>
+  <h2>Training vs test error</h2>
+  <p>There are two ways to score a curve. The <strong>training error</strong> is how far it misses the points it was fitted to. The <strong>test error</strong> is how far it misses fresh points it has never seen. Both are measured here as a root-mean-square distance, so they are in the same units as \(y\). Only the second tells you how useful the curve is for prediction.</p>
+
+  <div class="widget">
+    <p class="widget-title">★ Turn up the degree</p>
+    <div class="controls">
+      <label class="ctrl">degree <input type="range" id="dg" min="0" max="11" step="1" value="3"><output id="dgOut">3</output></label>
+      <button class="btn primary" id="fitSweep">Sweep all degrees</button>
+      <button class="btn" id="fitNew">New sample</button>
+      <button class="btn" id="fitTruth" aria-pressed="false">true wave</button>
+      <button class="btn" id="fitCV" aria-pressed="false">cross-validation</button>
+    </div>
+    <canvas id="fitChart" style="height:340px" role="img" aria-label="Left: twelve training points, thirty fresh test points and the fitted polynomial of the chosen degree, with faint fits from earlier samples. Right: training error and test error plotted against degree for every degree you have visited. Training error falls steadily to zero at degree 11; test error falls to near the noise floor of 0.25 around degree 3 to 5, then rises sharply. An optional third curve shows the leave-one-out cross-validation error, which tracks the test error."></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--accent)"></i><span>training points / training error</span></span>
+      <span><i class="sw ring" style="border-color:var(--cat-2)"></i><span>test points / test error</span></span>
+      <span><i class="sw line" style="border-color:var(--cat-3)"></i><span>cross-validation estimate</span></span>
+      <span><i class="sw dash" style="border-color:var(--ink-3)"></i><span>noise floor</span></span>
+    </div>
+    <div class="readout" id="fitRead" aria-live="polite"></div>
+  </div>
+
+  <p>The training error only ever goes down. That is not luck: every degree-3 curve is also a degree-4 curve whose top coefficient happens to be zero, so adding a knob can never make the best fit to the same points worse. At degree 11 the curve hits every point and the training error is exactly zero.</p>
+  <p>The test error tells a different story. It falls at first, while the extra flexibility is spent on following the wave. Then it bottoms out near 0.25, the size of the noise itself. No curve can beat that <strong>noise floor</strong>, because the noise in a new point is unpredictable by definition. After that, each extra knob is spent on memorizing the noise in these twelve particular points, and the test error climbs, steeply at the end. The test error traces a U. The training error is a slide. The gap between them is the overfitting.</p>
+  <p>Press <em>New sample</em> at degree 9, 10 or 11 a few times. The faint lines are the fits to earlier samples, and between the points they swing far off the chart. A model that fits the past perfectly has, in effect, written down the past’s accidents and will expect them again.</p>
+</section>
+
+<!-- 3 -->
+<section id="cross-validation">
+  <div class="secnum">03</div>
+  <h2>Cross-validation</h2>
+  <p>The widget cheats: it has fresh test points to hand. In real life you have one dataset, and every point you use to fit the model is a point you cannot use to test it honestly. The fix is to hide some of your own data from yourself.</p>
+  <p>The simplest version sets aside a portion, say a fifth, as a <strong>test set</strong>, fits on the rest, and scores on the hidden fifth. <strong>Cross-validation</strong> does this in rotation so no data is wasted. Split the data into \(k\) groups (<strong>folds</strong>); fit on \(k-1\) of them and score on the one left out; repeat for each fold; average the scores. With only 12 points we can go to the extreme, \(k = 12\): leave out one point, fit to the other 11, see how far the curve misses the point it never saw, and repeat for all 12. This is <strong>leave-one-out</strong> cross-validation. The idea was set out in its modern form by Mervyn Stone in 1974.</p>
+  <p>Switch on <em>cross-validation</em> in the widget above. The new curve is computed from the 12 training points alone, yet it follows the test error’s U, and its lowest point usually picks a sensible degree. It is noisier than the true test error, because it is built from only 12 points; press <em>New sample</em> a few times to see how much it wanders.</p>
+  <div class="callout"><p>Cross-validation can be fooled in the same way as a test set. Try 500 models, keep whichever scores best on the held-out data, and that score is now optimistic: you have fitted the held-out data by choosing among models. This is the same mistake as the <a href="forking-paths.html">garden of forking paths</a>, where trying many analyses and reporting the best one makes noise look like a finding. Overfitting is p-hacking’s cousin. Careful practice keeps one last test set locked away until the very end and looks at it once.</p></div>
+</section>
+
+<!-- 4 -->
+<section id="regularization">
+  <div class="secnum">04</div>
+  <h2>Regularization</h2>
+  <p>Choosing the degree is a blunt tool: a knob is either in the model or out. A gentler approach keeps all twelve knobs but charges a price for turning them far. Instead of minimizing only the squared misses, minimize misses plus a penalty on the size of the coefficients:</p>
+  <div class="mathbox">$$\text{ridge:}\ \ \sum_i (y_i-\hat y_i)^2 + \lambda\sum_j \beta_j^2 \qquad\qquad \text{lasso:}\ \ \sum_i (y_i-\hat y_i)^2 + \lambda\sum_j |\beta_j|$$</div>
+  <p>The number \(\lambda\) sets the price. At \(\lambda = 0\) you are back to plain least squares and the wild degree-11 curve. As \(\lambda\) grows, coefficients are pulled toward zero and the curve calms down. Push \(\lambda\) too far and every coefficient is crushed: the curve flattens into a horizontal line, underfit again. This is <strong>regularization</strong>. The squared penalty is <strong>ridge regression</strong> (Hoerl and Kennard, 1970); the absolute-value penalty is the <strong>lasso</strong> (Tibshirani, 1996).</p>
+
+  <div class="widget">
+    <p class="widget-title">Put a price on wiggling</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="penalty">
+        <button class="btn on" data-pen="ridge" aria-pressed="true">ridge</button>
+        <button class="btn" data-pen="lasso" aria-pressed="false">lasso</button>
+      </div>
+      <label class="ctrl">penalty λ <input type="range" id="lam" min="0" max="70" step="1" value="0"><output id="lamOut">0</output></label>
+      <button class="btn" id="penNew">New sample</button>
+    </div>
+    <canvas id="penChart" style="height:320px" role="img" aria-label="Left: a degree-11 polynomial fitted to twelve points with a penalty on its coefficients, with thirty test points. Right: bars for coefficients 1 to 11. As the penalty grows the bars shrink; under ridge they shrink smoothly together, under the lasso some drop to exactly zero."></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--accent)"></i><span>training points</span></span>
+      <span><i class="sw ring" style="border-color:var(--cat-2)"></i><span>test points</span></span>
+      <span><i class="sw dot" style="background:var(--cat-1)"></i><span>coefficient</span></span>
+      <span><i class="sw ring" style="border-color:var(--zero)"></i><span>exactly zero</span></span>
+    </div>
+    <div class="readout" id="penRead" aria-live="polite"></div>
+  </div>
+
+  <p>The two penalties shrink differently. Ridge pulls every coefficient in proportionally: they get small but never quite zero. The lasso’s absolute value has a sharp corner at zero, and coefficients that are not pulling their weight get pushed onto the corner and stay there. Slide the lasso’s \(\lambda\) up and watch the count of nonzero coefficients drop. The lasso does selection and shrinkage at once, which is why it is popular when there are more candidate variables than anyone can sift by hand.</p>
+  <p>This is <a href="shrinkage.html">shrinkage</a> again. There, each player’s batting average was pulled toward the group mean, and the forecasts got better. Here, each coefficient is pulled toward zero, and the predictions get better. In both cases a little bias buys a big cut in wobble. And \(\lambda\) itself is usually chosen by cross-validation.</p>
+</section>
+
+<!-- 5 -->
+<section id="bias-variance-one-last">
+  <div class="secnum">05</div>
+  <h2>Bias–variance one last time</h2>
+  <p>On <a href="estimation.html">what makes a good guess</a>, the error of an estimate split into two pieces: how far off it is on average (bias) and how much it wobbles from sample to sample (variance). A fitted curve is an estimate too, so the same split applies, with one extra piece for the noise in the new point:</p>
+  <div class="mathbox">$$\text{expected test error} = \text{bias}^2 + \text{variance} + \text{noise}$$</div>
+  <p>The three curves in section 1 showed all three pieces. The degree-1 lines all missed the wave the same way: high bias, low variance. The degree-11 lines were right on average but scattered everywhere: low bias, huge variance. The chart below averages over 300 samples to measure each piece at each degree. Errors here are squared (mean squared error), so the noise floor is \(0.25^2 = 0.0625\).</p>
+
+  <div class="widget">
+    <p class="widget-title">Where the test error comes from</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="training points">
+        <span class="muted">training points:</span>
+        <button class="btn on" data-bvn="12" aria-pressed="true">12</button>
+        <button class="btn" data-bvn="25" aria-pressed="false">25</button>
+        <button class="btn" data-bvn="50" aria-pressed="false">50</button>
+      </div>
+    </div>
+    <canvas id="bvChart" style="height:260px" role="img" aria-label="Stacked bars for degrees 0 to 11 showing noise, squared bias and variance of the test error, averaged over 300 samples. Bias shrinks as the degree rises; variance grows, explosively at high degree when there are only 12 points. With more training points the variance bars shrink and the best degree moves up."></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--ink-3)"></i><span>noise</span></span>
+      <span><i class="sw dot" style="background:var(--cat-1)"></i><span>bias²</span></span>
+      <span><i class="sw dot" style="background:var(--cat-3)"></i><span>variance</span></span>
+    </div>
+    <div class="readout" id="bvRead" aria-live="polite"></div>
+  </div>
+
+  <p>Bias falls as the degree rises; variance rises; the noise never moves. The best degree is where their sum is smallest. Now give the model more data. Variance shrinks, because there is more signal to pin each knob down, and the best degree moves up. How flexible a model you can afford depends on how much data you have. Twelve points cannot support twelve knobs; a thousand points comfortably can.</p>
+  <h3>When the U-curve fails</h3>
+  <p>The tidy U is not the whole story for very large models. Modern neural networks often have far more parameters than training examples, fit their training data perfectly, and still predict well. Belkin and colleagues (2019) showed that past the point where a model can just interpolate the data, test error can fall a second time, which they called <strong>double descent</strong>. The rescue comes from hidden regularization: among the many curves that hit every point, the fitting procedure tends to pick the smoothest. The lesson of this page still holds. Training error tells you almost nothing about prediction; held-out error is the only honest score.</p>
+</section>
+
+<!-- 6 -->
+<section id="uses">
+  <div class="secnum">06</div>
+  <h2>Where you will meet it</h2>
+  <div class="cards">
+    <div class="card"><h4>Google Flu Trends</h4><p>Google tracked flu from search queries. Lazer and colleagues described the method as finding “the best matches among 50 million search terms to fit 1152 data points”, and in February 2013 it predicted more than double the doctor visits for flu-like illness that the CDC reported.</p></div>
+    <div class="card"><h4>Machine learning</h4><p>Every model is trained on one slice of data, tuned on a second (validation) and judged on a third it has never seen. Contests hold back a private test set because entrants who tune against the public leaderboard overfit it.</p></div>
+    <div class="card"><h4>Backtested strategies</h4><p>Try enough trading rules on past prices and one will look brilliant. Bailey and colleagues (2014) showed how quickly the best of many backtests becomes pure overfitting, and why it then fails on new data.</p></div>
+    <div class="card"><h4>Genetics</h4><p>With hundreds of thousands of genetic variants and a few thousand people, plain least squares can fit anything. Lasso and ridge penalties make prediction possible when variables outnumber cases.</p></div>
+  </div>
+
+  <h3>Check yourself</h3>
+  <div class="widget">
+    <div class="quiz" id="quiz"></div>
+    <div class="readout" id="quizScore" style="margin-top:10px" aria-live="polite"></div>
+  </div>
+
+  <p>Sources: the polynomial example follows C. M. Bishop, <i>Pattern Recognition and Machine Learning</i> (Springer, 2006), section 1.1; T. Hastie, R. Tibshirani and J. Friedman, <i>The Elements of Statistical Learning</i>, 2nd ed. (Springer, 2009), chapters 3 and 7; von Neumann’s elephant as recalled by F. Dyson, “A meeting with Enrico Fermi”, <i>Nature</i> 427 (2004), 297; M. Stone, “Cross-validatory choice and assessment of statistical predictions”, <i>Journal of the Royal Statistical Society B</i> 36 (1974), 111–147; A. E. Hoerl and R. W. Kennard, “Ridge regression: biased estimation for nonorthogonal problems”, <i>Technometrics</i> 12 (1970), 55–67; R. Tibshirani, “Regression shrinkage and selection via the lasso”, <i>Journal of the Royal Statistical Society B</i> 58 (1996), 267–288; S. Geman, E. Bienenstock and R. Doursat, “Neural networks and the bias/variance dilemma”, <i>Neural Computation</i> 4 (1992), 1–58; M. Belkin, D. Hsu, S. Ma and S. Mandal, “Reconciling modern machine-learning practice and the classical bias–variance trade-off”, <i>PNAS</i> 116 (2019), 15849–15854; D. Lazer, R. Kennedy, G. King and A. Vespignani, “The parable of Google Flu: traps in big data analysis”, <i>Science</i> 343 (2014), 1203–1205; D. H. Bailey, J. M. Borwein, M. López de Prado and Q. J. Zhu, “Pseudo-mathematics and financial charlatanism”, <i>Notices of the AMS</i> 61 (2014), 458–471. All data on this page are simulated in your browser.</p>
+  <p>Next, what changes when the thing to predict is yes or no rather than a number: <strong>Logistic regression</strong> (coming soon).</p>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../assets/explainer.js"></script>
+<script>
+(function(){
+'use strict';
+const {$, $$, C, clamp, MONO, RM, fit, redraws, bindRange, setRange, pickBtns, cax, frame, dot, ring, vline, dashH, hline, seg, txt, panelTitle, tag, fmtSig, rng, setH} = XP.lib;
+
+/* ---------- shared model: y = sin 2πx + noise, polynomial fits in a Chebyshev basis ---------- */
+const SIG = 0.25, MAXD = 11;
+const truth = x => Math.sin(2 * Math.PI * x);
+function gs(r){ let u = 0; while (u === 0) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); }
+function trainSet(r, n){ const xs = [], ys = []; for (let i = 0; i < n; i++){ const x = (i + 0.1 + 0.8 * r()) / n; xs.push(x); ys.push(truth(x) + SIG * gs(r)); } return {xs, ys}; }
+function testSet(r, m){ const xs = [], ys = []; for (let i = 0; i < m; i++){ const x = r(); xs.push(x); ys.push(truth(x) + SIG * gs(r)); } return {xs, ys}; }
+function basis(x, d){ const u = 2 * x - 1, T = [1]; if (d >= 1) T.push(u); for (let k = 2; k <= d; k++) T.push(2 * u * T[k - 1] - T[k - 2]); return T; }
+function solveLS(M, b, p){ // Householder QR least squares; rank-deficient columns get 0
+  const m = Math.max(M.length, p), R = [], q = [];
+  for (let i = 0; i < m; i++){ R.push(i < M.length ? M[i].slice() : new Array(p).fill(0)); q.push(i < b.length ? b[i] : 0); }
+  for (let k = 0; k < p; k++){
+    let nrm = 0; for (let i = k; i < m; i++) nrm += R[i][k] * R[i][k];
+    nrm = Math.sqrt(nrm); if (nrm < 1e-13) continue;
+    const a = R[k][k] > 0 ? -nrm : nrm, v = new Array(m).fill(0);
+    v[k] = R[k][k] - a; for (let i = k + 1; i < m; i++) v[i] = R[i][k];
+    let vv = 0; for (let i = k; i < m; i++) vv += v[i] * v[i]; if (vv < 1e-30) continue;
+    for (let j = k; j < p; j++){ let s = 0; for (let i = k; i < m; i++) s += v[i] * R[i][j]; s *= 2 / vv; for (let i = k; i < m; i++) R[i][j] -= s * v[i]; }
+    let s = 0; for (let i = k; i < m; i++) s += v[i] * q[i]; s *= 2 / vv; for (let i = k; i < m; i++) q[i] -= s * v[i];
+  }
+  const c = new Array(p).fill(0);
+  for (let k = p - 1; k >= 0; k--){ let s = q[k]; for (let j = k + 1; j < p; j++) s -= R[k][j] * c[j]; c[k] = Math.abs(R[k][k]) > 1e-10 ? s / R[k][k] : 0; }
+  return c;
+}
+function fitPoly(xs, ys, d, lam){
+  const M = xs.map(x => basis(x, d)), b = ys.slice();
+  if (lam > 0){ const s = Math.sqrt(xs.length * lam); for (let j = 1; j <= d; j++){ const row = new Array(d + 1).fill(0); row[j] = s; M.push(row); b.push(0); } }
+  return solveLS(M, b, d + 1);
+}
+function evalP(c, x){ const T = basis(x, c.length - 1); let s = 0; for (let j = 0; j < c.length; j++) s += c[j] * T[j]; return s; }
+function rmse(c, S){ let s = 0; for (let i = 0; i < S.xs.length; i++){ const e = evalP(c, S.xs[i]) - S.ys[i]; s += e * e; } return Math.sqrt(s / S.xs.length); }
+function expErr(c){ let s = 0; for (let i = 0; i <= 200; i++){ const x = i / 200, e = evalP(c, x) - truth(x); s += e * e; } return Math.sqrt(SIG * SIG + s / 201); }
+function loo(S, d){
+  let s = 0; const n = S.xs.length;
+  for (let i = 0; i < n; i++){
+    const xs = S.xs.filter((_, k) => k !== i), ys = S.ys.filter((_, k) => k !== i);
+    const e = evalP(fitPoly(xs, ys, d), S.xs[i]) - S.ys[i]; s += e * e;
+  }
+  return Math.sqrt(s / n);
+}
+function lasso(A, y, lam, c0){ // coordinate descent on (1/2n)Σr² + λΣ_{j≥1}|c_j|
+  const n = A.length, p = A[0].length, c = c0.slice(), r = y.slice(), z = new Array(p).fill(0);
+  for (let i = 0; i < n; i++) for (let j = 0; j < p; j++){ r[i] -= A[i][j] * c[j]; z[j] += A[i][j] * A[i][j] / n; }
+  for (let it = 0; it < 20000; it++){
+    let md = 0;
+    for (let j = 0; j < p; j++){
+      let rho = 0; for (let i = 0; i < n; i++) rho += A[i][j] * r[i]; rho = rho / n + z[j] * c[j];
+      const nc = j === 0 ? rho / z[j] : Math.sign(rho) * Math.max(0, Math.abs(rho) - lam) / z[j], dl = nc - c[j];
+      if (dl !== 0){ for (let i = 0; i < n; i++) r[i] -= A[i][j] * dl; c[j] = nc; md = Math.max(md, Math.abs(dl)); }
+    }
+    if (md < 1e-9) break;
+  }
+  return c;
+}
+function median(a){ const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
+
+/* ---------- shared drawing ---------- */
+function dpanel(ctx, x0, y0, x1, y1, ylo, yhi){
+  ylo = ylo ?? -1.9; yhi = yhi ?? 1.9;
+  const P = {x0, y0, x1, y1, xs: x => x0 + x * (x1 - x0), ys: v => y1 - (v - ylo) / (yhi - ylo) * (y1 - y0),
+    clip(){ ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, x1 - x0, y1 - y0); ctx.clip(); }};
+  ctx.strokeStyle = C('--line'); ctx.lineWidth = 1; ctx.strokeRect(x0 + .5, y0 + .5, x1 - x0 - 1, y1 - y0 - 1);
+  hline(ctx, x0, x1, P.ys(0), C('--line'));
+  return P;
+}
+function curve(ctx, P, fn, color, lw, dash, alpha){
+  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lw || 1.5; ctx.setLineDash(dash || []); ctx.globalAlpha = alpha ?? 1;
+  ctx.beginPath(); const N = 300;
+  for (let i = 0; i <= N; i++){ const x = i / N, py = clamp(P.ys(fn(x)), P.y0 - 2000, P.y1 + 2000); i ? ctx.lineTo(P.xs(x), py) : ctx.moveTo(P.xs(x), py); }
+  ctx.stroke(); ctx.restore();
+}
+function pts(ctx, P, S, color, filled){
+  for (let i = 0; i < S.xs.length; i++){
+    const x = P.xs(S.xs[i]), y = P.ys(S.ys[i]);
+    if (filled){ ctx.fillStyle = color; dot(ctx, x, y, 3.6); } else ring(ctx, x, y, 3.2, color, 1.3);
+  }
+}
+function errLine(ctx, A, vals, color, dash){
+  ctx.save();
+  ctx.beginPath(); ctx.rect(A.X0 - 6, A.Y1 - 2, A.X1 - A.X0 + 12, A.Y0 - A.Y1 + 4); ctx.clip();
+  ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.setLineDash(dash || []);
+  ctx.beginPath(); let on = false;
+  vals.forEach((v, d) => { if (v == null){ on = false; return; } const x = A.xs(d), y = A.ys(Math.min(v, 50)); on ? ctx.lineTo(x, y) : ctx.moveTo(x, y); on = true; });
+  ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = color;
+  vals.forEach((v, d) => { if (v != null) dot(ctx, A.xs(d), A.ys(Math.min(v, 50)), 3); });
+  ctx.restore();
+  vals.forEach((v, d) => { if (v != null && A.ys(v) < A.Y1) txt(ctx, '↑', A.xs(d), A.Y1 - 1, color, 'center', '11px ' + MONO, 'bottom'); });
+}
+// two panels: side by side when wide, stacked when narrow
+function layout(w, h){
+  const wide = w >= 560;
+  return wide ? {wide, P: [12, 24, w * 0.47, h - 26], E: {left: w * 0.53 + 36, right: 12, top: 24, bottom: 24}}
+              : {wide, P: [12, 24, w - 12, h * 0.47], E: {left: 44, right: 12, top: h * 0.53 + 22, bottom: 24}};
+}
+function noiseFloor(ctx, A, v){ dashH(ctx, A.X0, A.X1, A.ys(v), C('--ink-3'), 1); txt(ctx, 'noise floor', A.X1 - 2, A.ys(v) - 2, C('--ink-3'), 'right', '10px ' + MONO, 'bottom'); }
+
+/* ---------- hero: sketch the test error ---------- */
+(function(){
+  const cv = $('#heroChart'), go = $('#heroGo'), skip = $('#heroSkip'), hint = $('#heroHint');
+  setH(cv, 340, 600);
+  const r = rng(11), S = trainSet(r, 12), T = testSet(r, 30), c11 = fitPoly(S.xs, S.ys, MAXD);
+  const guess = new Array(MAXD + 1).fill(null);
+  let A = null, drawing = false, last = null, med = null;
+  function draw(){
+    const {ctx, w, h} = fit(cv), L = layout(w, h);
+    const P = dpanel(ctx, ...L.P);
+    panelTitle(ctx, med ? 'degree 11, with 30 new points' : 'degree 11: through every point', P.x0, 6);
+    if (med) pts(ctx, P, T, C('--cat-2'), false);
+    P.clip(); curve(ctx, P, x => evalP(c11, x), C('--ink'), 2); ctx.restore();
+    pts(ctx, P, S, C('--accent'), true);
+    A = cax(ctx, w, h, Object.assign({xmin: 0, xmax: MAXD, ymax: 1, ny: 4, yfmt: v => v.toFixed(2), xfmt: v => String(Math.round(v))}, L.E));
+    panelTitle(ctx, 'error vs degree', A.X0, A.Y1 - 18);
+    noiseFloor(ctx, A, SIG);
+    const gc = C('--gold'); ctx.save(); ctx.strokeStyle = gc; ctx.lineWidth = 2; ctx.beginPath(); let on = false;
+    guess.forEach((v, d) => { if (v == null){ on = false; return; } on ? ctx.lineTo(A.xs(d), A.ys(v)) : ctx.moveTo(A.xs(d), A.ys(v)); on = true; });
+    ctx.stroke(); ctx.restore(); ctx.fillStyle = gc; guess.forEach((v, d) => { if (v != null) dot(ctx, A.xs(d), A.ys(v), 3.5); });
+    if (med){
+      errLine(ctx, A, med.tr, C('--accent'));
+      errLine(ctx, A, med.te, C('--cat-2'));
+      const k = med.te.indexOf(Math.min(...med.te));
+      tag(ctx, 'new points', A.xs(6), A.ys(Math.min(med.te[6], .95)) - 14, C('--cat-2'), 'center');
+      tag(ctx, 'training points', A.xs(8), A.ys(med.tr[8]) + 6, C('--accent'), 'center');
+      vline(ctx, A.xs(k), A.Y0, A.Y1, C('--cat-2'), [2, 3], 1);
+    }
+  }
+  function setAt(e){
+    const b = cv.getBoundingClientRect(), px = e.clientX - b.left, py = e.clientY - b.top;
+    const d = clamp(Math.round(A.ixs(px)), 0, MAXD), v = clamp((A.Y0 - py) / (A.Y0 - A.Y1), 0, 1);
+    if (last && last.d !== d){ const s = Math.sign(d - last.d); for (let k = last.d + s; k !== d; k += s) guess[k] = last.v + (v - last.v) * (k - last.d) / (d - last.d); }
+    guess[d] = v; last = {d, v};
+    const n = guess.filter(g => g != null).length;
+    if (n >= 6) go.disabled = false;
+    if (!med) hint.textContent = n >= 6 ? 'Good. Refine it or press “Show the real errors”.' : `Sketched ${n} of 12 degrees.`;
+    draw();
+  }
+  cv.addEventListener('pointerdown', e => {
+    if (!A || med) return;
+    const b = cv.getBoundingClientRect(), px = e.clientX - b.left, py = e.clientY - b.top;
+    if (px < A.X0 - 12 || px > A.X1 + 12 || py < A.Y1 - 12 || py > A.Y0 + 12) return;
+    drawing = true; last = null; cv.setPointerCapture(e.pointerId); setAt(e);
+  });
+  cv.addEventListener('pointermove', e => { if (drawing) setAt(e); });
+  const stop = () => { drawing = false; last = null; };
+  cv.addEventListener('pointerup', stop); cv.addEventListener('pointercancel', stop);
+  skip.addEventListener('click', () => { go.disabled = false; if (!med) hint.textContent = 'No sketch: just show the errors.'; });
+  go.addEventListener('click', () => {
+    if (med) return;
+    const rr = rng(99), tr = [...Array(MAXD + 1)].map(() => []), te = [...Array(MAXD + 1)].map(() => []);
+    for (let s = 0; s < 200; s++){ const Sm = trainSet(rr, 12); for (let d = 0; d <= MAXD; d++){ const c = fitPoly(Sm.xs, Sm.ys, d); tr[d].push(rmse(c, Sm)); te[d].push(expErr(c)); } }
+    med = {tr: tr.map(median), te: te.map(median)};
+    const k = med.te.indexOf(Math.min(...med.te)), g = guess.map((v, d) => [v, d]).filter(p => p[0] != null);
+    let msg = `Typical errors over 200 samples. Error on new points is lowest at degree ${k} (${med.te[k].toFixed(2)}, just above the noise floor), then climbs to ${med.te[MAXD].toFixed(1)} at degree 11, while the training error falls to zero. `;
+    if (g.length){
+      const gk = g.reduce((a, b) => b[0] < a[0] ? b : a)[1], up = guess[MAXD] != null && guess[MAXD] > Math.min(...g.map(p => p[0])) + 0.1;
+      msg += up ? `Your sketch bottomed out at degree ${gk} and turned back up: you saw the U coming.` : `Your sketch bottomed out at degree ${gk} and did not climb again. That is the training error’s shape, not the test error’s.`;
+    }
+    hint.textContent = msg; go.disabled = true; draw();
+  });
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- section 1: three curves, many samples ---------- */
+(function(){
+  const cv = $('#miniChart'), out = $('#miniRead'), DEG = [1, 3, 11], NAMES = ['underfit', 'about right', 'overfit'];
+  setH(cv, 220, 240);
+  let seed = 40, S, fits, hist = [];
+  function next(){ if (fits) { hist.push(fits); if (hist.length > 40) hist.shift(); } S = trainSet(rng(seed++), 12); fits = DEG.map(d => fitPoly(S.xs, S.ys, d)); }
+  function draw(){
+    const {ctx, w, h} = fit(cv), gap = 8, pw = (w - 2 * gap) / 3;
+    DEG.forEach((d, k) => {
+      const x0 = k * (pw + gap), P = dpanel(ctx, x0, 22, x0 + pw, h - 4);
+      panelTitle(ctx, `degree ${d}: ${NAMES[k]}`, x0 + 2, 4);
+      P.clip();
+      hist.forEach(f => curve(ctx, P, x => evalP(f[k], x), C('--ink-3'), 1, null, .4));
+      curve(ctx, P, truth, C('--ink-3'), 1.5, [5, 4]);
+      curve(ctx, P, x => evalP(fits[k], x), C('--ink'), 2);
+      ctx.restore();
+      pts(ctx, P, S, C('--accent'), true);
+    });
+    out.innerHTML = hist.length ? `<b>${hist.length + 1}</b> samples. Degree 1 misses the same way every time; degree 11 goes somewhere different every time.` : 'One sample so far. Press <b>New sample</b>.';
+  }
+  next();
+  $('#miniNew').addEventListener('click', () => { next(); draw(); });
+  $('#miniMany').addEventListener('click', () => { for (let i = 0; i < 20; i++) next(); draw(); });
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- ★ section 2: degree slider, train vs test (vs CV) ---------- */
+(function(){
+  const cv = $('#fitChart'), out = $('#fitRead'), tBtn = $('#fitTruth'), cBtn = $('#fitCV'), sl = $('#dg');
+  setH(cv, 340, 600);
+  let seed = 3, S, T, coefs, tr, te, cvE, hist = [], deg = 3, showTruth = false, showCV = false, timer = null;
+  const seen = new Set([3]);
+  function newSample(){
+    if (coefs){ hist.push(coefs); if (hist.length > 8) hist.shift(); }
+    const r = rng(seed++); S = trainSet(r, 12); T = testSet(r, 30);
+    coefs = []; tr = []; te = []; cvE = [];
+    for (let d = 0; d <= MAXD; d++){ const c = fitPoly(S.xs, S.ys, d); coefs.push(c); tr.push(rmse(c, S)); te.push(rmse(c, T)); cvE.push(loo(S, d)); }
+  }
+  function draw(){
+    const {ctx, w, h} = fit(cv), L = layout(w, h), P = dpanel(ctx, ...L.P);
+    panelTitle(ctx, `degree ${deg} fit (${deg + 1} knob${deg ? 's' : ''})`, P.x0, 6);
+    P.clip();
+    hist.forEach(cs => curve(ctx, P, x => evalP(cs[deg], x), C('--ink-3'), 1, null, .45));
+    if (showTruth) curve(ctx, P, truth, C('--ink-3'), 1.5, [5, 4]);
+    curve(ctx, P, x => evalP(coefs[deg], x), C('--ink'), 2);
+    ctx.restore();
+    pts(ctx, P, T, C('--cat-2'), false); pts(ctx, P, S, C('--accent'), true);
+    const A = cax(ctx, w, h, Object.assign({xmin: 0, xmax: MAXD, ymax: .8, ny: 4, yfmt: v => v.toFixed(1), xfmt: v => String(Math.round(v))}, L.E));
+    panelTitle(ctx, 'error vs degree', A.X0, A.Y1 - 18);
+    noiseFloor(ctx, A, SIG);
+    vline(ctx, A.xs(deg), A.Y0, A.Y1, C('--ink-3'), [3, 3], 1);
+    const only = a => a.map((v, d) => seen.has(d) ? v : null);
+    if (showCV) errLine(ctx, A, only(cvE), C('--cat-3'), [5, 3]);
+    errLine(ctx, A, only(te), C('--cat-2'));
+    errLine(ctx, A, only(tr), C('--accent'));
+    let msg = `Degree <b>${deg}</b>: training error <b>${tr[deg].toFixed(2)}</b>, test error <b>${te[deg].toFixed(2)}</b>`;
+    if (showCV) msg += `, cross-validation <b>${cvE[deg] > 9.95 ? cvE[deg].toExponential(0) : cvE[deg].toFixed(2)}</b>`;
+    msg += '. ';
+    if (deg <= 1) msg += '<span class="warn">Too stiff to follow the wave: both errors are high.</span>';
+    else if (deg >= 9) msg += '<span class="warn">Training error near zero; on new points it is far off.</span>';
+    else if (te[deg] < 0.4) msg += '<span class="ok">Close to the noise floor of 0.25.</span>';
+    if (showCV && seen.size === MAXD + 1){ const k = cvE.indexOf(Math.min(...cvE)); msg += ` Cross-validation picks degree <b>${k}</b>.`; }
+    out.innerHTML = msg;
+  }
+  newSample();
+  bindRange(sl, $('#dgOut'), v => { deg = +v; seen.add(deg); draw(); }, 0);
+  $('#fitNew').addEventListener('click', () => { newSample(); draw(); });
+  $('#fitSweep').addEventListener('click', () => {
+    clearInterval(timer);
+    if (RM){ for (let d = 0; d <= MAXD; d++) seen.add(d); setRange(sl, deg); return; }
+    let d = 0; setRange(sl, 0);
+    timer = setInterval(() => { d++; if (d > MAXD){ clearInterval(timer); return; } setRange(sl, d); }, 320);
+  });
+  function toggle(btn, set){ btn.addEventListener('click', () => { const on = !btn.classList.contains('on'); btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', on); set(on); draw(); }); }
+  toggle(tBtn, v => showTruth = v); toggle(cBtn, v => showCV = v);
+  redraws.push(draw);
+})();
+
+/* ---------- section 4: penalty slider, ridge vs lasso ---------- */
+(function(){
+  const cv = $('#penChart'), out = $('#penRead');
+  setH(cv, 320, 560);
+  let seed = 21, S, T, A, mode = 'ridge', s = 0, c = null, lastMode = 'ridge';
+  const lamOf = s => s === 0 ? 0 : Math.pow(10, (s - 60) / 10);
+  function solve(){
+    const lam = lamOf(s);
+    if (mode === 'ridge' || lam === 0) c = fitPoly(S.xs, S.ys, MAXD, lam);
+    else c = lasso(A, S.ys, lam, lastMode === 'lasso' && c ? c : new Array(MAXD + 1).fill(0));
+    lastMode = mode === 'lasso' && lam > 0 ? 'lasso' : 'ridge';
+  }
+  function newS(){ const r = rng(seed++); S = trainSet(r, 12); T = testSet(r, 30); A = S.xs.map(x => basis(x, MAXD)); lastMode = 'ridge'; solve(); }
+  function draw(){
+    const {ctx, w, h} = fit(cv), L = layout(w, h), P = dpanel(ctx, ...L.P);
+    panelTitle(ctx, 'degree 11, penalized', P.x0, 6);
+    P.clip(); curve(ctx, P, truth, C('--ink-3'), 1.2, [5, 4]); curve(ctx, P, x => evalP(c, x), C('--ink'), 2); ctx.restore();
+    pts(ctx, P, T, C('--cat-2'), false); pts(ctx, P, S, C('--accent'), true);
+    // coefficient bars
+    const E = L.E, X0 = E.left - 8, X1 = w - E.right, Y1 = E.top + 12, Y0 = h - E.bottom, mid = (Y0 + Y1) / 2, M = 1.5;
+    const ys = v => mid - clamp(v, -M, M) / M * (Y0 - Y1) / 2, bw = (X1 - X0) / MAXD;
+    panelTitle(ctx, 'coefficients 1–11 (intercept not penalized)', X0, E.top - 18);
+    hline(ctx, X0, X1, mid, C('--ink-3'));
+    txt(ctx, '+' + M, X0 - 4, ys(M), C('--ink-3'), 'right', '10px ' + MONO, 'middle');
+    txt(ctx, '−' + M, X0 - 4, ys(-M), C('--ink-3'), 'right', '10px ' + MONO, 'middle');
+    let nz = 0;
+    for (let j = 1; j <= MAXD; j++){
+      const xc = X0 + (j - .5) * bw, v = c[j];
+      if (Math.abs(v) < 1e-7){ ring(ctx, xc, mid, 3.5, C('--zero'), 1.5); }
+      else {
+        nz++; ctx.fillStyle = C('--cat-1'); const y = ys(v); ctx.fillRect(xc - bw * .3, Math.min(y, mid), bw * .6, Math.max(1, Math.abs(y - mid)));
+        if (Math.abs(v) > M) txt(ctx, (v > 0 ? '+' : '−') + (Math.abs(v) < 10 ? Math.abs(v).toFixed(1) : Math.abs(v) < 1000 ? Math.abs(v).toFixed(0) : Math.abs(v).toExponential(0)), xc, v > 0 ? Y1 - 1 : Y0 + 1, C('--ink-2'), 'center', '9px ' + MONO, v > 0 ? 'bottom' : 'top');
+      }
+      txt(ctx, String(j), xc, Y0 + 12, C('--ink-3'), 'center', '10px ' + MONO, 'top');
+    }
+    const lam = lamOf(s);
+    let msg = `λ = <b>${lam === 0 ? '0' : fmtSig(lam)}</b>: training error <b>${rmse(c, S).toFixed(2)}</b>, test error <b>${rmse(c, T).toFixed(2)}</b>, <b>${nz}</b> of 11 coefficients nonzero. `;
+    if (lam === 0) msg += '<span class="warn">No penalty: plain least squares threads every point.</span>';
+    else if (Math.max(...c.slice(1).map(Math.abs)) < 0.05) msg += '<span class="warn">Penalty so high the curve is nearly flat: underfit.</span>';
+    out.innerHTML = msg;
+  }
+  newS();
+  bindRange($('#lam'), $('#lamOut'), v => { s = +v; solve(); draw(); }, v => { const l = lamOf(+v); return l === 0 ? '0' : fmtSig(l); });
+  pickBtns('pen', v => { mode = v; solve(); draw(); });
+  $('#penNew').addEventListener('click', () => { newS(); draw(); });
+  redraws.push(draw);
+})();
+
+/* ---------- section 5: bias² + variance + noise ---------- */
+(function(){
+  const cv = $('#bvChart'), out = $('#bvRead'), cache = {}, YM = .2;
+  setH(cv, 260, 280);
+  let n = 12;
+  function compute(n){
+    if (cache[n]) return cache[n];
+    const r = rng(500 + n), K = 300, G = 101;
+    // mean fit = average of noise-free fits (fits are linear in y), so bias² is stable even when variance is huge
+    const mean = [...Array(MAXD + 1)].map(() => new Float64Array(G)), mse = new Float64Array(MAXD + 1);
+    for (let k = 0; k < K; k++){
+      const S = trainSet(r, n), clean = S.xs.map(truth);
+      for (let d = 0; d <= MAXD; d++){
+        const c = fitPoly(S.xs, S.ys, d), c0 = fitPoly(S.xs, clean, d);
+        for (let g = 0; g < G; g++){ const x = g / (G - 1), e = evalP(c, x) - truth(x); mse[d] += e * e; mean[d][g] += evalP(c0, x); }
+      }
+    }
+    return cache[n] = mean.map((m, d) => {
+      let b2 = 0; for (let g = 0; g < G; g++) b2 += (m[g] / K - truth(g / (G - 1))) ** 2;
+      b2 /= G; const tot = mse[d] / (K * G);
+      return {b2, va: Math.max(0, tot - b2), tot: tot + SIG * SIG};
+    });
+  }
+  function draw(){
+    const {ctx, w, h} = fit(cv), R = compute(n);
+    const F = frame(ctx, w, h, {lo: 0, hi: MAXD, ymax: YM, left: 44, top: 34, ny: 4, yfmt: v => v.toFixed(2)});
+    panelTitle(ctx, 'mean squared test error, by degree', F.X0, 4);
+    const best = R.reduce((b, x, d) => x.tot < R[b].tot ? d : b, 0);
+    R.forEach((x, d) => {
+      const xc = F.xc(d), bw = F.bw * .7; let base = 0;
+      [[SIG * SIG, C('--ink-3')], [x.b2, C('--cat-1')], [x.va, C('--cat-3')]].forEach(([v, col]) => {
+        const lo = Math.min(base, YM), hi = Math.min(base + v, YM);
+        if (hi > lo){ ctx.fillStyle = col; ctx.fillRect(xc - bw / 2, F.ys(hi), bw, F.ys(lo) - F.ys(hi)); }
+        base += v;
+      });
+      if (x.tot > YM) txt(ctx, x.tot >= 10 ? x.tot.toExponential(0) : x.tot.toFixed(x.tot < 1 ? 2 : 1), xc, F.ys(YM) - 1, C('--ink-2'), 'center', '9px ' + MONO, 'bottom');
+    });
+    tag(ctx, 'best', F.xc(best), F.ys(Math.min(R[best].tot, YM)) - 16, C('--ink'), 'center');
+    out.innerHTML = `With <b>${n}</b> training points the best degree is <b>${best}</b>, with test error <b>${R[best].tot.toFixed(3)}</b> against a noise floor of <b>0.063</b> (bias² ${R[best].b2.toFixed(3)}, variance ${R[best].va.toFixed(3)}). At degree 11 the variance is <b>${R[MAXD].va >= 10 ? R[MAXD].va.toExponential(1) : R[MAXD].va.toFixed(3)}</b>.`;
+  }
+  pickBtns('bvn', v => { n = +v; draw(); });
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- quiz ---------- */
+(function(){
+  const Q = [
+    {s: 'Predict: keep the degree at 11 but fit it to 200 points from the same wave instead of 12. What happens to the error on new points?',
+     o: ['It stays huge: degree 11 always overfits', 'It drops to near the noise floor', 'It falls to zero, like the training error'],
+     a: 1, e: 'Overfitting is about knobs relative to data. Twelve knobs and 200 points leaves the noise little room to steer the curve, so variance shrinks and the test error settles near 0.25. It can never go below the noise floor.'},
+    {s: 'A degree-11 fit has training error exactly 0. Which reading is wrong?',
+     o: ['It has as many coefficients as there are points', 'It has found the true curve behind the data', 'Its training error says little about its error on new data'],
+     a: 1, e: 'Zero training error means the curve passes through the noise as well as the signal. It has memorized these 12 points, accidents included; the true wave does not pass through them.'},
+    {s: 'Why not pick the degree with the lowest training error?',
+     o: ['Training error is too noisy to compare', 'It would always pick the highest degree you allow', 'It would always pick degree 0'],
+     a: 1, e: 'Adding a knob can never worsen the fit to the same points, so training error always favors the most flexible model. You need held-out data, or cross-validation, to see the U.'},
+    {s: 'Which penalty can set coefficients exactly to zero?',
+     o: ['Ridge (squared coefficients)', 'Lasso (absolute values of coefficients)', 'Both, once λ is large enough'],
+     a: 1, e: 'The absolute value has a corner at zero, so the lasso parks weak coefficients there. Ridge shrinks them toward zero but never all the way, however large λ gets.'},
+    {s: 'A straight line fitted to points from a sine wave is mostly suffering from…',
+     o: ['High bias, low variance', 'Low bias, high variance', 'Too much noise'],
+     a: 0, e: 'Every sample gives nearly the same line, and every line misses the wave in the same way. That is bias. The degree-11 curve is the opposite case.'},
+    {s: 'A team tries 300 models, scores each by cross-validation, and reports the best score as how well their model will do. What is the problem?',
+     o: ['Nothing: cross-validation is unbiased', 'The best of 300 scores is optimistic, because choosing among them fits the held-out data', 'They should have used training error instead'],
+     a: 1, e: 'Each score is honest on its own, but the maximum of many noisy scores is biased upward, just like the best of many analyses in the garden of forking paths. A final test set, used once, gives an honest number.'}
+  ];
+  XP.quiz(Q);
+})();
+})();
+</script>
+</body>
+</html>
