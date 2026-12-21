@@ -59,7 +59,7 @@ See [docs/conventions-statistics.md](docs/conventions-statistics.md) first.
 - [x] [30. Multiple regression](https://nishs1729.github.io/explainers/statistics/multiple-regression.html)
 - [x] [31. ⚠ Simpson's paradox](https://nishs1729.github.io/explainers/statistics/simpsons-paradox.html)
 - [x] [32. Overfitting](https://nishs1729.github.io/explainers/statistics/overfitting.html)
-- [ ] [33. Logistic regression](#logistic-regression)
+- [x] [33. Logistic regression](https://nishs1729.github.io/explainers/statistics/logistic-regression.html)
 - [ ] [34. Generalised linear models](#glm)
 - [ ] [35. 📖 The Challenger O-rings](#challenger)
 
@@ -92,31 +92,6 @@ See [docs/conventions-dimred.md](docs/conventions-dimred.md) first.
 
 How one quantity moves with another, and how to tell when it really does. Every slope is
 shown with its bootstrap and shuffle counterparts.
-
-<a id="logistic-regression"></a>
-### **33. Logistic regression**
-
-> **Idea:** to predict yes/no outcomes, model the probability with an S-shaped curve that never leaves 0–1.
->
-> **Hook:** "Hours studied, pass or fail. Draw a line through that?"
->
-> **Predict first:** drag the S-curve's midpoint and steepness to fit the points before the computer does.
->
-> **Sections:**
->   - **Why a straight line fails**: probabilities above 1
->   - **Odds and log-odds**: the logistic curve
->   - **Fitting by maximum likelihood**: the S-curve version of page 16
->   - **Coefficients as odds ratios**
->   - **Thresholds and errors**: the confusion matrix (page 9 again)
->   - Uses, quiz
->
-> **Widgets:**
->   - ★ S-curve fitter: yes/no points as dots at 0 and 1; draggable curve; log-likelihood meter; "fit" button
->   - Threshold slider with a live confusion matrix
->
-> **Data:** button test as a logistic regression (one predictor: colour).
->
-> **Links:** builds on Bernoulli, Likelihood, Multiple regression, Errors and decisions.
 
 <a id="glm"></a>
 ### **34. Generalised linear models**

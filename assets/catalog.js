@@ -174,7 +174,7 @@ window.EXPLAINERS = {
           "id": "regression",
           "title": "Relationships and regression",
           "blurb": "How one quantity moves with another, and how to tell when it really does. Every slope is shown with its bootstrap and shuffle counterparts.",
-          "topics": ["correlation", "least-squares", "regression-to-mean", "slope-inference", "multiple-regression", "simpsons-paradox", "overfitting"]
+          "topics": ["correlation", "least-squares", "regression-to-mean", "slope-inference", "multiple-regression", "simpsons-paradox", "overfitting", "logistic-regression"]
         }
       ],
       "topics": [
@@ -464,6 +464,15 @@ window.EXPLAINERS = {
           "summary": "A curve through all 12 noisy points has zero training error and is nearly useless for prediction. Sketch the error on new data, then watch it trace a U as the degree rises, and see how cross-validation, ridge and the lasso keep a model honest.",
           "tags": ["overfitting", "cross-validation", "regularization", "lasso", "bias-variance"],
           "preview": { "select": "#heroPlay", "click": ["#heroSkip", "#heroGo"] }
+        },
+        {
+          "id": "logistic-regression",
+          "title": "Logistic regression",
+          "short": "Logistic regression",
+          "path": "statistics/logistic-regression.html",
+          "summary": "Hours studied, pass or fail: a straight line promises a 150% chance. Drag an S-curve to fit 20 students, watch maximum likelihood climb to the best one (1.50 per hour, odds ×4.5), then slide a threshold and count the errors.",
+          "tags": ["logistic regression", "odds ratio", "maximum likelihood", "classification", "confusion matrix"],
+          "preview": { "select": "#heroPlay", "click": ["#heroGo"] }
         }
       ]
     },

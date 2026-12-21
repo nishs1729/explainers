@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Logistic regression — a visual introduction</title>
+<script>try{var t=localStorage.getItem('xp-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/explainer.css">
+<style>
+/* page 33 */
+canvas.drag{cursor:grab;touch-action:none}
+.sw.ringsw{background:transparent!important;border:2px solid var(--accent)}
+table.summary td,table.summary th{text-align:right}
+table.summary td:first-child,table.summary th:first-child{text-align:left}
+</style>
+<script src="../assets/catalog.js" defer></script>
+<script src="../assets/site.js" defer></script>
+</head>
+<body>
+<main>
+
+<header class="hero">
+  <p class="kicker">A visual introduction</p>
+  <h1>Logistic regression</h1>
+  <p class="lede">Twenty students say how many hours they studied for an exam, and whether they passed. Every outcome is a 1 or a 0. So far in this series, regression has meant drawing a straight line through a cloud of numbers. Draw a line through that?</p>
+  <div class="hero-play" id="heroPlay">
+    <p class="ask">A line won’t do, so here is an S-shaped curve instead. Its height at any number of hours is the chance of passing. Drag it until it fits the dots as well as you can: the round handle slides it sideways, the square one makes it steeper or gentler. Then see what the computer picks.</p>
+    <canvas id="heroChart" class="drag" tabindex="0" style="height:360px" role="img" aria-label="Twenty students plotted by hours studied: those who passed sit on the 100% line, those who failed on the 0% line. A draggable gold S-curve gives the chance of passing; after the reveal the best-fitting curve is drawn in dark ink."></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--accent)"></i><span>passed</span></span>
+      <span><i class="sw dot ringsw"></i><span>failed</span></span>
+      <span><i class="sw line" style="background:var(--gold)"></i><span>your curve</span></span>
+      <span><i class="sw line" style="background:var(--ink)"></i><span>best curve</span></span>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="heroGo">Show the best curve</button>
+    </div>
+    <p class="hint" id="heroHint" aria-live="polite"></p>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#why-a-straight-line">Why a straight line fails</a></li>
+    <li><a href="#odds-and-log-odds">Odds and log-odds</a></li>
+    <li><a href="#fitting-by-maximum">Fitting by maximum likelihood</a></li>
+    <li><a href="#coefficients-as-odds">Coefficients as odds ratios</a></li>
+    <li><a href="#thresholds-and-errors">Thresholds and errors</a></li>
+    <li><a href="#uses">Where you will meet it</a></li>
+  </ol>
+</nav>
+
+<!-- 1 -->
+<section id="why-a-straight-line">
+  <div class="secnum">01</div>
+  <h2>Why a straight line fails</h2>
+  <p>Nothing stops you running least squares on 0s and 1s. The line you get reads as a chance of passing: it starts near 0 for students who barely studied and rises by 23 points for every extra hour. The trouble is that it never stops rising. It crosses 100% at 4.9 hours, inside the data, and by 7 hours it promises a 149% chance of passing. At the other end it goes below zero.</p>
+
+  <div class="widget">
+    <p class="widget-title">A straight line through yes-or-no data</p>
+    <div class="controls">
+      <label class="ctrl">hours studied <input type="range" id="lnX" min="0" max="8" step="0.1" value="7"><output id="lnXOut"></output></label>
+    </div>
+    <canvas id="lnChart" style="height:300px" role="img" aria-label="The twenty students with a straight least-squares line and the S-shaped logistic curve. The line climbs past 100% and dips below 0%, into shaded impossible zones; the S-curve bends to stay between them."></canvas>
+    <div class="legend">
+      <span><i class="sw line" style="background:var(--ink-3)"></i><span>straight line (least squares)</span></span>
+      <span><i class="sw line" style="background:var(--ink)"></i><span>S-curve</span></span>
+      <span><i class="sw dot" style="background:var(--zero-soft)"></i><span>impossible: below 0% or above 100%</span></span>
+    </div>
+    <div class="readout" id="lnRead" aria-live="polite"></div>
+  </div>
+
+  <p>There is a second, quieter problem. A straight line says each hour adds the same amount of chance everywhere. But a student already at 97% can’t gain another 23 points, and a student at 2% who studies one more hour probably won’t jump to 25%. The effect of an hour should be biggest in the middle, where the outcome is in doubt, and fade at both ends. That is exactly the shape of an S.</p>
+</section>
+
+<!-- 2 -->
+<section id="odds-and-log-odds">
+  <div class="secnum">02</div>
+  <h2>Odds and log-odds</h2>
+  <p>The trick is to stop modeling the probability directly and model something that has no walls. Two steps get there.</p>
+  <p>First, turn the probability into <strong>odds</strong>: the chance it happens divided by the chance it doesn’t. A 75% chance is 0.75/0.25 = odds of 3 to 1. A 50% chance is 1 to 1. Odds have no ceiling: 99% is 99 to 1. But they still have a floor at zero, and they are lopsided, with every chance below 50% crammed between 0 and 1.</p>
+  <p>Second, take the logarithm of the odds. The <strong>log-odds</strong>, or <strong>logit</strong>, runs from minus infinity to plus infinity, and it is symmetric: 75% is +1.10 and 25% is −1.10. Slide the probability and watch the three scales.</p>
+
+  <div class="widget">
+    <p class="widget-title">One chance, three scales</p>
+    <div class="controls">
+      <label class="ctrl">probability <input type="range" id="odP" min="0.01" max="0.99" step="0.01" value="0.75"><output id="odPOut"></output></label>
+    </div>
+    <canvas id="odChart" style="height:250px" role="img" aria-label="Three stacked rulers: probability from 0 to 1, odds from 0 to 10, and log-odds from −5 to 5. Thin lines join the same chances on each ruler, showing that the ends of the probability scale get stretched out on the log-odds scale."></canvas>
+    <div class="readout" id="odRead" aria-live="polite"></div>
+  </div>
+
+  <p>The thin lines join the same chances on each ruler. Near 50% the scales move almost in step. Near 1% and 99% the log-odds scale stretches what probability squeezes: going from 90% to 99% is a small step in probability but as big a step in log-odds as going from 50% to 90%.</p>
+  <p>Now a straight line is safe. Logistic regression says the <em>log-odds</em> of passing rise in a straight line with hours:</p>
+  $$\ln\frac{p}{1-p} \;=\; b_0 + b_1 \times \text{hours}$$
+  <p>Any value of the right-hand side, however large or negative, maps back to a probability strictly between 0 and 1. Undo the logarithm and solve for <i>p</i>, and the straight line becomes the S:</p>
+  $$p \;=\; \frac{1}{1 + e^{-(b_0 + b_1 \times \text{hours})}}$$
+  <p>This is the <strong>logistic curve</strong>. Pierre-François Verhulst named it in the 1840s, for populations that grow fast and then level off. Joseph Berkson coined “logit” in 1944, and David Cox’s 1958 paper made the regression a standard tool. The midpoint, where the chance is 50% and the log-odds are 0, sits at hours = −<i>b</i>₀/<i>b</i>₁. The slope <i>b</i>₁ sets how steep the S is.</p>
+</section>
+
+<!-- 3 -->
+<section id="fitting-by-maximum">
+  <div class="secnum">03</div>
+  <h2>Fitting by maximum likelihood</h2>
+  <p>Least squares measured misses as vertical distances. Here each student is a single coin flip, a <a href="../probability/bernoulli.html">Bernoulli</a> trial, whose chance of heads depends on hours. A curve is good if it gives high probability to what actually happened: a high <i>p</i> to students who passed, and a high 1 − <i>p</i> to students who failed. Multiply those chances across all twenty students and you get the probability of the exact results, the curve’s <a href="likelihood.html">likelihood</a>. On the likelihood page you slid a coin’s <i>p</i> until the flips you saw were as probable as possible. This is the same game with two dials instead of one.</p>
+
+  <div class="widget">
+    <p class="widget-title">★ The S-curve fitter</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Data">
+        <button class="btn on" data-fd="hours" aria-pressed="true">20 students</button>
+        <button class="btn" data-fd="mine" aria-pressed="false">edit the data</button>
+      </div>
+      <button class="btn" id="fitClear" hidden>Clear all</button>
+    </div>
+    <div class="controls">
+      <label class="ctrl">midpoint (hours) <input type="range" id="fitM" min="-1" max="7" step="0.01" value="1"><output id="fitMOut"></output></label>
+      <label class="ctrl">steepness <input type="range" id="fitK" min="-10" max="10" step="0.01" value="3"><output id="fitKOut"></output></label>
+      <button class="btn primary" id="fitGo">Fit</button>
+    </div>
+    <canvas id="fitChart" style="height:460px" role="img" aria-label="Top: the students and a gold S-curve, with a dashed stem from each student up or down to the curve. Middle: one bar per student, the chance the curve gave to that student's real result. Bottom: a meter of the log-likelihood, the sum of the logs of those bars, with the best possible value marked."></canvas>
+    <div class="legend">
+      <span><i class="sw line" style="background:var(--gold)"></i><span>your curve</span></span>
+      <span><i class="sw box" style="background:var(--accent)"></i><span>chance given to what happened</span></span>
+      <span><i class="sw line" style="background:var(--ink)"></i><span>best possible</span></span>
+    </div>
+    <p class="hint" id="fitHint"></p>
+    <div class="readout" id="fitRead" aria-live="polite"></div>
+  </div>
+
+  <p>Every bar is a number between 0 and 1, and the likelihood is their product, so one badly missed student (a short bar) drags the whole product down. Products of many small numbers get tiny, so in practice you add their logarithms instead. The total is the <strong>log-likelihood</strong>; the curve that makes it largest is the <strong>maximum likelihood</strong> fit. For the twenty students that is</p>
+  $$\ln\frac{p}{1-p} \;=\; -4.08 + 1.50 \times \text{hours}$$
+  <p>with its midpoint at 2.71 hours. The best curve gives these exact twenty results a chance of about 1 in 3,070. That sounds poor, but any particular string of twenty outcomes is unlikely; the comparison that matters is with other curves. A flat 50% curve, which says hours don’t matter, gives 1 in 2<sup>20</sup> ≈ 1 in a million.</p>
+  <p>Unlike least squares, there is no formula for the answer. The computer climbs: start somewhere, find which way the log-likelihood rises, step that way, repeat. The <b>Fit</b> button does exactly this. Because the log-likelihood here is a single smooth hill, the climb always finds the top, and from the hill’s curvature software also reports a standard error: 0.63 for the slope, so <i>z</i> = 1.50/0.63 = 2.39 and <i>p</i> ≈ 0.017. Studying matters, though twenty students make it a rough estimate.</p>
+
+  <h3>When there is no top</h3>
+  <p>Switch to <b>edit the data</b> and tap away the four students who passed with less than 3.5 hours of study, so that everyone under some number of hours failed and everyone over it passed. Now press <b>Fit</b>. The curve keeps getting steeper, because a steeper curve always gives the clean split a higher likelihood. The hill has no top: the best “curve” is a vertical cliff, and the slope estimate runs off toward infinity. This is called <strong>complete separation</strong>. Software doesn’t refuse; it stops after a few steps and prints a huge coefficient with an even huger standard error, sometimes with a warning (R says “fitted probabilities numerically 0 or 1 occurred”). Small samples and rare outcomes make it common.</p>
+</section>
+
+<!-- 4 -->
+<section id="coefficients-as-odds">
+  <div class="secnum">04</div>
+  <h2>Coefficients as odds ratios</h2>
+  <p>In least squares, the slope was “the outcome goes up this much per unit.” Here the slope 1.50 is in log-odds, which nobody thinks in. Undo the log: each extra hour adds 1.50 to the log-odds, which <em>multiplies</em> the odds by <i>e</i><sup>1.50</sup> = 4.5. That multiplier is the <strong>odds ratio</strong>, and it is the same for every hour:</p>
+
+  <div class="table-wrap">
+    <table class="summary">
+      <thead><tr><th>hours</th><th>chance of passing</th><th>odds</th><th>odds vs. one hour less</th><th>chance vs. one hour less</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>7%</td><td>0.08</td><td></td><td></td></tr>
+        <tr><td>2</td><td>26%</td><td>0.34</td><td>× 4.5</td><td>+19 points</td></tr>
+        <tr><td>3</td><td>61%</td><td>1.55</td><td>× 4.5</td><td>+35 points</td></tr>
+        <tr><td>4</td><td>87%</td><td>6.97</td><td>× 4.5</td><td>+27 points</td></tr>
+        <tr><td>5</td><td>97%</td><td>31.4</td><td>× 4.5</td><td>+10 points</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>One number, the odds ratio, describes the whole curve. The change in <em>probability</em> has no single value: it is big in the middle and small at the ends. That is why papers report odds ratios, and also why they are easy to misread. An odds ratio of 4.5 does not mean “4.5 times as likely to pass.” Going from 2 to 3 hours, the chance goes from 26% to 61%, which is 2.4 times as likely.</p>
+
+  <h3>The button test, one more time</h3>
+  <p>The predictor can be a 0/1 switch. In the <a href="is-it-real.html">button test</a>, 50 of 1,000 visitors clicked the gray button and 64 of 1,000 clicked the orange one. Let “orange” be 0 for gray and 1 for orange:</p>
+  $$\ln\frac{p}{1-p} \;=\; -2.94 + 0.26 \times \text{orange}$$
+  <p>The intercept is the gray button’s log-odds: odds of 50 to 950, about 1 to 19. The coefficient turns into an odds ratio of <i>e</i><sup>0.26</sup> = 1.30: orange’s odds of 64 to 936 are 1.30 times gray’s. Its standard error is 0.19, so <i>z</i> = 1.34 and <i>p</i> ≈ 0.18. That is the same verdict as the two-proportion test (<i>z</i> ≈ 1.35) and the regression with a 0/1 predictor on the <a href="multiple-regression.html">multiple regression</a> page: suggestive, not convincing.</p>
+  <p>Here the odds ratio (1.30) and the ratio of click rates (6.4/5.0 = 1.28) are almost the same, because clicks are rare. When the outcome is rare, odds and probability nearly coincide, and an odds ratio can be read as “times as likely.” When it is common, as with passing an exam, the two part ways, and reading an odds ratio as a risk ratio exaggerates the effect. With more predictors the reading is the one from multiple regression: each odds ratio holds the others fixed.</p>
+</section>
+
+<!-- 5 -->
+<section id="thresholds-and-errors">
+  <div class="secnum">05</div>
+  <h2>Thresholds and errors</h2>
+  <p>Logistic regression gives a chance, not a verdict. To turn it into a yes-or-no prediction (will this student pass? is this email spam?) you pick a <strong>threshold</strong>: predict “pass” when the chance is above it. Choosing 50% feels natural, but it is a decision, not part of the model. Each threshold makes two kinds of mistake, the same two as on the <a href="errors.html">errors and decisions</a> page, and the <strong>confusion matrix</strong> counts them.</p>
+
+  <div class="widget">
+    <p class="widget-title">Threshold and confusion matrix</p>
+    <div class="controls">
+      <label class="ctrl">predict “pass” when the chance is above <input type="range" id="thT" min="0.05" max="0.95" step="0.01" value="0.5"><output id="thTOut"></output></label>
+    </div>
+    <canvas id="thChart" style="height:320px" role="img" aria-label="Left: the best-fitting S-curve with a horizontal threshold line; students to the right of the matching cutoff in hours are predicted to pass. Dots are green when the prediction is right and red when wrong. Right: a two-by-two table counting passes caught, passes missed, false alarms and fails correctly flagged."></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--one)"></i><span>prediction right</span></span>
+      <span><i class="sw dot" style="background:var(--zero)"></i><span>prediction wrong</span></span>
+      <span><i class="sw dash" style="border-color:var(--gold)"></i><span>threshold</span></span>
+    </div>
+    <div class="readout" id="thRead" aria-live="polite"></div>
+  </div>
+
+  <p>Lower the threshold and you catch more of the students who will pass, at the price of predicting passes for students who fail. Raise it and the reverse. With one predictor, every threshold is just a cutoff in hours. The S-curve’s job was to supply honest chances; where to cut depends on what each mistake costs. A school deciding whom to offer extra tutoring would rather wrongly flag a student who would have passed than miss one who will fail, so it would use a high threshold for predicting a pass.</p>
+  <p>Beware the plain count of right answers. If 95% of emails are not spam, a filter that never flags anything is 95% right and useless. The two error rates, read separately, are what matter.</p>
+</section>
+
+<!-- 6 -->
+<section id="uses">
+  <div class="secnum">06</div>
+  <h2>Where you will meet it</h2>
+  <div class="cards">
+    <div class="card"><h4>Medical risk scores</h4><p>Heart-disease risk from age, cholesterol, blood pressure and smoking. The Framingham Heart Study’s 1967 analysis was one of the first large multiple logistic regressions, and its descendants are still used to decide who gets treatment.</p></div>
+    <div class="card"><h4>Case-control studies</h4><p>Find people with a disease, and similar people without, then compare their past exposures. Because the researcher fixed how many cases there are, rates can’t be estimated, but odds ratios can. That is why epidemiology speaks in odds ratios.</p></div>
+    <div class="card"><h4>Credit and clicks</h4><p>Will this loan default? Will this visitor click? Banks and websites score millions of yes-or-no outcomes with logistic models, often as the simple, explainable baseline that fancier models must beat.</p></div>
+    <div class="card"><h4>Neural networks</h4><p>A single artificial neuron with an S-shaped output, trained to maximize the log-likelihood (“cross-entropy”), is exactly logistic regression. The last layer of many classifiers still is.</p></div>
+  </div>
+
+  <h3>Check yourself</h3>
+  <div class="widget">
+    <div class="quiz" id="quiz"></div>
+    <div class="readout" id="quizScore" style="margin-top:10px" aria-live="polite"></div>
+  </div>
+
+  <p>Sources: the hours-studied data are the made-up teaching example from Wikipedia’s “Logistic regression” article; the fit here (−4.08 + 1.50 × hours, <i>p</i> = 0.017) matches the one given there. Pierre-François Verhulst, “Recherches mathématiques sur la loi d’accroissement de la population” (1845); Joseph Berkson, “Application of the logistic function to bio-assay,” <em>Journal of the American Statistical Association</em> 39 (1944); D. R. Cox, “The regression analysis of binary sequences,” <em>Journal of the Royal Statistical Society B</em> 20 (1958); J. Truett, J. Cornfield and W. Kannel, “A multivariate analysis of the risk of coronary heart disease in Framingham,” <em>Journal of Chronic Diseases</em> 20 (1967). Button-test numbers as on the <a href="is-it-real.html">first page</a> of the series.</p>
+  <p>Next, the same recipe with other curves for other kinds of outcome, counts as well as yes-or-no: <strong>Generalised linear models</strong> (coming soon).</p>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../assets/explainer.js"></script>
+<script>
+(function(){
+'use strict';
+const {$, C, clamp, MONO, RM, fit, redraws, bindRange, pickBtns, dot, ring, hline, seg, txt, panelTitle, ticksIn, setH, fmtN, comma, fmtSig, roundRect} = XP.lib;
+
+/* ---------- shared: data, fitting, drawing ---------- */
+// Wikipedia's teaching example: hours studied, passed (1) or failed (0)
+const HRS = [0.50, 0.75, 1.00, 1.25, 1.50, 1.75, 1.75, 2.00, 2.25, 2.50, 2.75, 3.00, 3.25, 3.50, 4.00, 4.25, 4.50, 4.75, 5.00, 5.50];
+const PAS = [0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1];
+const HOURS = HRS.map((x, i) => ({x, y: PAS[i]}));
+const sig = z => 1 / (1 + Math.exp(-z));
+const LN9 = Math.log(9);
+function loglik(D, f){ let s = 0; D.forEach(d => { const p = f(d.x); s += Math.log(Math.max(1e-300, d.y ? p : 1 - p)); }); return s; }
+function newtonStep(D, b0, b1){
+  let g0 = 0, g1 = 0, a = 0, b = 0, c = 0;
+  D.forEach(d => { const p = sig(b0 + b1 * d.x), w = p * (1 - p); g0 += d.y - p; g1 += (d.y - p) * d.x; a += w; b += w * d.x; c += w * d.x * d.x; });
+  const det = a * c - b * b;
+  return det < 1e-12 ? [0, 0] : [(c * g0 - b * g1) / det, (-b * g0 + a * g1) / det];
+}
+function analyse(D){
+  if (D.length < 2) return {kind: 'none'};
+  const P = D.filter(d => d.y).map(d => d.x), F = D.filter(d => !d.y).map(d => d.x);
+  if (!P.length || !F.length) return {kind: 'one', all: P.length ? 1 : 0};
+  if (Math.min(...P) >= Math.max(...F)) return {kind: 'sep', mid: (Math.min(...P) + Math.max(...F)) / 2, dir: 1};
+  if (Math.max(...P) <= Math.min(...F)) return {kind: 'sep', mid: (Math.max(...P) + Math.min(...F)) / 2, dir: -1};
+  let b0 = 0, b1 = 0;
+  for (let i = 0; i < 80; i++) { const s = newtonStep(D, b0, b1); b0 += s[0]; b1 += s[1]; }
+  return {kind: 'ok', b0, b1, ll: loglik(D, x => sig(b0 + b1 * x))};
+}
+const BEST = analyse(HOURS);
+const bestF = x => sig(BEST.b0 + BEST.b1 * x);
+const oneIn = ll => { const n = Math.exp(-ll); return n < 1e7 ? comma(Math.round(n)) : fmtSig(n); };
+
+function mapper(r, B){
+  return {
+    xs: v => r.x0 + (v - B.x0) / (B.x1 - B.x0) * (r.x1 - r.x0),
+    ys: v => r.y0 - (v - B.y0) / (B.y1 - B.y0) * (r.y0 - r.y1),
+    ixs: px => B.x0 + (px - r.x0) / (r.x1 - r.x0) * (B.x1 - B.x0),
+    iys: py => B.y0 + (r.y0 - py) / (r.y0 - r.y1) * (B.y1 - B.y0)
+  };
+}
+function axes(ctx, r, B, M, o){
+  o = o || {}; const g = C('--line'), ink = C('--ink-3');
+  (o.yt || [0, 0.5, 1]).forEach(v => { const y = M.ys(v); hline(ctx, r.x0, r.x1, y, g); txt(ctx, Math.round(v * 100) + '%', r.x0 - 6, y, ink, 'right', '10px ' + MONO, 'middle'); });
+  ticksIn(B.x0, B.x1, o.nx || 6).forEach(v => txt(ctx, fmtN(v), M.xs(v), r.y0 + 5, ink, 'center', '10px ' + MONO));
+  hline(ctx, r.x0, r.x1, r.y0, ink);
+  if (o.xl) txt(ctx, o.xl, (r.x0 + r.x1) / 2, r.y0 + 19, C('--ink-2'), 'center', '11px ' + MONO);
+}
+function curve(ctx, r, M, B, f, color, lw, dash){
+  ctx.save(); ctx.beginPath(); ctx.rect(r.x0, r.y1 - 4, r.x1 - r.x0, r.y0 - r.y1 + 4); ctx.clip();
+  ctx.beginPath();
+  for (let i = 0; i <= 240; i++) { const x = B.x0 + (B.x1 - B.x0) * i / 240, px = M.xs(x), py = M.ys(f(x)); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+  ctx.strokeStyle = color; ctx.lineWidth = lw || 2; ctx.setLineDash(dash || []); ctx.stroke(); ctx.setLineDash([]);
+  ctx.restore();
+}
+function student(ctx, x, y, passed, color){
+  if (passed) { ctx.fillStyle = color; dot(ctx, x, y, 5); }
+  else ring(ctx, x, y, 4.5, color, 2);
+}
+function students(ctx, M, D, colorOf){
+  D.forEach(d => student(ctx, M.xs(d.x), M.ys(d.y), d.y, colorOf ? colorOf(d) : C('--accent')));
+}
+
+/* ---------- hero: drag the S ---------- */
+(function(){
+  const cv = $('#heroChart'), hint = $('#heroHint'), B = {x0: 0, x1: 6, y0: -0.08, y1: 1.08};
+  let m = 1.2, k = 4, shown = false, drag = null, M = null, r = null;
+  const f = x => sig(k * (x - m));
+  const steepX = () => { const d = LN9 / k; return m + d <= B.x1 - 0.05 ? {x: m + d, p: 0.9} : {x: m - d, p: 0.1}; };
+  function draw(){
+    setH(cv, 360, 320);
+    const {ctx, w, h} = fit(cv); r = {x0: 46, x1: w - 14, y1: 24, y0: h - 40}; M = mapper(r, B);
+    axes(ctx, r, B, M, {xl: 'hours studied', yt: [0, 0.25, 0.5, 0.75, 1]});
+    panelTitle(ctx, 'chance of passing', r.x0, 4);
+    if (shown) curve(ctx, r, M, B, bestF, C('--ink'), 2.5);
+    curve(ctx, r, M, B, f, C('--gold'), 3);
+    students(ctx, M, HOURS);
+    const s = steepX(), gold = C('--gold');
+    ctx.fillStyle = gold; dot(ctx, M.xs(m), M.ys(0.5), 7); ring(ctx, M.xs(m), M.ys(0.5), 9, C('--surface'), 2);
+    ctx.fillStyle = gold; ctx.fillRect(M.xs(s.x) - 6, M.ys(s.p) - 6, 12, 12);
+    const ll = loglik(HOURS, f);
+    let msg = 'Your curve gives these exact 20 results a chance of 1 in ' + oneIn(ll) + '.';
+    if (shown) msg += ' The best curve: 1 in ' + oneIn(BEST.ll) + ', with its midpoint at ' + (-BEST.b0 / BEST.b1).toFixed(2) + ' hours (yours: ' + m.toFixed(2) + ').' +
+      (ll > BEST.ll - 0.3 ? ' You matched the computer.' : ' Keep dragging to get closer, or read on to see how it is found.');
+    else msg += ' Drag to make that chance as big as you can.';
+    hint.textContent = msg;
+  }
+  function pos(e){ const b = cv.getBoundingClientRect(); return {px: e.clientX - b.left, py: e.clientY - b.top}; }
+  function move(p){
+    const x = M.ixs(p.px);
+    if (drag === 'm') m = clamp(x, 0.2, 5.8);
+    else { const d = clamp(Math.abs(x - m), 0.15, 4); k = LN9 / d; }
+    draw();
+  }
+  cv.addEventListener('pointerdown', e => {
+    const p = pos(e), s = steepX();
+    const dm = Math.hypot(p.px - M.xs(m), p.py - M.ys(0.5)), ds = Math.hypot(p.px - M.xs(s.x), p.py - M.ys(s.p));
+    drag = ds < 18 && ds < dm ? 's' : 'm';
+    try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+    move(p); e.preventDefault();
+  });
+  cv.addEventListener('pointermove', e => { if (drag) move(pos(e)); });
+  ['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, () => { drag = null; }));
+  cv.addEventListener('keydown', e => {
+    const K = {ArrowLeft: [-0.05, 1], ArrowRight: [0.05, 1], ArrowUp: [0, 1.06], ArrowDown: [0, 1 / 1.06]}[e.key];
+    if (!K) return;
+    m = clamp(m + K[0], 0.2, 5.8); k = clamp(k * K[1], LN9 / 4, LN9 / 0.15); draw(); e.preventDefault();
+  });
+  $('#heroGo').addEventListener('click', () => { shown = true; draw(); });
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- 1: straight line vs S ---------- */
+(function(){
+  const cv = $('#lnChart'), out = $('#lnRead'), B = {x0: 0, x1: 8, y0: -0.45, y1: 1.75};
+  const n = HOURS.length, mx = HRS.reduce((s, x) => s + x, 0) / n, my = PAS.reduce((s, y) => s + y, 0) / n;
+  const sl = HOURS.reduce((s, d) => s + (d.x - mx) * (d.y - my), 0) / HOURS.reduce((s, d) => s + (d.x - mx) ** 2, 0), ic = my - sl * mx;
+  const line = x => ic + sl * x;
+  let X = 7;
+  function draw(){
+    setH(cv, 300, 280);
+    const {ctx, w, h} = fit(cv), r = {x0: 46, x1: w - 14, y1: 10, y0: h - 40}, M = mapper(r, B);
+    ctx.fillStyle = C('--zero-soft');
+    ctx.fillRect(r.x0, r.y1, r.x1 - r.x0, M.ys(1) - r.y1);
+    ctx.fillRect(r.x0, M.ys(0), r.x1 - r.x0, r.y0 - M.ys(0));
+    axes(ctx, r, B, M, {xl: 'hours studied', yt: [-0.25, 0, 0.5, 1, 1.5], nx: 8});
+    curve(ctx, r, M, B, line, C('--ink-3'), 2.5);
+    curve(ctx, r, M, B, bestF, C('--ink'), 2.5);
+    students(ctx, M, HOURS);
+    seg(ctx, M.xs(X), r.y1, M.xs(X), r.y0, C('--gold'), 1.5, [4, 4]);
+    ctx.fillStyle = C('--ink-3'); dot(ctx, M.xs(X), M.ys(clamp(line(X), B.y0, B.y1)), 5);
+    ctx.fillStyle = C('--ink'); dot(ctx, M.xs(X), M.ys(bestF(X)), 5);
+    const L = line(X), bad = L > 1 || L < 0;
+    out.innerHTML = 'At <b>' + X.toFixed(1) + ' hours</b> the straight line says <b' + (bad ? ' class="warn"' : '') + '>' + Math.round(L * 100) + '%</b>' +
+      (bad ? ' (impossible)' : '') + '; the S-curve says <b>' + (bestF(X) * 100).toFixed(bestF(X) > 0.995 || bestF(X) < 0.005 ? 1 : 0) + '%</b>.' +
+      (X > 5.5 ? ' No student studied this long, so both are guesses; only one is a possible guess.' : '');
+  }
+  bindRange($('#lnX'), $('#lnXOut'), v => { X = +v; draw(); }, 1);
+  redraws.push(draw);
+})();
+
+/* ---------- 2: probability, odds, log-odds ---------- */
+(function(){
+  const cv = $('#odChart'), out = $('#odRead'), TK = [0.01, 0.05, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95, 0.99];
+  let P = 0.75;
+  function draw(){
+    setH(cv, 250, 250);
+    const {ctx, w, h} = fit(cv), X0 = 20, X1 = w - 20, ys = [36, 118, 200];
+    const S = [
+      {name: 'probability', lo: 0, hi: 1, v: p => p, ticks: [0, 0.25, 0.5, 0.75, 1], f: v => fmtN(v)},
+      {name: 'odds = p / (1 − p)', lo: 0, hi: 10, v: p => p / (1 - p), ticks: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], f: v => v === 10 ? '10+' : String(v)},
+      {name: 'log-odds = ln(odds)', lo: -5, hi: 5, v: p => Math.log(p / (1 - p)), ticks: [-4, -2, 0, 2, 4], f: v => String(v).replace('-', '−')}
+    ];
+    const px = (s, v) => X0 + (clamp(v, s.lo, s.hi) - s.lo) / (s.hi - s.lo) * (X1 - X0);
+    TK.forEach(p => {
+      for (let i = 0; i < 2; i++) seg(ctx, px(S[i], S[i].v(p)), ys[i] + 4, px(S[i + 1], S[i + 1].v(p)), ys[i + 1] - 4, C('--ink-3'), 1, S[i + 1].v(p) > S[i + 1].hi ? [3, 3] : [], 0.5);
+    });
+    S.forEach((s, i) => {
+      const y = ys[i];
+      panelTitle(ctx, s.name, X0, y - 26);
+      hline(ctx, X0, X1, y, C('--ink-3'), 1.5);
+      s.ticks.forEach(t => { seg(ctx, px(s, t), y - 4, px(s, t), y + 4, C('--ink-3'), 1); txt(ctx, s.f(t), px(s, t), y + 7, C('--ink-3'), 'center', '10px ' + MONO); });
+      const v = s.v(P), x = px(s, v);
+      ctx.fillStyle = C('--gold'); dot(ctx, x, y, 6);
+      if (v > s.hi) txt(ctx, '→ ' + v.toFixed(0), X1, y - 16, C('--gold'), 'right', '600 11px ' + MONO);
+    });
+    const o = P / (1 - P), lo = Math.log(o);
+    const odds = P >= 0.5 ? fmtSig(o) + ' to 1' : '1 to ' + fmtSig(1 / o);
+    out.innerHTML = 'Chance <b>' + Math.round(P * 100) + '%</b> = odds of <b>' + odds + '</b> = log-odds of <b>' + (lo < 0 ? '−' : '+') + Math.abs(lo).toFixed(2) + '</b>.' +
+      (Math.abs(P - 0.5) < 0.005 ? ' Even odds: log-odds 0.' : ' Its mirror, ' + Math.round((1 - P) * 100) + '%, has log-odds ' + (lo < 0 ? '+' : '−') + Math.abs(lo).toFixed(2) + '.');
+  }
+  bindRange($('#odP'), $('#odPOut'), v => { P = +v; draw(); }, 2);
+  redraws.push(draw);
+})();
+
+/* ---------- 3: the S-curve fitter (centrepiece) ---------- */
+(function(){
+  const cv = $('#fitChart'), out = $('#fitRead'), hint = $('#fitHint'), sM = $('#fitM'), sK = $('#fitK');
+  const B = {x0: 0, x1: 6, y0: -0.08, y1: 1.08};
+  let D = HOURS.map(d => ({...d})), info = BEST, mode = 'hours', m = 1, k = 3, anim = null, note = '', M = null, top = null;
+  const f = x => sig(k * (x - m));
+  function stop(){ if (anim) { cancelAnimationFrame(anim); anim = null; } }
+  function sync(){
+    sM.value = m; $('#fitMOut').textContent = m.toFixed(2);
+    sK.value = k; $('#fitKOut').textContent = k.toFixed(2);
+  }
+  function draw(){
+    setH(cv, 460, 440);
+    const {ctx, w, h} = fit(cv);
+    top = {x0: 46, x1: w - 14, y1: 24, y0: Math.round(h * 0.5)}; M = mapper(top, B);
+    axes(ctx, top, B, M, {xl: 'hours studied'});
+    panelTitle(ctx, 'chance of passing', top.x0, 4);
+    D.forEach(d => { const x = M.xs(d.x); seg(ctx, x, M.ys(d.y), x, M.ys(f(d.x)), C('--ink-3'), 1.2, [3, 3]); });
+    curve(ctx, top, M, B, f, C('--gold'), 3);
+    students(ctx, M, D);
+    // bars: chance given to what happened
+    const S = D.slice().sort((a, b) => a.x - b.x), b = {x0: 46, x1: w - 14, y1: top.y0 + 52, y0: h - 72};
+    panelTitle(ctx, 'chance the curve gave to what really happened, per student', b.x0, b.y1 - 18);
+    [0, 0.5, 1].forEach(v => { const y = b.y0 - v * (b.y0 - b.y1); hline(ctx, b.x0, b.x1, y, C('--line')); txt(ctx, Math.round(v * 100) + '%', b.x0 - 6, y, C('--ink-3'), 'right', '10px ' + MONO, 'middle'); });
+    const bw = (b.x1 - b.x0) / Math.max(S.length, 1);
+    S.forEach((d, i) => {
+      const p = d.y ? f(d.x) : 1 - f(d.x), x = b.x0 + i * bw;
+      ctx.fillStyle = C('--accent'); ctx.globalAlpha = d.y ? 0.85 : 0.45;
+      ctx.fillRect(x + bw * 0.15, b.y0 - p * (b.y0 - b.y1), bw * 0.7, p * (b.y0 - b.y1));
+    });
+    ctx.globalAlpha = 1;
+    // meter
+    const ll = loglik(D, f), lo = -30, mX0 = 46, mX1 = w - 14, my = h - 20;
+    const mx = v => mX0 + (clamp(v, lo, 0) - lo) / -lo * (mX1 - mX0);
+    panelTitle(ctx, 'log-likelihood: the sum of the logs of the bars (higher is better)', mX0, my - 30);
+    hline(ctx, mX0, mX1, my, C('--ink-3'), 1.5);
+    [-30, -25, -20, -15, -10, -5, 0].forEach(v => { seg(ctx, mx(v), my - 3, mx(v), my + 3, C('--ink-3'), 1); txt(ctx, v ? '−' + (-v) : '0', mx(v), my + 5, C('--ink-3'), 'center', '9px ' + MONO); });
+    if (D.length) {
+      ctx.fillStyle = C('--gold'); ctx.globalAlpha = 0.35; ctx.fillRect(mX0, my - 6, mx(ll) - mX0, 12); ctx.globalAlpha = 1;
+      if (info.kind === 'ok') { seg(ctx, mx(info.ll), my - 10, mx(info.ll), my + 4, C('--ink'), 2.5); }
+      ctx.fillStyle = C('--gold'); dot(ctx, mx(ll), my, 5);
+    }
+    // readout
+    let msg = '';
+    if (!D.length) msg = 'No students. Tap above the 50% line to add a pass, below it to add a fail.';
+    else {
+      msg = 'Multiply the ' + D.length + ' bars: a chance of <b>1 in ' + oneIn(ll) + '</b>. Add their logs: log-likelihood <b>' + ll.toFixed(2).replace('-', '−') + '</b>';
+      if (info.kind === 'ok') msg += ' (best possible: ' + info.ll.toFixed(2).replace('-', '−') + ').' + (ll > info.ll - 0.01 ? ' <span class="ok">This is the maximum.</span>' : '');
+      else msg += '.';
+    }
+    if (note) msg += ' ' + note;
+    out.innerHTML = msg;
+  }
+  function refit(){
+    info = analyse(D); note = '';
+    draw();
+  }
+  bindRange(sM, $('#fitMOut'), v => { m = +v; stop(); note = ''; draw(); }, 2);
+  bindRange(sK, $('#fitKOut'), v => { k = +v; stop(); note = ''; draw(); }, 2);
+  pickBtns('fd', v => {
+    stop(); mode = v;
+    $('#fitClear').hidden = v !== 'mine';
+    if (v === 'hours') D = HOURS.map(d => ({...d}));
+    hint.textContent = v === 'mine' ? 'Tap above the 50% line to add a student who passed, below it for one who failed. Tap a dot to remove it.' : '';
+    cv.classList.toggle('tap', v === 'mine');
+    refit();
+  });
+  $('#fitClear').addEventListener('click', () => { stop(); D = []; refit(); });
+  cv.addEventListener('pointerdown', e => {
+    if (mode !== 'mine' || !M) return;
+    const bx = cv.getBoundingClientRect(), px = e.clientX - bx.left, py = e.clientY - bx.top;
+    if (py > top.y0 + 6 || px < top.x0 || px > top.x1) return;
+    stop();
+    let hit = -1, best = 12;
+    D.forEach((d, i) => { const dd = Math.hypot(M.xs(d.x) - px, M.ys(d.y) - py); if (dd < best) { best = dd; hit = i; } });
+    if (hit >= 0) D.splice(hit, 1);
+    else if (D.length < 60) D.push({x: Math.round(clamp(M.ixs(px), B.x0, B.x1) * 20) / 20, y: py < M.ys(0.5) ? 1 : 0});
+    refit();
+  });
+  $('#fitGo').addEventListener('click', () => {
+    stop();
+    const I = info;
+    if (I.kind === 'none') { note = 'Add at least two students first.'; draw(); return; }
+    if (I.kind === 'one') { note = '<span class="warn">Everyone ' + (I.all ? 'passed' : 'failed') + ', so the best curve is flat at ' + (I.all ? '100%' : '0%') + ': no S-curve can reach it, and the steepness tells you nothing.</span>'; draw(); return; }
+    let b0 = -k * m, b1 = k, n = 0;
+    const done = () => {
+      if (I.kind === 'ok') { k = clamp(I.b1, -10, 10); m = Math.abs(I.b1) > 1e-6 ? clamp(-I.b0 / I.b1, -1, 7) : m; note = ''; }
+      else { m = I.mid; k = 10 * I.dir; note = '<span class="warn">No best curve: every pass is to one side of every fail, so a steeper curve always scores higher. The climb never ends; it stopped here only because the slider ran out.</span>'; }
+      sync(); draw(); anim = null;
+    };
+    if (RM) { done(); return; }
+    const step = () => {
+      n++;
+      if (I.kind === 'sep') { m += (I.mid - m) * 0.15; k += (10 * I.dir - k) * 0.05; }
+      else {
+        const s = newtonStep(D, b0, b1); b0 += 0.2 * s[0]; b1 += 0.2 * s[1];
+        k = clamp(b1, -10, 10); if (Math.abs(b1) > 1e-6) m = clamp(-b0 / b1, -1, 7);
+      }
+      sync(); draw();
+      if (n < (I.kind === 'sep' ? 90 : 50)) anim = requestAnimationFrame(step); else done();
+    };
+    anim = requestAnimationFrame(step);
+  });
+  sync(); draw(); redraws.push(draw);
+})();
+
+/* ---------- 5: threshold and confusion matrix ---------- */
+(function(){
+  const cv = $('#thChart'), out = $('#thRead'), B = {x0: 0, x1: 6, y0: -0.08, y1: 1.08};
+  let T = 0.5;
+  function draw(){
+    setH(cv, 320, 500);
+    const {ctx, w, h} = fit(cv), narrow = w < 560;
+    const r = narrow ? {x0: 46, x1: w - 14, y1: 24, y0: 270} : {x0: 46, x1: Math.round(w * 0.6), y1: 24, y0: h - 40};
+    const M = mapper(r, B), cut = (Math.log(T / (1 - T)) - BEST.b0) / BEST.b1;
+    ctx.fillStyle = C('--gold-soft'); ctx.fillRect(M.xs(clamp(cut, B.x0, B.x1)), r.y1, r.x1 - M.xs(clamp(cut, B.x0, B.x1)), r.y0 - r.y1);
+    axes(ctx, r, B, M, {xl: 'hours studied'});
+    panelTitle(ctx, 'chance of passing', r.x0, 4);
+    txt(ctx, 'predict pass →', r.x1 - 4, M.ys(0.3), C('--ink-2'), 'right', '10px ' + MONO);
+    curve(ctx, r, M, B, bestF, C('--ink'), 2.5);
+    seg(ctx, r.x0, M.ys(T), r.x1, M.ys(T), C('--gold'), 1.5, [5, 4]);
+    seg(ctx, M.xs(cut), r.y1, M.xs(cut), r.y0, C('--gold'), 1.5, [5, 4]);
+    let tp = 0, fn = 0, fp = 0, tn = 0;
+    HOURS.forEach(d => { const pr = d.x >= cut; if (d.y) pr ? tp++ : fn++; else pr ? fp++ : tn++; });
+    students(ctx, M, HOURS, d => (d.x >= cut) === !!d.y ? C('--one') : C('--zero'));
+    // matrix
+    const g = narrow ? {x0: 110, x1: w - 14, y0: 330, y1: h - 10} : {x0: r.x1 + 110, x1: w - 14, y0: r.y1 + 40, y1: r.y0};
+    const cw = (g.x1 - g.x0) / 2, ch = (g.y1 - g.y0) / 2;
+    txt(ctx, 'predicted', (g.x0 + g.x1) / 2, g.y0 - 34, C('--ink-2'), 'center', '600 11px ' + MONO);
+    txt(ctx, 'pass', g.x0 + cw / 2, g.y0 - 18, C('--ink-2'), 'center', '11px ' + MONO);
+    txt(ctx, 'fail', g.x0 + cw * 1.5, g.y0 - 18, C('--ink-2'), 'center', '11px ' + MONO);
+    txt(ctx, 'passed', g.x0 - 10, g.y0 + ch / 2, C('--ink-2'), 'right', '11px ' + MONO, 'middle');
+    txt(ctx, 'failed', g.x0 - 10, g.y0 + ch * 1.5, C('--ink-2'), 'right', '11px ' + MONO, 'middle');
+    [[tp, 0, 0, true, 'caught'], [fn, 1, 0, false, 'missed'], [fp, 0, 1, false, 'false alarm'], [tn, 1, 1, true, 'correct no']].forEach(([v, cx, cy, ok, lab]) => {
+      const x = g.x0 + cx * cw, y = g.y0 + cy * ch;
+      ctx.fillStyle = C(ok ? '--one-soft' : '--zero-soft'); roundRect(ctx, x + 3, y + 3, cw - 6, ch - 6, 6); ctx.fill();
+      txt(ctx, String(v), x + cw / 2, y + ch / 2 - 4, C(ok ? '--one' : '--zero'), 'center', '600 26px ' + MONO, 'middle');
+      txt(ctx, lab, x + cw / 2, y + ch / 2 + 16, C('--ink-2'), 'center', '10px ' + MONO, 'middle');
+    });
+    out.innerHTML = 'Threshold ' + Math.round(T * 100) + '% = predict a pass above <b>' + cut.toFixed(2) + ' hours</b>. Right on <b>' + (tp + tn) + ' of 20</b>. Of the 10 who passed, caught <b>' + tp + '</b> (true positive rate ' + tp * 10 + '%). Of the 10 who failed, wrongly predicted <b>' + fp + '</b> to pass (false positive rate ' + fp * 10 + '%).';
+  }
+  bindRange($('#thT'), $('#thTOut'), v => { T = +v; draw(); }, 2);
+  redraws.push(draw);
+})();
+
+/* ---------- quiz ---------- */
+(function(){
+  const Q = [
+    {s: 'A logistic model gives a student who studies 3 hours a 61% chance of passing (odds 1.55 to 1), and each extra hour multiplies the odds by 4.5. Predict the chance at 4 hours.',
+     o: ['About 87%', 'About 100%: 61% × 4.5 is over 1', 'About 75%: the same jump as from 2 to 3 hours', 'Still 61%: odds and chances are different things'], a: 0,
+     e: 'Odds 1.55 × 4.5 ≈ 7.0 to 1, and odds of 7 to 1 are a chance of 7/8 ≈ 87%. Multiplying the odds, never the probability, is what keeps the answer below 100%.'},
+    {s: 'In the button test, orange’s odds ratio against gray is 1.30 (95% interval roughly 0.89 to 1.90). Which reading is <em>wrong</em>?',
+     o: ['Orange’s odds of a click are about 1.3 times gray’s.', 'Orange adds about 0.26 to the log-odds of a click.', 'Because clicks are rare, orange visitors are roughly 1.3 times as likely to click.', 'An odds ratio above 1 shows orange is better.'], a: 3,
+     e: 'The estimate is above 1, but z = 1.34 and p ≈ 0.18: an odds ratio of 1 (no difference) is well inside the range the data allow. The other three readings are fine; the third works only because clicks are rare.'},
+    {s: 'For exam passing, the odds ratio per hour is 4.5. A news story says “each extra hour makes students 4.5 times as likely to pass.” What is wrong?',
+     o: ['Nothing: odds ratio and “times as likely” mean the same thing', 'It confuses odds with probability: from 2 to 3 hours the chance goes 26% → 61%, only 2.4 times', 'The odds ratio should be read as “4.5 points more likely”', 'Odds ratios only apply to 0/1 predictors'], a: 1,
+     e: 'Odds and probability agree only when the outcome is rare. Passing is common, so the odds ratio overstates how much the chance multiplies, and the multiple isn’t even the same from hour to hour.'},
+    {s: 'In a new class, every student who studied under 3 hours failed and every student who studied more passed. What does the logistic fit do?',
+     o: ['Puts a gentle S with its midpoint at 3 hours', 'The slope runs off toward infinity: steeper always fits better, so there is no best curve', 'Refuses, because the data have no failures in the pass zone', 'Gives the same answer as least squares'], a: 1,
+     e: 'This is complete separation. The likelihood keeps rising as the curve steepens toward a cliff, so the maximum doesn’t exist. Software stops after a few steps with a huge coefficient and a huger standard error.'},
+    {s: 'Why fit the S-curve by maximum likelihood rather than least squares?',
+     o: ['Least squares can’t be computed for 0/1 data', 'Each outcome is a coin flip with chance p; likelihood scores a curve by how probable it makes the results that actually happened', 'Maximum likelihood always gives a steeper curve', 'Least squares only works with more than one predictor'], a: 1,
+     e: 'Least squares runs fine on 0s and 1s, but its straight line leaves the 0–1 range and treats every miss as a distance. Likelihood treats each student as a Bernoulli trial and asks how probable the curve made the real outcomes.'},
+    {s: 'A school uses the model to pick students for extra tutoring before the exam, and moves the threshold for predicting “pass” from 50% up to 80%. What happens?',
+     o: ['More students are predicted to fail, so fewer real failures are missed, but more students who would have passed get tutoring', 'The model’s chances of passing change', 'Fewer students are predicted to fail', 'Nothing: the threshold is part of the fitted model'], a: 0,
+     e: 'The threshold is a decision laid on top of the model. Raising it moves the cutoff to more hours: fewer missed failures, more false alarms. The S-curve itself doesn’t change.'}
+  ];
+  XP.quiz(Q);
+})();
+})();
+</script>
+</body>
+</html>
