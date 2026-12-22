@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Generalized linear models — a visual introduction</title>
+<script>try{var t=localStorage.getItem('xp-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/explainer.css">
+<style>
+/* page 34 */
+.sw.ringz{background:transparent!important;border:2px solid var(--zero)}
+.controls .lab{font-size:13px;color:var(--ink-3);margin-right:2px}
+table.summary td,table.summary th{text-align:left}
+</style>
+<script src="../assets/catalog.js" defer></script>
+<script src="../assets/site.js" defer></script>
+</head>
+<body>
+<main>
+
+<header class="hero">
+  <p class="kicker">A visual introduction</p>
+  <h1>Generalized linear models</h1>
+  <p class="lede">Capital Bikeshare, in Washington, DC, kept a record of every rental in 2011 and 2012. How many casual riders (people without a membership) will take a bike tomorrow? Warm days clearly bring more. The obvious tool is a straight line through the 731 days. On the coldest day in the data, −5.2 °C, that line forecasts −40 riders. Ninety-three showed up.</p>
+  <div class="hero-play" id="heroPlay">
+    <p class="ask">Each dot is one day. Before fitting anything better, look at the scatter around the line. As the average number of riders climbs with temperature, does the day-to-day spread grow, shrink, or stay the same?</p>
+    <canvas id="heroChart" style="height:360px" role="img" aria-label="731 days plotted as casual bike riders against temperature. A straight least-squares line rises with temperature and dips below zero riders at the cold end, into a shaded impossible zone. After you guess, bars show the average and spread of riders in each 5-degree band: the spread grows as the average grows."></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--accent)"></i><span>one day</span></span>
+      <span><i class="sw line" style="background:var(--ink-3)"></i><span>straight line (least squares)</span></span>
+      <span><i class="sw line" style="background:var(--ink)"></i><span>average ± 1 SD per 5 °C</span></span>
+      <span><i class="sw dot" style="background:var(--zero-soft)"></i><span>impossible: fewer than 0 riders</span></span>
+    </div>
+    <div class="controls">
+      <button class="btn" id="heroGrow" data-hg="grow">grows</button>
+      <button class="btn" id="heroShrink" data-hg="shrink">shrinks</button>
+      <button class="btn" id="heroSame" data-hg="same">stays the same</button>
+    </div>
+    <p class="hint" id="heroHint" aria-live="polite">Pick one to see the answer.</p>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#three-parts">Three parts</a></li>
+    <li><a href="#poisson-regression">Poisson regression</a></li>
+    <li><a href="#overdispersion">Overdispersion</a></li>
+    <li><a href="#gamma-regression">Gamma regression</a></li>
+    <li><a href="#the-family-tree">The family tree</a></li>
+    <li><a href="#uses">Where you will meet it</a></li>
+  </ol>
+</nav>
+
+<!-- 1 -->
+<section id="three-parts">
+  <div class="secnum">01</div>
+  <h2>Three parts</h2>
+  <p>The straight line made two mistakes. It let the average go below zero, and it assumed every day scatters around the line by the same amount. Both are choices that were made without anyone saying so. A <strong>generalized linear model</strong> (GLM) makes them out loud, as three separate decisions:</p>
+  <ul class="facts">
+    <li><b>A linear predictor.</b> A score built from the inputs the usual way: \(\eta = \beta_0 + \beta_1\,\text{temp}\). Add \(\beta_2\,\text{temp}^2\) if you want it to bend. It can be any number, positive or negative.</li>
+    <li><b>A link.</b> How the score turns into the average. The <em>identity</em> link uses it as it is: average = \(\eta\). The <em>log</em> link sets the log of the average equal to it, so average = \(e^{\eta}\), which is always positive.</li>
+    <li><b>A distribution.</b> How single days scatter around that average. Normal: the same spread everywhere. Poisson: spread = √average. Negative binomial and gamma: spread roughly in proportion to the average.</li>
+  </ul>
+  <p>Least squares is one setting of the three dials: normal, identity, straight. Turn them and watch the model refit to the same 731 days. The shaded band is where the model says 80% of days should land. Days outside it are drawn as red rings, so a good model leaves about one day in five outside, spread evenly from cold to hot.</p>
+
+  <div class="widget" id="gbWidget">
+    <p class="widget-title">★ The GLM builder</p>
+    <div class="controls">
+      <span class="lab">distribution</span>
+      <div class="seg" role="group" aria-label="Distribution">
+        <button class="btn on" data-fam="normal" aria-pressed="true">normal</button>
+        <button class="btn" data-fam="poisson" aria-pressed="false">Poisson</button>
+        <button class="btn" data-fam="nb" aria-pressed="false">neg. binomial</button>
+        <button class="btn" data-fam="gamma" aria-pressed="false">gamma</button>
+      </div>
+    </div>
+    <div class="controls">
+      <span class="lab">link</span>
+      <div class="seg" role="group" aria-label="Link">
+        <button class="btn on" data-link="identity" aria-pressed="true">identity</button>
+        <button class="btn" data-link="log" aria-pressed="false">log</button>
+      </div>
+      <span class="lab">predictor</span>
+      <div class="seg" role="group" aria-label="Linear predictor">
+        <button class="btn on" data-pred="2" aria-pressed="true">temp</button>
+        <button class="btn" data-pred="3" aria-pressed="false">temp + temp²</button>
+      </div>
+    </div>
+    <canvas id="gbChart" style="height:380px" role="img" aria-label="The 731 days with the fitted average as a dark curve and the model's 80% band shaded around it. Days inside the band are filled dots; days outside are red rings. Changing the distribution, link and predictor refits the model."></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--accent)"></i><span>day inside the band</span></span>
+      <span><i class="sw dot ringz"></i><span>day outside the band</span></span>
+      <span><i class="sw line" style="background:var(--ink)"></i><span>fitted average</span></span>
+      <span><i class="sw dot" style="background:var(--ink-3);opacity:.45"></i><span>80% band</span></span>
+    </div>
+    <div class="readout" id="gbRead" aria-live="polite"></div>
+  </div>
+
+  <p>Two things to notice. The link decides the <em>shape of the average</em>: identity gives a line that can cross zero, log gives a curve that bends up and can never reach it. The distribution decides the <em>shape of the band</em>, and that is the half most people forget. With temp² added, the log curve can rise and then level off on the hottest days, as the riders do. The model is still called linear because the score is a plain weighted sum of inputs, even when one input is temperature squared.</p>
+</section>
+
+<!-- 2 -->
+<section id="poisson-regression">
+  <div class="secnum">02</div>
+  <h2>Poisson regression</h2>
+  <p>Counts have a natural model: the Poisson distribution, the count of independent events at a steady rate. Pair it with the log link and you have <strong>Poisson regression</strong>:</p>
+  <div class="mathbox">$$\text{riders} \sim \text{Poisson}(\mu), \qquad \log \mu = \beta_0 + \beta_1\,\text{temp}$$</div>
+  <p><button class="linkbtn" data-preset="poisson,log,2">Set the builder to Poisson, log, temp.</button> The fit is \(\log \mu = 5.82 + 0.0538 \times \text{temp}\). Because of the log, the slope works by <em>multiplying</em>: each extra degree multiplies the expected riders by \(e^{0.0538} = 1.055\), about 5.5% more, whatever the starting point. Ten degrees multiply them by \(e^{0.538} = 1.71\). The model expects 336 riders at 0 °C, 575 at 10 °C and 985 at 20 °C. A straight line adds the same number of riders per degree; the log link adds the same <em>percentage</em>, which is how growth in counts usually behaves.</p>
+  <p>The curve looks sensible. The band does not: it is a thin ribbon hugging the curve, and almost every day falls outside it. A Poisson count that averages 1,000 has a standard deviation of √1,000 ≈ 32. These days miss the curve by hundreds.</p>
+</section>
+
+<!-- 3 -->
+<section id="overdispersion">
+  <div class="secnum">03</div>
+  <h2>Overdispersion</h2>
+  <p>A Poisson count has its variance equal to its mean. Real counts are often far more spread out than that, which is called <strong>overdispersion</strong>. Pick a narrow slice of temperatures, so temperature barely varies, and compare the riders in that slice with what a Poisson count of the same average would look like.</p>
+
+  <div class="widget">
+    <p class="widget-title">Days of the same temperature, against two count models</p>
+    <div class="controls">
+      <label class="ctrl">temperature ± 2.5 °C <input type="range" id="odT" min="0" max="30" step="1" value="20"><output id="odTOut"></output></label>
+      <div class="seg" role="group" aria-label="Which days">
+        <button class="btn on" data-od="all" aria-pressed="true">all days</button>
+        <button class="btn" data-od="work" aria-pressed="false">working days</button>
+        <button class="btn" data-od="off" aria-pressed="false">weekends &amp; holidays</button>
+      </div>
+    </div>
+    <canvas id="odChart" style="height:300px" role="img" aria-label="Histogram of casual riders on days within 2.5 degrees of the chosen temperature. A Poisson model with the same average is a narrow spike far taller than the chart; a negative binomial model matches the wide histogram."></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--accent)"></i><span>real days</span></span>
+      <span><i class="sw line" style="background:var(--ink-3)"></i><span>Poisson, same average</span></span>
+      <span><i class="sw line" style="background:var(--cat-2)"></i><span>negative binomial, same average and spread</span></span>
+    </div>
+    <div class="readout" id="odRead" aria-live="polite"></div>
+  </div>
+
+  <p>The variance runs to hundreds of times the mean. Some of that is a missing input: weekends bring far more casual riders than workdays, and splitting them out cuts the ratio by about two thirds. What is left comes from rain, holidays, tourist seasons and everything else that gives each day its own hidden rate.</p>
+  <p>That picture leads straight to the fix. Suppose each day's rate is itself random, drawn from a gamma distribution around the average, and the riders are Poisson given that rate. The resulting count is <strong>negative binomial</strong>, with variance \(\mu + \mu^2/k\). The extra \(\mu^2/k\) is the day-to-day wobble in the rate; small \(k\) means a big wobble. Greenwood and Yule built it this way in 1920 to describe why some factory workers had more accidents than chance would give.</p>
+  <p><button class="linkbtn" data-preset="nb,log,2">Set the builder to negative binomial, log, temp.</button> The curve shifts only a little: each degree now multiplies the riders by about 1.07 instead of 1.055, because the fit no longer lets the busiest days dominate. The band, though, widens to fit the days, with \(k \approx 1.7\). The real damage of overdispersion is in the uncertainty. With variance about 400 times what Poisson assumes, Poisson's standard errors are about √400 = 20 times too small, and every confidence interval and p-value built on them is wildly overconfident.</p>
+</section>
+
+<!-- 4 -->
+<section id="gamma-regression">
+  <div class="secnum">04</div>
+  <h2>Gamma regression</h2>
+  <p>Not everything is a count. Insurance claims, hospital bills, rainfall on wet days and reaction times are positive amounts with a long right tail, and the bigger the typical amount, the bigger its swings in dollars or millimeters. The gamma distribution has exactly that habit: its standard deviation is a fixed fraction of its mean. Pair it with a log link and you have <strong>gamma regression</strong>.</p>
+  <p>Each distribution in the builder makes one promise about how the spread grows with the average. You can check those promises directly. Group the days into a dozen bins of similar temperature, then plot each bin's spread against its average.</p>
+
+  <div class="widget">
+    <p class="widget-title">How spread grows with the average</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Highlight a distribution">
+        <button class="btn on" data-ms="all" aria-pressed="true">all</button>
+        <button class="btn" data-ms="normal" aria-pressed="false">normal</button>
+        <button class="btn" data-ms="poisson" aria-pressed="false">Poisson</button>
+        <button class="btn" data-ms="nb" aria-pressed="false">neg. binomial</button>
+        <button class="btn" data-ms="gamma" aria-pressed="false">gamma</button>
+      </div>
+    </div>
+    <canvas id="msChart" style="height:300px" role="img" aria-label="Each dot is a bin of about 61 days: its average riders across, its standard deviation up. The dots rise in a nearly straight line. Curves show each distribution's promise: flat for normal, a near-flat square root for Poisson, and close to straight lines for negative binomial and gamma."></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--accent)"></i><span>~61 days of similar temperature</span></span>
+      <span><i class="sw line" style="background:var(--cat-1)"></i><span>normal</span></span>
+      <span><i class="sw line" style="background:var(--ink-3)"></i><span>Poisson</span></span>
+      <span><i class="sw line" style="background:var(--cat-2)"></i><span>negative binomial</span></span>
+      <span><i class="sw line" style="background:var(--cat-3)"></i><span>gamma</span></span>
+    </div>
+    <div class="readout" id="msRead" aria-live="polite"></div>
+  </div>
+
+  <p>The dots climb in close to a straight line through the origin: spread in proportion to the average. Normal says flat, Poisson says almost flat; both are wrong here. Negative binomial and gamma nearly coincide. At these sizes \(\mu^2/k\) swamps \(\mu\), so negative binomial behaves like a gamma whose spread is \(1/\sqrt{k}\) of its mean. <button class="linkbtn" data-preset="gamma,log,3">Try gamma, log, temp + temp².</button> Rider counts are whole numbers, so negative binomial is the more honest choice, but the plot shows why the two give almost the same answers.</p>
+  <p>This plot is the practical way to choose a distribution: the link is about what shape the average should take, the distribution is about which of these curves the spread follows.</p>
+</section>
+
+<!-- 5 -->
+<section id="the-family-tree">
+  <div class="secnum">05</div>
+  <h2>The family tree</h2>
+  <p>In 1972 John Nelder and Robert Wedderburn showed that a whole shelf of separate methods were one method. Each is a distribution plus a link plus a linear predictor, and a single algorithm, iteratively reweighted least squares, fits all of them by maximum likelihood. It is a weighted least-squares fit, repeated, with each day's weight set by how much the chosen distribution expects it to wobble. That is the algorithm running inside the builder above.</p>
+  <div class="table-wrap">
+    <table class="summary">
+      <thead><tr><th>Outcome</th><th>Distribution</th><th>Usual link</th><th>Known as</th></tr></thead>
+      <tbody>
+        <tr><td>a measurement, any sign, steady spread</td><td>normal</td><td>identity</td><td>linear regression</td></tr>
+        <tr><td>yes or no</td><td>binomial</td><td>logit (log-odds)</td><td>logistic regression</td></tr>
+        <tr><td>a count</td><td>Poisson</td><td>log</td><td>Poisson regression</td></tr>
+        <tr><td>a count, extra spread</td><td>negative binomial</td><td>log</td><td>negative binomial regression</td></tr>
+        <tr><td>a positive amount, right tail</td><td>gamma</td><td>log (or inverse)</td><td>gamma regression</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Ordinary least squares is the first row: the normal distribution with the identity link. Logistic regression from the <a href="logistic-regression.html">previous page</a> is the second: a yes-or-no outcome is binomial, and the log-odds is its link, the one that keeps a chance between 0% and 100% the way the log keeps a count above zero. Each link is there to stretch a fenced-in average onto the whole number line, where a straight-line score can live.</p>
+  <div class="callout"><b>A link is not a transformed outcome.</b> Taking the log of each day's riders and fitting a straight line by least squares looks similar but answers a different question. It models the average of the logs, which turned back is the geometric mean, always below the ordinary average. It also breaks on any day with zero riders. A log <em>link</em> models the log of the average, so the predictions are on the scale of the counts themselves.</div>
+</section>
+
+<!-- 6 -->
+<section id="uses">
+  <div class="secnum">06</div>
+  <h2>Where you will meet it</h2>
+  <div class="cards">
+    <div class="card"><h4>Insurance pricing</h4><p>Actuaries fit how often claims happen with a Poisson or negative binomial GLM and how large they are with a gamma GLM, both with log links. Multiplying the two gives the expected cost of a policy, and the log link turns each risk factor into a simple price multiplier.</p></div>
+    <div class="card"><h4>Gene expression</h4><p>RNA sequencing counts how many reads come from each gene. The counts are overdispersed, so the standard tools, DESeq2 and edgeR, fit a negative binomial GLM to every gene, tens of thousands of times per experiment.</p></div>
+    <div class="card"><h4>Disease rates</h4><p>Deaths or cases per area are counts, but bigger populations give bigger counts. Poisson regression with the log of the population added as a fixed term, an <em>offset</em>, turns the model into one for rates per person.</p></div>
+    <div class="card"><h4>Road safety</h4><p>Crashes at an intersection are rare, uneven counts. Traffic engineers predict them from traffic volume with negative binomial regression, then flag sites with more crashes than the model expects.</p></div>
+  </div>
+
+  <h3>Check yourself</h3>
+  <div class="widget">
+    <div class="quiz" id="quiz"></div>
+    <div class="readout" id="quizScore" style="margin-top:10px" aria-live="polite"></div>
+  </div>
+
+  <p>Sources: the daily rentals are the UCI Machine Learning Repository’s “Bike Sharing” dataset, built from Capital Bikeshare’s public trip records by Hadi Fanaee-T and João Gama, “Event labeling combining ensemble detectors and background knowledge,” <em>Progress in Artificial Intelligence</em> (2013); temperatures are converted back to °C from the dataset’s scaled values. All fits on this page are computed live from those 731 days. John Nelder and Robert Wedderburn, “Generalized linear models,” <em>Journal of the Royal Statistical Society, Series A</em> 135 (1972): 370–384; Peter McCullagh and John Nelder, <em>Generalized Linear Models</em>, 2nd ed. (1989); Major Greenwood and G. Udny Yule, “An inquiry into the nature of frequency distributions representative of multiple happenings,” <em>Journal of the Royal Statistical Society</em> 83 (1920): 255–279.</p>
+  <p>Next, a yes-or-no GLM fitted to 23 space-shuttle flights, and the chart that should have been drawn before a cold launch: <strong>The Challenger O-rings</strong> (coming soon).</p>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../assets/explainer.js"></script>
+<script src="../assets/datasets.js"></script>
+<script>
+(function(){
+'use strict';
+const {$, $$, C, clamp, MONO, RM, fit, redraws, bindRange, pickBtns, pressSeg, dot, ring, seg, hline, txt, panelTitle, tag, emptyNote, ticksIn, comma, setH, gammaQuantile, lgam, lf} = XP.lib;
+
+/* ---------- shared: data, GLM fitting, drawing ---------- */
+const BK = XP.data.BIKES, N = BK.length, Y = BK.map(d => d.y);
+const Z90 = 1.2815516;
+const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+const sdev = a => { const m = mean(a); return Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / (a.length - 1)); };
+const design = (t, p) => { const x = (t - 15) / 10; return p === 3 ? [1, x, x * x] : [1, x]; };
+const XD = {2: BK.map(d => design(d.t, 2)), 3: BK.map(d => design(d.t, 3))};
+const dotp = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+
+// least-squares line for the hero
+const TM = mean(BK.map(d => d.t)), YM = mean(Y);
+const OLS1 = BK.reduce((s, d) => s + (d.t - TM) * (d.y - YM), 0) / BK.reduce((s, d) => s + (d.t - TM) ** 2, 0), OLS0 = YM - OLS1 * TM;
+const olsF = t => OLS0 + OLS1 * t;
+
+function solve(A, b){
+  const n = b.length, M = A.map((r, i) => r.concat([b[i]]));
+  for (let c = 0; c < n; c++) {
+    let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+    [M[c], M[p]] = [M[p], M[c]];
+    for (let r = c + 1; r < n; r++) { const f = M[r][c] / M[c][c]; for (let j = c; j <= n; j++) M[r][j] -= f * M[c][j]; }
+  }
+  const x = new Array(n).fill(0);
+  for (let r = n - 1; r >= 0; r--) { let s = M[r][n]; for (let j = r + 1; j < n; j++) s -= M[r][j] * x[j]; x[r] = s / M[r][r]; }
+  return x;
+}
+const varF = (fam, m, k) => fam === 'normal' ? 1 : fam === 'poisson' ? m : fam === 'gamma' ? m * m : m + m * m / k;
+function loglik(fam, mu, k){
+  let s = 0;
+  for (let i = 0; i < N; i++) {
+    const y = Y[i], m = mu[i];
+    s += fam === 'normal' ? -((y - m) ** 2) : fam === 'poisson' ? y * Math.log(m) - m :
+      fam === 'gamma' ? -y / m - Math.log(m) : y * Math.log(m / (m + k)) + k * Math.log(k / (m + k));
+  }
+  return s;
+}
+// iteratively reweighted least squares, with step-halving so the likelihood never falls and means stay valid
+function irls(fam, link, p, k){
+  const X = XD[p], lg = link === 'log';
+  let b = new Array(p).fill(0); b[0] = lg ? Math.log(YM) : YM;
+  const mus = bb => X.map(r => { const e = dotp(r, bb); return lg ? Math.exp(e) : e; });
+  let mu = mus(b), L = loglik(fam, mu, k);
+  for (let it = 0; it < 80; it++) {
+    const A = Array.from({length: p}, () => new Array(p).fill(0)), r = new Array(p).fill(0);
+    for (let i = 0; i < N; i++) {
+      const m = mu[i], gp = lg ? 1 / m : 1, w = 1 / (gp * gp * varF(fam, m, k)), z = (lg ? Math.log(m) : m) + (Y[i] - m) * gp, x = X[i];
+      for (let a = 0; a < p; a++) { r[a] += w * x[a] * z; for (let c = 0; c < p; c++) A[a][c] += w * x[a] * x[c]; }
+    }
+    const bn = solve(A, r);
+    let s = 1, moved = false;
+    for (let h = 0; h < 40; h++, s /= 2) {
+      const bt = b.map((v, j) => v + s * (bn[j] - v)), mt = mus(bt);
+      if (fam !== 'normal' && mt.some(v => !(v > 0))) continue;
+      const Lt = loglik(fam, mt, k);
+      if (Lt >= L - 1e-9) { const d = Lt - L; b = bt; mu = mt; L = Lt; moved = d > 1e-10 * Math.abs(L); break; }
+    }
+    if (!moved) break;
+  }
+  return {b, mu};
+}
+function momentK(mu, p){
+  let lo = 0.01, hi = 1e5;
+  for (let i = 0; i < 60; i++) {
+    const m = Math.sqrt(lo * hi); let s = 0;
+    for (let j = 0; j < N; j++) s += (Y[j] - mu[j]) ** 2 / (mu[j] + mu[j] * mu[j] / m);
+    if (s > N - p) hi = m; else lo = m;
+  }
+  return Math.sqrt(lo * hi);
+}
+// 10th and 90th percentiles of a count with P(0) = p0 and P(j+1)/P(j) = ratio(j)
+function discQ(p0, ratio){
+  let c = p0, pj = p0, j = 0, lo = null;
+  for (;;) {
+    if (lo === null && c >= 0.1) lo = j;
+    if (c >= 0.9 || j > 2e5) return [lo === null ? j : lo, j];
+    pj *= ratio(j); j++; c += pj;
+  }
+}
+const CACHE = {};
+function model(fam, link, p){
+  const key = fam + link + p;
+  if (CACHE[key]) return CACHE[key];
+  let f, k = null;
+  if (fam === 'nb') {
+    k = 2;
+    for (let o = 0; o < 6; o++) { f = irls('nb', link, p, k); k = momentK(f.mu, p); }
+    f = irls('nb', link, p, k);
+  } else f = irls(fam, link, p);
+  const mu = f.mu, M = {fam, link, p, b: f.b, k};
+  if (fam === 'normal') M.sigma = Math.sqrt(mu.reduce((s, m, i) => s + (Y[i] - m) ** 2, 0) / (N - p));
+  if (fam === 'gamma') {
+    M.shape = (N - p) / mu.reduce((s, m, i) => s + ((Y[i] - m) / m) ** 2, 0);
+    M.g10 = gammaQuantile(M.shape, 0.1) / M.shape; M.g90 = gammaQuantile(M.shape, 0.9) / M.shape;
+  }
+  M.mean = t => { const e = dotp(design(t, p), M.b); return link === 'log' ? Math.exp(e) : e; };
+  M.sd = m => fam === 'normal' ? M.sigma : fam === 'poisson' ? Math.sqrt(m) : fam === 'gamma' ? m / Math.sqrt(M.shape) : Math.sqrt(m + m * m / k);
+  M.q = m => {
+    if (fam === 'normal') return [m - Z90 * M.sigma, m + Z90 * M.sigma];
+    if (!(m > 0)) return null;
+    if (fam === 'gamma') return [M.g10 * m, M.g90 * m];
+    if (fam === 'poisson') return m < 600 ? discQ(Math.exp(-m), j => m / (j + 1)) : [m - Z90 * Math.sqrt(m), m + Z90 * Math.sqrt(m)];
+    const p0 = Math.exp(k * Math.log(k / (k + m)));
+    if (p0 < 1e-250) { const s = M.sd(m); return [m - Z90 * s, m + Z90 * s]; }
+    return discQ(p0, j => (j + k) / (j + 1) * m / (m + k));
+  };
+  M.inside = mu.map((m, i) => { const q = M.q(m); return !!q && Y[i] >= q[0] && Y[i] <= q[1]; });
+  // coefficients in °C: from x = (t − 15)/10
+  const [b0, b1, b2 = 0] = M.b;
+  M.c = [b0 - 1.5 * b1 + 2.25 * b2, b1 / 10 - 0.3 * b2, b2 / 100];
+  return (CACHE[key] = M);
+}
+
+function mapper(r, B){
+  return {
+    xs: v => r.x0 + (v - B.x0) / (B.x1 - B.x0) * (r.x1 - r.x0),
+    ys: v => r.y0 - (v - B.y0) / (B.y1 - B.y0) * (r.y0 - r.y1)
+  };
+}
+function axes(ctx, r, B, M, o){
+  const g = C('--line'), ink = C('--ink-3');
+  o.yt.forEach(v => { const y = M.ys(v); hline(ctx, r.x0, r.x1, y, g); txt(ctx, o.yf ? o.yf(v) : comma(v), r.x0 - 6, y, ink, 'right', '10px ' + MONO, 'middle'); });
+  (o.xt || ticksIn(B.x0, B.x1, 8)).forEach(v => txt(ctx, (o.xf ? o.xf(v) : v + '°'), M.xs(v), r.y0 + 5, ink, 'center', '10px ' + MONO));
+  hline(ctx, r.x0, r.x1, r.y0, ink);
+  if (o.xl) txt(ctx, o.xl, (r.x0 + r.x1) / 2, r.y0 + 19, C('--ink-2'), 'center', '11px ' + MONO);
+}
+function clipR(ctx, r){ ctx.save(); ctx.beginPath(); ctx.rect(r.x0, r.y1 - 2, r.x1 - r.x0, r.y0 - r.y1 + 2); ctx.clip(); }
+function curve(ctx, r, M, B, f, color, lw, dash){
+  clipR(ctx, r); ctx.beginPath();
+  for (let i = 0; i <= 240; i++) { const x = B.x0 + (B.x1 - B.x0) * i / 240, px = M.xs(x), py = M.ys(clamp(f(x), B.y0 - 1e4, B.y1 + 1e4)); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+  ctx.strokeStyle = color; ctx.lineWidth = lw || 2; ctx.setLineDash(dash || []); ctx.stroke(); ctx.setLineDash([]);
+  ctx.restore();
+}
+function zeroZone(ctx, r, M){ ctx.fillStyle = C('--zero-soft'); const y = M.ys(0); if (y < r.y0) ctx.fillRect(r.x0, y, r.x1 - r.x0, r.y0 - y); }
+const BT = {x0: -8, x1: 34};
+
+/* ---------- hero: does the spread grow? ---------- */
+(function(){
+  const cv = $('#heroChart'), hint = $('#heroHint'), B = {x0: BT.x0, x1: BT.x1, y0: -500, y1: 3500};
+  const edges = [-Infinity, 0, 5, 10, 15, 20, 25, 30, Infinity];
+  const BINS = edges.slice(0, -1).map((lo, i) => {
+    const D = BK.filter(d => d.t >= lo && d.t < edges[i + 1]), ys = D.map(d => d.y);
+    return {lo, hi: edges[i + 1], n: D.length, t: mean(D.map(d => d.t)), m: mean(ys), s: sdev(ys)};
+  });
+  let pick = null;
+  function draw(){
+    setH(cv, 360, 320);
+    const {ctx, w, h} = fit(cv), r = {x0: 50, x1: w - 14, y1: 24, y0: h - 40}, M = mapper(r, B);
+    zeroZone(ctx, r, M);
+    axes(ctx, r, B, M, {yt: [0, 1000, 2000, 3000], xl: 'temperature (°C)'});
+    panelTitle(ctx, 'casual riders per day', r.x0, 4);
+    ctx.globalAlpha = 0.55; ctx.fillStyle = C('--accent');
+    BK.forEach(d => dot(ctx, M.xs(d.t), M.ys(d.y), 2.4));
+    ctx.globalAlpha = 1;
+    curve(ctx, r, M, B, olsF, C('--ink-3'), 2.5);
+    if (pick) {
+      const ink = C('--ink');
+      BINS.forEach(b => {
+        const x = M.xs(b.t);
+        seg(ctx, x, M.ys(b.m - b.s), x, M.ys(b.m + b.s), ink, 3);
+        seg(ctx, x - 6, M.ys(b.m + b.s), x + 6, M.ys(b.m + b.s), ink, 2);
+        seg(ctx, x - 6, M.ys(b.m - b.s), x + 6, M.ys(b.m - b.s), ink, 2);
+        ctx.fillStyle = ink; dot(ctx, x, M.ys(b.m), 4.5);
+        tag(ctx, '±' + Math.round(b.s), x, M.ys(b.m + b.s) - 14, ink, 'center');
+      });
+    }
+  }
+  const btns = $$('[data-hg]');
+  btns.forEach(b => b.addEventListener('click', () => {
+    pick = b.dataset.hg;
+    btns.forEach(x => { x.classList.remove('right', 'wrong', 'guess'); if (x.dataset.hg === 'grow') x.classList.add('right'); else if (x === b) x.classList.add('wrong'); });
+    const c = BINS[0], w = BINS[5], hot = BINS[7];
+    hint.textContent = (pick === 'grow' ? 'Right: it grows. ' : 'It grows. ') +
+      'Below 0 °C the ' + c.n + ' days average ' + Math.round(c.m) + ' riders, give or take ' + Math.round(c.s) + '. At 20–25 °C they average ' + comma(Math.round(w.m)) +
+      ', give or take ' + Math.round(w.s) + ': ' + Math.round(w.s / c.s) + ' times the spread. On the hottest days the average dips to ' + comma(Math.round(hot.m)) +
+      ' and the spread shrinks with it, to ' + Math.round(hot.s) + '. Spread follows the average. A straight line with one fixed spread gets both ends wrong.';
+    draw();
+  }));
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- 1: the GLM builder (centrepiece) ---------- */
+(function(){
+  const cv = $('#gbChart'), out = $('#gbRead'), B = {x0: BT.x0, x1: BT.x1, y0: -600, y1: 3500};
+  const S = {fam: 'normal', link: 'identity', p: 2};
+  const NAME = {normal: 'Normal', poisson: 'Poisson', nb: 'Negative binomial', gamma: 'Gamma'};
+  const fc = v => { const a = Math.abs(v); return a >= 100 ? a.toFixed(0) : a >= 10 ? a.toFixed(1) : a >= 1 ? a.toFixed(2) : a >= 0.01 ? a.toFixed(4) : a.toFixed(5); };
+  const term = (v, s) => (v < 0 ? ' − ' : ' + ') + fc(v) + s;
+  function formula(m){
+    const c = m.c, eta = fc(c[0]).replace(/^/, c[0] < 0 ? '−' : '') + term(c[1], ' × temp') + (m.p === 3 ? term(c[2], ' × temp²') : '');
+    return 'average = ' + (m.link === 'log' ? 'exp(' + eta + ')' : eta);
+  }
+  function draw(){
+    setH(cv, 380, 330);
+    const m = model(S.fam, S.link, S.p);
+    const {ctx, w, h} = fit(cv), r = {x0: 50, x1: w - 14, y1: 24, y0: h - 40}, M = mapper(r, B);
+    zeroZone(ctx, r, M);
+    axes(ctx, r, B, M, {yt: [0, 1000, 2000, 3000], xl: 'temperature (°C)'});
+    panelTitle(ctx, 'casual riders per day', r.x0, 4);
+    // band
+    const G = [];
+    for (let i = 0; i <= 160; i++) { const t = B.x0 + (B.x1 - B.x0) * i / 160, q = m.q(m.mean(t)); if (q) G.push({t, lo: q[0], hi: q[1]}); }
+    if (G.length > 1) {
+      clipR(ctx, r); ctx.beginPath();
+      G.forEach((g, i) => { const x = M.xs(g.t), y = M.ys(clamp(g.hi, B.y0 - 1e3, B.y1 + 1e3)); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+      for (let i = G.length - 1; i >= 0; i--) ctx.lineTo(M.xs(G[i].t), M.ys(clamp(G[i].lo, B.y0 - 1e3, B.y1 + 1e3)));
+      ctx.closePath(); ctx.globalAlpha = 0.3; ctx.fillStyle = C('--ink-3'); ctx.fill(); ctx.globalAlpha = 1; ctx.restore();
+    }
+    const acc = C('--accent'), zero = C('--zero');
+    BK.forEach((d, i) => {
+      const x = M.xs(d.t), y = M.ys(d.y);
+      if (m.inside[i]) { ctx.globalAlpha = 0.7; ctx.fillStyle = acc; dot(ctx, x, y, 2.4); ctx.globalAlpha = 1; }
+      else ring(ctx, x, y, 2.6, zero, 1.2);
+    });
+    curve(ctx, r, M, B, m.mean, C('--ink'), 2.5);
+    // readout
+    const grp = [[-99, 10], [10, 20], [20, 99]].map(([a, b]) => {
+      const I = BK.map((d, i) => i).filter(i => BK[i].t >= a && BK[i].t < b);
+      return Math.round(100 * I.filter(i => m.inside[i]).length / I.length);
+    });
+    const all = Math.round(100 * m.inside.filter(Boolean).length / N), good = v => Math.abs(v - 80) <= 7;
+    const pc = v => '<b class="' + (good(v) ? 'ok' : 'warn') + '">' + v + '%</b>';
+    let neg = null, negBand = null;
+    for (let t = BT.x1; t >= BT.x0; t -= 0.1) { if (m.mean(t) < 0) { neg = t; break; } }
+    const minMu = Math.min(...BK.map(d => m.mean(d.t))), fmtT = t => (t < 0 ? '−' : '') + Math.abs(t).toFixed(1);
+    if (S.fam === 'normal') { const q = m.q(m.mean(-5.2)); if (q[0] < 0) negBand = true; }
+    let msg = '<b>' + NAME[S.fam] + ', ' + S.link + ' link</b>: ' + formula(m) + '.<br>Inside the 80% band: ' + pc(all) + ' of all days; ' +
+      pc(grp[0]) + ' below 10 °C, ' + pc(grp[1]) + ' at 10–20 °C, ' + pc(grp[2]) + ' above 20 °C.';
+    if (neg !== null && neg >= -5.2) msg += ' <b class="warn">The average falls below zero on days colder than ' + fmtT(neg) + ' °C</b>: no count can average less than nothing.';
+    else if (S.link === 'identity' && S.fam !== 'normal' && minMu < 0.01 * YM) msg += ' The line is pressed up against zero on the coldest day: the fit cannot let a count’s average go negative, and the straight shape fights it.';
+    else if (neg !== null) msg += ' Just past the coldest day in the data, the straight average crosses zero at ' + fmtT(neg) + ' °C: the identity link has no floor.';
+    if (S.fam === 'normal') msg += ' One spread for every day (±' + Math.round(m.sigma) + ')' + (negBand ? ', so the band takes in negative riders on cold days.' : '.');
+    if (S.fam === 'poisson') msg += ' The band is a thin ribbon: a Poisson count averaging 1,000 has spread √1,000 ≈ 32.';
+    if (S.fam === 'nb') msg += ' k = ' + m.k.toFixed(2) + ': on top of Poisson noise, each day’s own rate wobbles by about ±' + Math.round(100 / Math.sqrt(m.k)) + '%.';
+    if (S.fam === 'gamma') msg += ' Shape ' + m.shape.toFixed(2) + ': the spread is ' + Math.round(100 / Math.sqrt(m.shape)) + '% of the average, at every temperature.';
+    out.innerHTML = msg;
+  }
+  pickBtns('fam', v => { S.fam = v; draw(); });
+  pickBtns('link', v => { S.link = v; draw(); });
+  pickBtns('pred', v => { S.p = +v; draw(); });
+  $$('[data-preset]').forEach(b => b.addEventListener('click', () => {
+    const [f, l, p] = b.dataset.preset.split(',');
+    S.fam = f; S.link = l; S.p = +p;
+    pressSeg('[data-fam]', 'fam', f); pressSeg('[data-link]', 'link', l); pressSeg('[data-pred]', 'pred', p);
+    draw();
+    $('#gbWidget').scrollIntoView({behavior: RM ? 'auto' : 'smooth', block: 'center'});
+  }));
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- 3: Poisson vs negative binomial in a temperature slice ---------- */
+(function(){
+  const cv = $('#odChart'), out = $('#odRead');
+  let T = 20, which = 'all';
+  const lpPois = (y, m) => y * Math.log(m) - m - lf(y);
+  const lpNB = (y, m, k) => lgam(y + k) - lgam(k) - lf(y) + k * Math.log(k / (k + m)) + y * Math.log(m / (k + m));
+  function draw(){
+    setH(cv, 300, 270);
+    const {ctx, w, h} = fit(cv);
+    const D = BK.filter(d => Math.abs(d.t - T) <= 2.5 && (which === 'all' || (which === 'work') === (d.work === 1))).map(d => d.y);
+    if (D.length < 8) { emptyNote(ctx, w, h, 'Too few days in this slice'); out.textContent = 'Only ' + D.length + ' days here: move the slider.'; return; }
+    const n = D.length, m = mean(D), v = sdev(D) ** 2, k = v > m ? m * m / (v - m) : 1e6;
+    const mx = Math.max(...D), bw = [10, 20, 50, 100, 200].find(s => mx / s <= 30) || 200, nb = Math.ceil((mx + 1) / bw) + 1, x1 = nb * bw;
+    const H = new Array(nb).fill(0); D.forEach(y => H[Math.floor(y / bw)]++);
+    const EP = new Array(nb).fill(0), EN = new Array(nb).fill(0);
+    for (let y = 0; y < x1; y++) { const j = Math.floor(y / bw); EP[j] += n * Math.exp(lpPois(y, m)); EN[j] += n * Math.exp(lpNB(y, m, k)); }
+    const ymax = Math.max(...H, ...EN) * 1.2;
+    const r = {x0: 44, x1: w - 14, y1: 24, y0: h - 40}, B = {x0: 0, x1: x1, y0: 0, y1: ymax}, M = mapper(r, B);
+    const yt = ticksIn(0, ymax, 4).filter(t => t <= ymax);
+    axes(ctx, r, B, M, {yt, xt: ticksIn(0, x1, 6), xf: v => comma(v), xl: 'casual riders that day'});
+    panelTitle(ctx, 'days', r.x0, 4);
+    ctx.fillStyle = C('--accent');
+    H.forEach((c, j) => { if (c) { const a = M.xs(j * bw) + 1, b = M.xs((j + 1) * bw) - 1, y = M.ys(c); ctx.fillRect(a, y, Math.max(1, b - a), r.y0 - y); } });
+    const line = (E, color, lw) => {
+      clipR(ctx, r); ctx.beginPath();
+      E.forEach((e, j) => { const x = M.xs((j + 0.5) * bw), y = M.ys(Math.min(e, ymax * 3)); j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+      ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.stroke(); ctx.restore();
+    };
+    line(EN, C('--cat-2'), 2.5);
+    line(EP, C('--ink-3'), 2);
+    const top = EP.indexOf(Math.max(...EP));
+    if (EP[top] > ymax) tag(ctx, 'Poisson: ' + Math.round(EP[top]) + ' days in this one bar ↑', M.xs((top + 0.5) * bw), r.y1 + 8, C('--ink-2'), top > nb / 2 ? 'right' : 'left');
+    const ratio = v / m;
+    out.innerHTML = '<b>' + n + ' days</b> between ' + (T - 2.5) + ' and ' + (T + 2.5) + ' °C. Average <b>' + comma(Math.round(m)) + '</b> riders, standard deviation <b>' + comma(Math.round(Math.sqrt(v))) +
+      '</b>. A Poisson count with that average would have standard deviation √' + comma(Math.round(m)) + ' ≈ ' + Math.round(Math.sqrt(m)) +
+      '. Variance ÷ mean = <b class="warn">' + Math.round(ratio) + '</b>, where Poisson needs 1. Negative binomial with k = ' + k.toFixed(1) + ' matches the spread.';
+  }
+  bindRange($('#odT'), $('#odTOut'), v => { T = +v; draw(); }, v => v + ' °C');
+  pickBtns('od', v => { which = v; draw(); });
+  redraws.push(draw);
+})();
+
+/* ---------- 4: spread vs average ---------- */
+(function(){
+  const cv = $('#msChart'), out = $('#msRead');
+  const sorted = BK.slice().sort((a, b) => a.t - b.t), G = 12;
+  const PTS = Array.from({length: G}, (_, g) => {
+    const ys = sorted.slice(Math.round(g * N / G), Math.round((g + 1) * N / G)).map(d => d.y);
+    return {m: mean(ys), s: sdev(ys)};
+  });
+  let hi = 'all';
+  const FAMS = ['normal', 'poisson', 'nb', 'gamma'], COL = {normal: '--cat-1', poisson: '--ink-3', nb: '--cat-2', gamma: '--cat-3'};
+  function draw(){
+    setH(cv, 300, 270);
+    const {ctx, w, h} = fit(cv), r = {x0: 44, x1: w - 14, y1: 24, y0: h - 40};
+    const xm = Math.max(...PTS.map(p => p.m)) * 1.1, ym = Math.max(...PTS.map(p => p.s)) * 1.3, B = {x0: 0, x1: xm, y0: 0, y1: ym}, M = mapper(r, B);
+    axes(ctx, r, B, M, {yt: ticksIn(0, ym, 4).filter(t => t <= ym), xt: ticksIn(0, xm, 6).filter(t => t <= xm), xf: v => comma(v), xl: 'average riders in the bin'});
+    panelTitle(ctx, 'spread (standard deviation)', r.x0, 4);
+    FAMS.forEach(f => {
+      const md = model(f, 'log', 3), on = hi === 'all' || hi === f;
+      ctx.globalAlpha = on ? 1 : 0.18;
+      curve(ctx, r, M, B, x => md.sd(Math.max(x, 1e-6)), C(COL[f]), on && hi !== 'all' ? 3.5 : 2.5, f === 'poisson' ? [6, 4] : null);
+      ctx.globalAlpha = 1;
+    });
+    ctx.fillStyle = C('--accent');
+    PTS.forEach(p => dot(ctx, M.xs(p.m), M.ys(p.s), 5.5));
+    const nb = model('nb', 'log', 3), ga = model('gamma', 'log', 3), no = model('normal', 'log', 3);
+    const hotS = PTS.reduce((a, p) => p.m > a.m ? p : a);
+    out.innerHTML = {
+      all: 'Each dot is about ' + Math.round(N / G) + ' days of similar temperature. The dots climb close to a straight line: the busiest bins, averaging about ' + comma(Math.round(hotS.m)) + ' riders, swing by about ±' + Math.round(hotS.s) + '.',
+      normal: '<b>Normal</b> promises one spread for every day, ±' + Math.round(no.sigma) + ': far too wide for the cold bins, too narrow for the busy ones.',
+      poisson: '<b>Poisson</b> promises spread = √average. At 1,000 riders that is ±32; the data swing by hundreds. The dashed curve barely leaves the floor.',
+      nb: '<b>Negative binomial</b> promises spread = √(average + average²/k), with k = ' + nb.k.toFixed(2) + '. Almost a straight line, and it runs through the dots.',
+      gamma: '<b>Gamma</b> promises spread = average ÷ √shape = ' + (1 / Math.sqrt(ga.shape)).toFixed(2) + ' × average, a straight line from the origin. Close to negative binomial at these sizes.'
+    }[hi];
+  }
+  pickBtns('ms', v => { hi = v; draw(); });
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- quiz ---------- */
+(function(){
+  const Q = [
+    {s: 'Predict: a Poisson regression of riders on temperature has slope 0.054 on the log scale. Compared with a 10 °C day, a 20 °C day expects…',
+     o: ['about 0.5 more riders', 'about 54 more riders', 'about 1.7 times as many riders', 'the same number: 0.054 is too small to matter'], a: 2,
+     e: 'With a log link the slope multiplies. Ten degrees give e<sup>0.54</sup> ≈ 1.7, so about 70% more riders, whatever the starting count.'},
+    {s: 'A Poisson regression is fitted to the 731 days. Which reading is <b>wrong</b>?',
+     o: ['Each extra degree multiplies the expected riders by about 1.055.', 'The fitted average can never fall below zero, however cold it gets.', 'Its tiny standard errors show the temperature effect is pinned down to a fraction of a percent.', 'It expects more riders at 30 °C than at 20 °C.'], a: 2,
+     e: 'The days vary about 400 times more than Poisson assumes, so its standard errors are about √400 = 20 times too small. Use negative binomial (or correct the errors) before trusting any interval.'},
+    {s: 'In one 5-degree slice, 137 days average 1,244 riders with standard deviation 727. Which model fits that scatter?',
+     o: ['Poisson', 'Negative binomial', 'Normal with the same spread as the cold days', 'Binomial'], a: 1,
+     e: 'The variance (727² ≈ 528,000) is over 400 times the mean. Poisson needs them equal; negative binomial adds the extra μ²/k.'},
+    {s: 'Which pair of choices is logistic regression?',
+     o: ['Normal distribution, identity link', 'Binomial distribution, logit link', 'Poisson distribution, log link', 'Gamma distribution, log link'], a: 1,
+     e: 'A yes-or-no outcome is binomial, and the log-odds (logit) link maps a chance between 0 and 1 onto the whole number line. Normal + identity is ordinary least squares.'},
+    {s: 'Predict: a gamma model says spread is a fixed fraction of the average. If the average bill doubles from $500 to $1,000, its spread goes…',
+     o: ['up by √2, like a Poisson count', 'stays the same', 'doubles too', 'halves'], a: 2,
+     e: 'Gamma keeps the standard deviation a fixed share of the mean (a constant coefficient of variation), so doubling the mean doubles the spread.'},
+    {s: 'Instead of a log link, an analyst takes the log of each day’s riders and fits a straight line by least squares. What goes wrong?',
+     o: ['Nothing: it is the same model.', 'It models the average of the logs, so turned back it gives the geometric mean, below the real average; and a zero-rider day breaks it.', 'It can predict negative riders.', 'It cannot include temperature squared.'], a: 1,
+     e: 'exp(average of logs) is the geometric mean, which is always smaller than the ordinary average for skewed data. A log link models log(average) instead, and it has no trouble with zeros.'}
+  ];
+  XP.quiz(Q);
+})();
+})();
+</script>
+</body>
+</html>

@@ -16,7 +16,7 @@ Math: `erfc` `Phi(z)` `phi(z)` `nPDF(x,m,s)` `lf(n)=ln n!` `lgam`(=`gammaln`) `l
 Quiz: `XP.quiz(Q, {box:'#quiz', score:'#quizScore', yes, no, labels})`, `Q=[{s:'question html', o:['opt',…], a:correctIndex, e:'explanation'}]`; yes/no mode: `a` is boolean.
 
 ## Other globals
-- `XP.data` from datasets.js: `GALTON` (string), `SONS[{mp,h}]` (inches), `SLEEP` (paired diffs), `SLEEP_D1`, `SLEEP_D2`
+- `XP.data` from datasets.js: `GALTON` (string), `SONS[{mp,h}]` (inches), `SLEEP` (paired diffs), `SLEEP_D1`, `SLEEP_D2`, `BIKES[{t (°C), y (casual rentals), work (0/1)}]` (731 days, Capital Bikeshare 2011–12)
 - penguins.js `XP.data.PENGUINS` · digits.js `DIGITS{n,X,y}` (8×8, 0–16) · digits32.js `DIGITS32{n,X,y}` · digit-maps.js `DIGIT_MAPS{TSNE,UMAP,PERP}` · digit-parts.js `DIGIT_PARTS` · portrait.js `PORTRAIT{w,h,px}` · voices.js `VOICES{rate,n,clips[{x,text,who}]}` · europe-genes.js `EUROPE{countries,n,k,who,pcs,eval,total,land,borders}`. Never open these files; the header comment (`head -12 file`) says the row format.
 - linalg.js `XP.linalg = {eigSym, svd}` (`sed -n 1,25p assets/linalg.js` for signatures)
 - stage.js `XP.stage = {Stage, Stage3, Timeline, matrixUI, controls, link, nextFrame, ease, m:{eye,copy,mul,apply,det2,det3,inv2,lerp,rot2,rot3,axisAngle3,sv2,interp2,ease,fmt,parseNum}}`; usage in its header (`sed -n 1,20p assets/stage.js`); a page using it: data-science/pca.html

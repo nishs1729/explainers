@@ -174,7 +174,7 @@ window.EXPLAINERS = {
           "id": "regression",
           "title": "Relationships and regression",
           "blurb": "How one quantity moves with another, and how to tell when it really does. Every slope is shown with its bootstrap and shuffle counterparts.",
-          "topics": ["correlation", "least-squares", "regression-to-mean", "slope-inference", "multiple-regression", "simpsons-paradox", "overfitting", "logistic-regression"]
+          "topics": ["correlation", "least-squares", "regression-to-mean", "slope-inference", "multiple-regression", "simpsons-paradox", "overfitting", "logistic-regression", "glm"]
         }
       ],
       "topics": [
@@ -473,6 +473,15 @@ window.EXPLAINERS = {
           "summary": "Hours studied, pass or fail: a straight line promises a 150% chance. Drag an S-curve to fit 20 students, watch maximum likelihood climb to the best one (1.50 per hour, odds ×4.5), then slide a threshold and count the errors.",
           "tags": ["logistic regression", "odds ratio", "maximum likelihood", "classification", "confusion matrix"],
           "preview": { "select": "#heroPlay", "click": ["#heroGo"] }
+        },
+        {
+          "id": "glm",
+          "title": "Generalized linear models",
+          "short": "Generalized linear models",
+          "path": "statistics/glm.html",
+          "summary": "A straight line through 731 days of bike rentals forecasts −40 riders on the coldest day and assumes every day wobbles equally. Pick a distribution, a link and a linear predictor: Poisson's band leaves 95% of days outside, negative binomial fits.",
+          "tags": ["Poisson regression", "overdispersion", "negative binomial", "link functions", "bike sharing"],
+          "preview": { "select": "#heroPlay", "click": ["#heroGrow"] }
         }
       ]
     },

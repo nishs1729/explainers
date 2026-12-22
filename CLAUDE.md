@@ -16,7 +16,7 @@ Static site of interactive explainers. No build. Pages: <category>/<id>.html (pr
 - Inline `<script>`: `(function(){'use strict'; const {…}=XP.lib; …})();` one IIFE per widget; draw(){fit(cv)…}; `redraws.push(draw)`. Colours via C('--token') at draw time. Respect RM.
 - Use XP.lib helpers (rng, txt, panelTitle, ring, hline, seg, cax, frame, tag…); don't redefine them. Page-only CSS in the head `<style>`, minimal.
 - Accuracy: every historical number checked against the cited source; sources named on page. American spelling. Plain words before terms.
-- Shared data: load assets/*.js, never copy. Never open big data files (digits*.js, digit-*.js, portrait.js, voices.js, europe-genes.js, quotes.js, thumbs/; Read is denied for these in .claude/settings.json); exports listed in docs/xp-lib.md, row format in `head -12 <file>`. datasets.js line 7 is a huge string: `grep -v GALTON`.
+- Shared data: load assets/*.js, never copy. Never open big data files (digits*.js, digit-*.js, portrait.js, voices.js, europe-genes.js, quotes.js, thumbs/; Read is denied for these in .claude/settings.json); exports listed in docs/xp-lib.md, row format in `head -12 <file>`. datasets.js lines 7 and 22 are huge strings: `grep -v "GALTON\|BIKES ="`.
 
 ## Efficiency
 - Project default effort is medium (.claude/settings.json). Building from an existing plan.md spec doesn't need high. Use `/effort high` only for writing new specs or hard maths/derivations.

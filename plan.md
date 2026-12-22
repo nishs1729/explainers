@@ -60,7 +60,7 @@ See [docs/conventions-statistics.md](docs/conventions-statistics.md) first.
 - [x] [31. ⚠ Simpson's paradox](https://nishs1729.github.io/explainers/statistics/simpsons-paradox.html)
 - [x] [32. Overfitting](https://nishs1729.github.io/explainers/statistics/overfitting.html)
 - [x] [33. Logistic regression](https://nishs1729.github.io/explainers/statistics/logistic-regression.html)
-- [ ] [34. Generalised linear models](#glm)
+- [x] [34. Generalised linear models](https://nishs1729.github.io/explainers/statistics/glm.html)
 - [ ] [35. 📖 The Challenger O-rings](#challenger)
 
 ### [Capstones](#capstones)
@@ -92,31 +92,6 @@ See [docs/conventions-dimred.md](docs/conventions-dimred.md) first.
 
 How one quantity moves with another, and how to tell when it really does. Every slope is
 shown with its bootstrap and shuffle counterparts.
-
-<a id="glm"></a>
-### **34. Generalised linear models**
-
-> **Idea:** one framework covers counts, yes/no outcomes and positive amounts: pick a distribution, a link, and a linear predictor.
->
-> **Hook:** "How many bikes will be rented tomorrow?" A straight line predicts negative rentals in winter.
->
-> **Predict first:** will the spread of counts grow, shrink or stay constant as the average grows?
->
-> **Sections:**
->   - **Three parts**: distribution, link, linear predictor
->   - **Poisson regression** for counts
->   - **Overdispersion**: when counts are too spread out, negative binomial
->   - **Gamma regression** for positive skewed amounts
->   - **The family tree**: linear and logistic as special cases
->   - Uses, quiz
->
-> **Widgets:**
->   - ★ GLM builder: pick distribution and link; see the fitted curve with its spread band over the bike data
->   - Poisson vs negative binomial on overdispersed counts
->
-> **Data:** UCI bike-sharing dataset (daily counts vs temperature).
->
-> **Links:** builds on Logistic regression, Poisson, Negative binomial, Gamma.
 
 <a id="challenger"></a>
 ### **35. 📖 The Challenger O-rings**
