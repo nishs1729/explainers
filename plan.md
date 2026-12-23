@@ -61,7 +61,7 @@ See [docs/conventions-statistics.md](docs/conventions-statistics.md) first.
 - [x] [32. Overfitting](https://nishs1729.github.io/explainers/statistics/overfitting.html)
 - [x] [33. Logistic regression](https://nishs1729.github.io/explainers/statistics/logistic-regression.html)
 - [x] [34. Generalised linear models](https://nishs1729.github.io/explainers/statistics/glm.html)
-- [ ] [35. 📖 The Challenger O-rings](#challenger)
+- [x] [35. 📖 The Challenger O-rings](https://nishs1729.github.io/explainers/statistics/challenger.html)
 
 ### [Capstones](#capstones)
 - [ ] [36. Two lenses, one dataset](#two-lenses)
@@ -92,30 +92,6 @@ See [docs/conventions-dimred.md](docs/conventions-dimred.md) first.
 
 How one quantity moves with another, and how to tell when it really does. Every slope is
 shown with its bootstrap and shuffle counterparts.
-
-<a id="challenger"></a>
-### **35. 📖 The Challenger O-rings**
-
-> **Idea (case study):** the data to predict the disaster existed on the night before the launch; looking at only part of it hid the pattern.
->
-> **Hook:** "23 previous flights. A forecast near freezing, colder than any previous launch (the coldest was 53°F). Launch or wait?"
->
-> **Predict first:** looking only at flights with O-ring damage (what the engineers looked at), is there a temperature trend?
->
-> **Sections:**
->   - **The night of 27 January 1986**
->   - **The missing flights**: adding the zero-damage flights reveals the pattern (page 3)
->   - **Fit the curve**: logistic regression of damage on temperature (page 33)
->   - **Extrapolating to 31°F**: the uncertainty band (pages 29, 32)
->   - What it teaches; quiz
->
-> **Widgets:**
->   - ★ Flight table toggle: show only damaged flights vs all flights; scatter and fitted logistic curve update; drag temperature to read off the predicted probability with a bootstrap band
->   - Bootstrap fan of logistic curves
->
-> **Data:** Dalal, Fowlkes & Hoadley, *JASA* (1989); Rogers Commission report (1986). Tufte's critique as further reading.
->
-> **Links:** recaps pages 3, 26–33.
 
 ---
 

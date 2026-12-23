@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Challenger O-rings — a visual introduction</title>
+<script>try{var t=localStorage.getItem('xp-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/explainer.css">
+<style>
+/* page 35 */
+.sw.ringsw{background:transparent!important;border:2px solid var(--accent)}
+#flTable tr.ok0{color:var(--ink-3)}
+#flTable tr.hide{display:none}
+</style>
+<script src="../assets/catalog.js" defer></script>
+<script src="../assets/site.js" defer></script>
+</head>
+<body>
+<main>
+
+<header class="hero">
+  <p class="kicker">A visual introduction</p>
+  <h1>The Challenger O-rings</h1>
+  <p class="lede">The evening before a launch, engineers and managers argue over a teleconference. The shuttle has flown 23 times with its boosters recovered. The forecast for launch time is about 31°F, far colder than any flight so far: the coldest was 53°F. The rubber O-rings that seal the booster joints have been scorched or eroded on some earlier flights. Launch or wait?</p>
+  <div class="hero-play" id="heroPlay">
+    <p class="ask">Here are the flights that came back with O-ring damage, plotted against the temperature at launch. Looking only at these, does colder weather go with more damage?</p>
+    <div class="controls"><div class="seg" role="group" aria-label="Your guess">
+      <button class="btn guess" data-hg="cold" aria-pressed="false">colder, more damage</button>
+      <button class="btn guess" data-hg="none" aria-pressed="false">no clear trend</button>
+      <button class="btn guess" data-hg="warm" aria-pressed="false">warmer, more damage</button>
+    </div></div>
+    <canvas id="heroChart" style="height:360px" role="img" aria-label="O-rings damaged per flight against launch temperature. At first only the seven damaged flights are shown, scattered between 53 and 75 degrees with no trend; the reveal adds sixteen undamaged flights, all at 66 degrees or warmer."></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--accent)"></i><span>flight with damage</span></span>
+      <span><i class="sw dot ringsw"></i><span>flight with no damage</span></span>
+      <span><i class="sw dash" style="border-color:var(--zero)"></i><span>forecast for launch, 31°F</span></span>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="heroGo">Add the 16 flights with no damage</button>
+    </div>
+    <p class="hint" id="heroHint" aria-live="polite">Pick a guess, then add the missing flights.</p>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#the-night-of-27-january">The night of 27 January 1986</a></li>
+    <li><a href="#the-missing-flights">The missing flights</a></li>
+    <li><a href="#fit-the-curve">Fit the curve</a></li>
+    <li><a href="#extrapolating-to-31-f">Extrapolating to 31°F</a></li>
+    <li><a href="#what-it-teaches-quiz">What it teaches</a></li>
+    <li><a href="#uses">Where you will meet it</a></li>
+  </ol>
+</nav>
+
+<!-- 1 -->
+<section id="the-night-of-27-january">
+  <div class="secnum">01</div>
+  <h2>The night of 27 January 1986</h2>
+  <p>Each space shuttle was lifted by two solid rocket boosters, built in segments. The joints between segments were sealed by a pair of rubber rings, the <strong>O-rings</strong>, about 12 feet across. When a booster fires, hot gas pushes into each joint, and the rings must spring into the gap within a fraction of a second to seal it. Cold rubber is stiffer and springs back more slowly.</p>
+  <p>On the evening of 27 January 1986, engineers at Morton Thiokol, the company that built the boosters, held a teleconference with NASA. They recommended not launching <em>Challenger</em> the next morning unless it was at least 53°F, the temperature of the coldest flight so far. That flight, 51-C in January 1985, had come back with the worst blow-by of hot gas past the rings seen up to then. NASA managers pushed back: the evidence that cold caused the damage was, they said, inconclusive. After an off-line discussion, Thiokol’s managers reversed their engineers and recommended launch.</p>
+  <p><em>Challenger</em> lifted off at 11:38 a.m. on 28 January, with the air at 36°F. A joint on the right booster leaked from the moment of ignition. Seventy-three seconds later the vehicle broke apart, and all seven crew were killed.</p>
+  <div class="callout">The presidential commission that investigated, chaired by William Rogers, concluded that the data needed to see the danger existed before the launch, and that the analysis that night looked at the wrong subset of it. This page redoes that analysis with the numbers that were on the table.</div>
+</section>
+
+<!-- 2 -->
+<section id="the-missing-flights">
+  <div class="secnum">02</div>
+  <h2>The missing flights</h2>
+  <p>The question that night was whether temperature mattered. A natural way to look is to take the flights where something went wrong and ask what they have in common. Those seven flights flew at 53, 57, 58, 63, 70, 70 and 75°F. Two of them had two damaged rings: one was the coldest flight, the other one of the warmest. Among the damaged flights alone, the correlation between temperature and the number of damaged rings is <b>0.02</b>, which is nothing.</p>
+  <p>The trouble is the flights left out. Sixteen flights came back with no damage at all, and they are not spread evenly: every one of them flew at 66°F or warmer. This is the selection trap from <a href="selection-bias.html">page 3</a> in its starkest form. Choosing which cases to look at by their outcome throws away the contrast you need. A zero is data. Toggle between the two views and watch what the chart can say.</p>
+
+  <div class="widget">
+    <p class="widget-title">★ The flight record, with and without the zeros</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Which flights">
+        <button class="btn" data-fm="dmg" aria-pressed="false">damaged flights only</button>
+        <button class="btn on" data-fm="all" aria-pressed="true">all 23 flights</button>
+      </div>
+      <label class="ctrl">temperature <input type="range" id="flT" min="25" max="85" step="1" value="50"><output id="flTo">50°F</output></label>
+    </div>
+    <canvas id="flChart" class="tap" tabindex="0" style="height:340px" role="img" aria-label="Each flight plotted at 1 if it had O-ring damage and 0 if not, against launch temperature, with a fitted S-shaped curve for the chance of damage and a shaded band from bootstrap resamples. A movable temperature marker reads off the curve."></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--accent)"></i><span>damaged (1)</span></span>
+      <span><i class="sw dot ringsw"></i><span>undamaged (0)</span></span>
+      <span><i class="sw line" style="background:var(--accent);border-color:var(--accent)"></i><span>fitted chance of damage</span></span>
+      <span><i class="sw line" style="background:var(--ink-3);border-color:var(--ink-3)"></i><span>middle 90% of 400 resamples</span></span>
+      <span><i class="sw line" style="background:var(--gold);border-color:var(--gold)"></i><span>your temperature</span></span>
+    </div>
+    <div class="readout" id="flRead" aria-live="polite"></div>
+    <details>
+      <summary>The flight table (Dalal, Fowlkes &amp; Hoadley 1989, Table 1)</summary>
+      <div class="table-wrap"><table class="summary num" id="flTable">
+        <thead><tr><th>flight</th><th>date</th><th>°F</th><th>O-rings damaged (of 6)</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </details>
+  </div>
+  <p>With only the damaged flights, every point sits at 1. A curve fitted to them says “everything is damaged” and has nothing to say about temperature, because there is nothing to compare against. Add the zeros and the picture changes at once: all four flights below 65°F had damage, against 3 of the 19 flights at 66°F or warmer. Across all 23 flights the correlation between temperature and the number of damaged rings is <b>−0.51</b>.</p>
+  <p class="cap">Flight STS-4 is missing from the table: its boosters were lost at sea, so its rings were never inspected. “Damage” here means thermal distress (erosion or blow-by) on one of the six field-joint O-rings, as tabulated by Dalal and colleagues.</p>
+</section>
+
+<!-- 3 -->
+<section id="fit-the-curve">
+  <div class="secnum">03</div>
+  <h2>Fit the curve</h2>
+  <p>The outcome of each flight is a yes or a no, so the tool is <a href="logistic-regression.html">logistic regression</a> from page 33: a straight line on the log-odds scale, bent into an S on the probability scale, fitted by maximum likelihood. Fitted to all 23 flights:</p>
+  <div class="mathbox">$$\log\frac{p}{1-p} \;=\; 15.04 \;-\; 0.232 \times \text{temperature (°F)}$$</div>
+  <p>Read the slope as an odds ratio: each degree colder multiplies the odds of damage by \(e^{0.232} \approx 1.26\). Ten degrees colder multiplies them by about 10. At 70°F the fitted chance of damage is 23%. At 65°F it is 49%. At 53°F, the coldest flight on record, it is 94%.</p>
+  <p>Dalal, Fowlkes and Hoadley’s 1989 analysis went further. They modeled each of the six rings separately (a binomial count out of six, as on the <a href="glm.html">previous page</a>) and also tried the leak-check pressure used on each flight, which added little. Their per-ring version tells the same story: the same fit to the table above gives each ring about an 82% chance of distress at 31°F, about five of the six.</p>
+</section>
+
+<!-- 4 -->
+<section id="extrapolating-to-31-f">
+  <div class="secnum">04</div>
+  <h2>Extrapolating to 31°F</h2>
+  <p>Plug 31°F into the formula and it gives a chance of damage of <b>99.96%</b>. That number deserves suspicion. The coldest flight was 53°F, so 31°F is 22 degrees beyond the data. As on <a href="slope-inference.html">page 29</a>, a fitted line is uncertain, and the uncertainty grows the farther you go from the middle of the data. And as on <a href="overfitting.html">page 32</a>, nothing in the data can check what the curve does where there is no data.</p>
+  <p>The bootstrap (<a href="bootstrap.html">page 5</a>) measures the first problem. Resample the 23 flights with replacement, refit, and draw the new curve. Each resample is another flight record that could plausibly have happened. Build up a fan of them and see where they agree.</p>
+
+  <div class="widget">
+    <p class="widget-title">Bootstrap fan of logistic curves</p>
+    <div class="controls">
+      <button class="btn primary" id="fanMany">+50 resamples</button>
+      <button class="btn" id="fanOne">+1</button>
+      <button class="btn" id="fanReset">Reset</button>
+      <div class="seg" role="group" aria-label="Vertical scale">
+        <button class="btn on" data-fs="p" aria-pressed="true">probability</button>
+        <button class="btn" data-fs="lo" aria-pressed="false">log-odds</button>
+      </div>
+    </div>
+    <canvas id="fanChart" style="height:320px" role="img" aria-label="Logistic curves refitted to bootstrap resamples of the 23 flights, drawn in gray around the accent-colored fit to the real data. The shaded strip marks the temperatures actually flown, 53 to 81 degrees; a dashed line marks 31 degrees."></canvas>
+    <div class="legend">
+      <span><i class="sw line" style="background:var(--accent);border-color:var(--accent)"></i><span>fit to the real 23 flights</span></span>
+      <span><i class="sw line" style="background:var(--ink-3);border-color:var(--ink-3)"></i><span>fit to one resample</span></span>
+      <span><i class="sw dash" style="border-color:var(--zero)"></i><span>31°F</span></span>
+    </div>
+    <div class="readout" id="fanRead" aria-live="polite"></div>
+  </div>
+  <p>On the probability scale the curves pile up against 100% at 31°F, and nearly every resample gives more than 95%. That looks reassuringly tight, but switch to log-odds. There the fan spreads widest exactly where there are no flights. The probability scale squashes that spread, because every large log-odds value maps to almost 100%. The honest summary is not “99.96%”. It is that almost every curve these data can support says damage at 31°F is close to certain, and hardly any says it is unlikely.</p>
+  <p>The bootstrap only captures the wobble from having 23 flights. It cannot test whether the S-shape continues below 53°F. That part of the argument comes from physics, not statistics: colder rubber is stiffer, which was the engineers’ point all along. Here the model and the mechanism point the same way, and that is what made the case strong.</p>
+</section>
+
+<!-- 5 -->
+<section id="what-it-teaches-quiz">
+  <div class="secnum">05</div>
+  <h2>What it teaches</h2>
+  <ul class="facts">
+    <li><strong>The zeros are data.</strong> A relationship is a comparison, and you cannot compare damaged flights with nothing. Selecting cases by their outcome hides the pattern you are looking for.</li>
+    <li><strong>Plot everything against the thing you are worried about.</strong> One scatterplot of all 23 flights against temperature would have shown the cold flights clustered among the damaged ones.</li>
+    <li><strong>Extrapolation needs a band and a reason.</strong> A curve fitted from 53 to 81°F says little on its own about 31°F. The bootstrap gives the band. Physics gives the reason to trust the direction.</li>
+    <li><strong>Absence of proof is not proof of safety.</strong> That night the engineers were asked to prove the shuttle was unsafe, when the burden should have been to show it was safe.</li>
+  </ul>
+  <div class="callout">The simple version of this story leaves something out. The charts Thiokol faxed that night did not contain this scatterplot. They were tables and notes about particular flights, and Edward Tufte later argued that a single good graph would have made the case. Robison, Boisjoly and colleagues (2002) replied that the engineers’ real argument was about the temperature of the joint itself, which had been measured on few flights, and about the physics of rubber. The commission’s finding still stands: a careful look at all the flights would have revealed the link between O-ring damage and low temperature, and no one made that analysis.</div>
+</section>
+
+<!-- 6 -->
+<section id="uses">
+  <div class="secnum">06</div>
+  <h2>Where you will meet it</h2>
+  <div class="cards">
+    <div class="card"><h4>Incident reviews</h4><p>Post-mortems study the failures. Asking what fraction of the <em>successes</em> shared the same warning sign is the step that turns an anecdote into evidence.</p></div>
+    <div class="card"><h4>Credit scoring</h4><p>A lender sees repayment only for the applicants it approved. A model trained on them alone faces the same missing-flights problem, which lenders call reject inference.</p></div>
+    <div class="card"><h4>Medicine</h4><p>A case series of patients who got sick can’t show a risk factor on its own. Case-control studies add the healthy comparison group on purpose.</p></div>
+    <div class="card"><h4>Dose and stress limits</h4><p>Toxicology and engineering both extrapolate from tested doses or loads to untested ones. The band widens past the data, and the curve’s shape there rests on mechanism.</p></div>
+  </div>
+
+  <h3>Check yourself</h3>
+  <div class="widget">
+    <div class="quiz" id="quiz"></div>
+    <div class="readout" id="quizScore" style="margin-top:10px" aria-live="polite"></div>
+  </div>
+
+  <p>Sources: S. R. Dalal, E. B. Fowlkes and B. Hoadley, “Risk analysis of the space shuttle: pre-<em>Challenger</em> prediction of failure,” <em>Journal of the American Statistical Association</em> 84 (1989), Table 1 for the flight data. <em>Report of the Presidential Commission on the Space Shuttle Challenger Accident</em> (Rogers Commission, 1986), vol. 1, chapters 5–6, for the teleconference, the launch and the flights-with-incidents chart. Further reading: E. R. Tufte, <em>Visual Explanations</em> (1997), chapter 2; and the reply by W. Robison, R. Boisjoly, D. Hoeker and S. Young, “Representation and misrepresentation: Tufte and the Morton Thiokol engineers on the Challenger,” <em>Science and Engineering Ethics</em> 8 (2002). The fits and resamples on this page are computed in your browser from Table 1.</p>
+  <p>Next, a capstone: one dataset read through both lenses of this series, the frequentist and the Bayesian, side by side. <strong>Two lenses, one dataset</strong> (coming soon).</p>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../assets/explainer.js"></script>
+<script>
+(function(){
+'use strict';
+const {$, $$, C, clamp, RM, fit, redraws, bindRange, setRange, pickBtns, cax, dot, ring, vline, seg, txt, tag, tagAt, clipTo, rng, corr} = XP.lib;
+
+/* Dalal, Fowlkes & Hoadley (1989), Table 1: flight, date, launch temperature °F, field-joint O-rings with thermal distress (of 6) */
+const FL = [['STS-1','Apr 1981',66,0],['STS-2','Nov 1981',70,1],['STS-3','Mar 1982',69,0],['STS-5','Nov 1982',68,0],['STS-6','Apr 1983',67,0],
+  ['STS-7','Jun 1983',72,0],['STS-8','Aug 1983',73,0],['STS-9','Nov 1983',70,0],['41-B','Feb 1984',57,1],['41-C','Apr 1984',63,1],
+  ['41-D','Aug 1984',70,1],['41-G','Oct 1984',78,0],['51-A','Nov 1984',67,0],['51-C','Jan 1985',53,2],['51-D','Apr 1985',67,0],
+  ['51-B','Apr 1985',75,0],['51-G','Jun 1985',70,0],['51-F','Jul 1985',81,0],['51-I','Aug 1985',76,0],['51-J','Oct 1985',79,0],
+  ['61-A','Oct 1985',75,2],['61-B','Nov 1985',76,0],['61-C','Jan 1986',58,1]];
+const T = FL.map(f => f[2]), D = FL.map(f => f[3]), Y = D.map(d => d > 0 ? 1 : 0), N = FL.length;
+const ALL = FL.map((_, i) => i), DMG = ALL.filter(i => Y[i]);
+const XMIN = 25, XMAX = 85, FORECAST = 31;
+
+/* logistic fit by Newton's method, x centered at 70°F; a tiny ridge keeps separated resamples finite */
+function logit(ids){
+  let a = 0, b = 0; const L = 1e-3;
+  for (let it = 0; it < 40; it++){
+    let g0 = -L * a, g1 = -L * b, h00 = L, h01 = 0, h11 = L;
+    for (const i of ids){
+      const x = T[i] - 70, p = 1 / (1 + Math.exp(-(a + b * x))), w = p * (1 - p);
+      g0 += Y[i] - p; g1 += (Y[i] - p) * x; h00 += w; h01 += w * x; h11 += w * x * x;
+    }
+    const det = h00 * h11 - h01 * h01;
+    a = clamp(a + (h11 * g0 - h01 * g1) / det, -30, 30); b = clamp(b + (h00 * g1 - h01 * g0) / det, -3, 3);
+  }
+  return {a, b};
+}
+const lo = (f, t) => f.a + f.b * (t - 70), pr = (f, t) => 1 / (1 + Math.exp(-lo(f, t)));
+const FIT = logit(ALL);
+const boot = r => logit(ALL.map(() => Math.floor(r() * N)));
+const q = (s, p) => s[Math.min(s.length - 1, Math.floor(p * (s.length - 1) + 0.5))];
+const P = x => x >= 0.9995 ? '>99.9%' : (100 * x).toFixed(x > 0.99 || x < 0.01 ? 1 : 0) + '%';
+const deg = v => v + '°';
+
+/* stack flights that share a spot */
+function spots(ids, yOf){
+  const seen = {};
+  return ids.map(i => { const k = T[i] + '|' + yOf(i); seen[k] = (seen[k] || 0) + 1; return {i, k, off: seen[k] - 1}; })
+    .map(s => ({i: s.i, off: s.off, tot: seen[s.k]}));
+}
+function drawPts(ctx, A, ids, yOf, ac, top){
+  spots(ids, yOf).forEach(s => {
+    const v = yOf(s.i), x = A.xs(T[s.i]), y = A.ys(v) + (top && v === 1 ? 9 : -9) * s.off; // stack repeats: down from the top line, else upward
+    if (Y[s.i]) { ctx.fillStyle = ac; dot(ctx, x, y, 4.5); } else ring(ctx, x, y, 4, ac, 1.8);
+  });
+}
+
+/* ---------- hero ---------- */
+(function(){
+  const cv = $('#heroChart'), hint = $('#heroHint'), go = $('#heroGo');
+  let shown = false, guess = null;
+  const rD = corr(DMG.map(i => T[i]), DMG.map(i => D[i])), rA = corr(T, D);
+  function say(){
+    const g = {cold: 'You guessed colder means more damage. ', none: 'You guessed no clear trend. ', warm: 'You guessed warmer means more damage. '}[guess] || '';
+    if (!shown) hint.textContent = g + (guess ? 'Among these seven flights the correlation is ' + rD.toFixed(2) + ': no trend at all. The worst damage came at 53°F and at 75°F. Now add the flights that were left out.' : 'Pick a guess, then add the missing flights.');
+    else hint.textContent = g + 'All four flights below 65°F had damage; only 3 of the 19 at 66°F or warmer did. Across all 23 flights the correlation is ' + rA.toFixed(2) + '. The pattern was in the zeros.';
+  }
+  function draw(){
+    const {ctx, w, h} = fit(cv), ac = C('--accent');
+    const A = cax(ctx, w, h, {xmin: XMIN, xmax: XMAX, ymax: 3, yticks: [0, 1, 2, 3], yfmt: v => String(v), xfmt: deg, bottom: 30, left: 40, top: 22});
+    txt(ctx, 'O-rings damaged', A.X0 + 4, 4, C('--ink-2'));
+    txt(ctx, 'temperature at launch (°F)', A.X1, A.Y0 + 18, C('--ink-3'), 'right');
+    vline(ctx, A.xs(FORECAST), A.Y0, A.Y1, C('--zero'), [5, 4]);
+    tag(ctx, 'forecast 31°F', A.xs(FORECAST) + 6, A.ys(2.6), C('--zero'), 'left');
+    drawPts(ctx, A, shown ? ALL : DMG, i => D[i], ac);
+    if (!shown) tagAt(ctx, 'r = ' + rD.toFixed(2), A.xs(64), A.ys(2.5), C('--ink-2'), A.X0, A.X1);
+    else tagAt(ctx, 'r = ' + rA.toFixed(2), A.xs(64), A.ys(2.5), ac, A.X0, A.X1);
+  }
+  pickBtns('hg', v => { guess = v; say(); });
+  go.addEventListener('click', () => { shown = !shown; go.textContent = shown ? 'Show damaged flights only' : 'Add the 16 flights with no damage'; say(); draw(); });
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- ★ flight record: toggle, fitted curve, bootstrap band ---------- */
+(function(){
+  const cv = $('#flChart'), out = $('#flRead'), sl = $('#flT'), tb = $('#flTable tbody');
+  let mode = 'all', t0 = 50, A = null, band = null, drag = false;
+  tb.innerHTML = FL.map(f => '<tr class="' + (f[3] ? '' : 'ok0') + '"><td>' + f[0] + '</td><td>' + f[1] + '</td><td>' + f[2] + '</td><td>' + f[3] + '</td></tr>').join('');
+  function getBand(){
+    if (band) return band;
+    const r = rng(35), fits = Array.from({length: 400}, () => boot(r));
+    band = [];
+    for (let t = XMIN; t <= XMAX; t++){ const s = fits.map(f => pr(f, t)).sort((x, y) => x - y); band.push([t, q(s, 0.05), q(s, 0.95)]); }
+    return band;
+  }
+  function draw(){
+    const {ctx, w, h} = fit(cv), ac = C('--accent'), gd = C('--gold');
+    A = cax(ctx, w, h, {xmin: XMIN, xmax: XMAX, ymax: 1, yticks: [0, 0.25, 0.5, 0.75, 1], yfmt: v => Math.round(v * 100) + '%', xfmt: deg, bottom: 30, left: 44, top: 14});
+    txt(ctx, 'temperature at launch (°F)', A.X1, A.Y0 + 18, C('--ink-3'), 'right');
+    vline(ctx, A.xs(FORECAST), A.Y0, A.Y1, C('--zero'), [5, 4], 1);
+    const all = mode === 'all';
+    let p, b = null;
+    if (all){
+      const B = getBand();
+      ctx.save(); ctx.globalAlpha = 0.18; ctx.fillStyle = C('--ink-3'); ctx.beginPath();
+      B.forEach((r, k) => k ? ctx.lineTo(A.xs(r[0]), A.ys(r[2])) : ctx.moveTo(A.xs(r[0]), A.ys(r[2])));
+      for (let k = B.length - 1; k >= 0; k--) ctx.lineTo(A.xs(B[k][0]), A.ys(B[k][1]));
+      ctx.fill(); ctx.restore();
+      ctx.strokeStyle = ac; ctx.lineWidth = 2.2; ctx.beginPath();
+      for (let t = XMIN; t <= XMAX; t += 0.5) { const X = A.xs(t), V = A.ys(pr(FIT, t)); t === XMIN ? ctx.moveTo(X, V) : ctx.lineTo(X, V); }
+      ctx.stroke();
+      p = pr(FIT, t0); b = B[t0 - XMIN];
+    } else {
+      seg(ctx, A.X0, A.ys(1), A.X1, A.ys(1), ac, 2.2, [7, 5]);
+      tagAt(ctx, 'fit to damaged flights only: “every flight is damaged”', A.xs(40), A.ys(0.86), ac, A.X0, A.X1);
+      p = 1;
+    }
+    drawPts(ctx, A, all ? ALL : DMG, i => Y[i], ac, true);
+    vline(ctx, A.xs(t0), A.Y0, A.Y1, gd, null, 1.5);
+    ctx.fillStyle = gd; dot(ctx, A.xs(t0), A.ys(p), 5);
+    tagAt(ctx, t0 + '°F: ' + P(p), A.xs(t0) + 8, A.ys(Math.min(p, 0.9)) + 10, gd, A.X0, A.X1);
+    if (all) out.innerHTML = 'At <b>' + t0 + '°F</b> the fitted chance that a flight has O-ring damage is <b>' + P(p) + '</b>; the middle 90% of 400 resampled fits run from ' + P(b[1]) + ' to ' + P(b[2]) + '.' +
+      (t0 < 53 ? ' <span class="warn">No flight has launched this cold: this is extrapolation.</span>' : t0 > 81 ? ' <span class="warn">Warmer than any flight.</span>' : '');
+    else out.innerHTML = 'Seven flights, every one a 1. Fit any curve to them and it says damage is certain at every temperature, <b>' + t0 + '°F</b> included. <span class="warn">Without the undamaged flights there is no contrast, so the data cannot speak to temperature.</span>';
+    $$('tr.ok0', tb).forEach(r => r.classList.toggle('hide', !all));
+  }
+  bindRange(sl, $('#flTo'), v => { t0 = v; draw(); }, v => v + '°F');
+  pickBtns('fm', v => { mode = v; draw(); });
+  function at(e){ if (!A) return; const bx = cv.getBoundingClientRect(); setRange(sl, clamp(Math.round(A.ixs(e.clientX - bx.left)), XMIN, XMAX)); sl.dispatchEvent(new Event('input')); }
+  cv.addEventListener('pointerdown', e => { drag = true; try { cv.setPointerCapture(e.pointerId); } catch (_) {} at(e); e.preventDefault(); });
+  cv.addEventListener('pointermove', e => { if (drag) at(e); });
+  ['pointerup', 'pointercancel'].forEach(k => cv.addEventListener(k, () => { drag = false; }));
+  cv.addEventListener('keydown', e => {
+    const d = {ArrowLeft: -1, ArrowRight: 1}[e.key]; if (!d) return;
+    setRange(sl, clamp(t0 + d, XMIN, XMAX)); sl.dispatchEvent(new Event('input')); e.preventDefault();
+  });
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- bootstrap fan ---------- */
+(function(){
+  const cv = $('#fanChart'), out = $('#fanRead');
+  let fits = [], r = rng(1986), scale = 'p', queue = 0, busy = false;
+  const LO = -5, HI = 15;
+  function draw(){
+    const {ctx, w, h} = fit(cv), ac = C('--accent'), lg = scale === 'lo';
+    const yv = lg ? (f, t) => lo(f, t) - LO : pr;
+    const A = cax(ctx, w, h, lg
+      ? {xmin: XMIN, xmax: XMAX, ymax: HI - LO, yticks: [0, 5, 10, 15, 20], yfmt: v => String(v + LO), xfmt: deg, bottom: 30, left: 44, top: 14}
+      : {xmin: XMIN, xmax: XMAX, ymax: 1, yticks: [0, 0.25, 0.5, 0.75, 1], yfmt: v => Math.round(v * 100) + '%', xfmt: deg, bottom: 30, left: 44, top: 14});
+    ctx.save(); ctx.fillStyle = C('--ink-3'); ctx.globalAlpha = 0.1; ctx.fillRect(A.xs(53), A.Y1, A.xs(81) - A.xs(53), A.Y0 - A.Y1); ctx.restore();
+    txt(ctx, 'temperatures flown', A.xs(67), A.Y1 + 4, C('--ink-3'), 'center');
+    txt(ctx, (lg ? 'log-odds' : 'chance') + ' of damage vs temperature (°F)', A.X1, A.Y0 + 18, C('--ink-3'), 'right');
+    vline(ctx, A.xs(FORECAST), A.Y0, A.Y1, C('--zero'), [5, 4]);
+    clipTo(ctx, A);
+    const curve = (f, col, lw, al) => {
+      ctx.save(); ctx.globalAlpha = al; ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();
+      for (let t = XMIN; t <= XMAX; t += 1) { const X = A.xs(t), V = A.ys(yv(f, t)); t === XMIN ? ctx.moveTo(X, V) : ctx.lineTo(X, V); }
+      ctx.stroke(); ctx.restore();
+    };
+    const ink3 = C('--ink-3'), al = fits.length > 100 ? 0.12 : 0.3;
+    fits.forEach(f => curve(f, ink3, 1, al));
+    curve(FIT, ac, 2.4, 1);
+    ctx.restore();
+    if (!fits.length) { out.innerHTML = 'Press <b>+50 resamples</b> to refit the curve to resampled flight records.'; return; }
+    const s31 = fits.map(f => pr(f, 31)).sort((x, y) => x - y), s53 = fits.map(f => pr(f, 53)).sort((x, y) => x - y), s70 = fits.map(f => pr(f, 70)).sort((x, y) => x - y);
+    const l31 = fits.map(f => lo(f, 31)).sort((x, y) => x - y), l70 = fits.map(f => lo(f, 70)).sort((x, y) => x - y);
+    const above = fits.filter(f => pr(f, 31) > 0.5).length;
+    out.innerHTML = '<b>' + fits.length + '</b> resamples. Middle 90% of the fitted chance of damage: at 70°F ' + P(q(s70, 0.05)) + '–' + P(q(s70, 0.95)) +
+      ', at 53°F ' + P(q(s53, 0.05)) + '–' + P(q(s53, 0.95)) + ', at <b>31°F ' + P(q(s31, 0.05)) + '–' + P(q(s31, 0.95)) + '</b>. ' +
+      'In log-odds that band is ' + (q(l70, 0.95) - q(l70, 0.05)).toFixed(1) + ' wide at 70°F and ' + (q(l31, 0.95) - q(l31, 0.05)).toFixed(1) + ' wide at 31°F. ' +
+      above + ' of ' + fits.length + ' resamples put damage at 31°F above 50%.';
+  }
+  function pump(){
+    if (!queue) { busy = false; return; }
+    const k = RM ? queue : Math.min(queue, 2);
+    for (let j = 0; j < k; j++) fits.push(boot(r));
+    queue -= k; draw(); requestAnimationFrame(pump);
+  }
+  function add(n){ queue += n; if (!busy) { busy = true; pump(); } }
+  $('#fanMany').addEventListener('click', () => add(50));
+  $('#fanOne').addEventListener('click', () => add(1));
+  $('#fanReset').addEventListener('click', () => { queue = 0; fits = []; r = rng(1986); draw(); });
+  pickBtns('fs', v => { scale = v; draw(); });
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- quiz ---------- */
+(function(){
+  const Q = [
+    {s: 'Predict: 7 of the 23 flights had damage, and 4 flights flew below 65°F. If temperature did not matter and damage landed on 7 flights at random, how likely is it that all 4 cold flights would be among the damaged ones?',
+     o: ['About 1 in 3', 'About 1 in 30', 'About 1 in 250'], a: 2,
+     e: 'The chance is C(7,4)/C(23,4) = 35/8,855, about 1 in 250. Chance alone is a poor explanation for every cold flight being damaged.'},
+    {s: 'Among the seven damaged flights alone, temperature and damage are uncorrelated (r = 0.02). Why?',
+     o: ['Temperature really has no effect on O-rings', 'The undamaged flights, all warm, carried the contrast and were left out', 'Seven flights is too few to compute a correlation'], a: 1,
+     e: 'Selecting flights by their outcome threw away the comparison. The pattern is that cold flights are damaged and warm flights mostly are not, and the second half of that is all zeros.'},
+    {s: 'The logistic fit gives a 99.96% chance of damage at 31°F. Which of these readings is wrong?',
+     o: ['The flights flown show the chance of damage rising steeply as it gets colder', 'We can be 99.96% sure the next launch at 31°F will have O-ring damage', 'The 31°F figure relies on the S-shape continuing 22 degrees past the coldest flight'], a: 1,
+     e: 'The 99.96% is the model’s output, not our certainty. It assumes the curve’s shape holds far beyond the data and ignores the wobble from having only 23 flights. The bootstrap fan and the physics of cold rubber are what make the conclusion solid.'},
+    {s: 'In the bootstrap fan on the log-odds scale, where do the resampled curves spread the most?',
+     o: ['Around 70°F, where most flights are', 'Far below 53°F, where there are no flights', 'Evenly everywhere'], a: 1,
+     e: 'The fit is pinned down where the data are and swings freely beyond them. On the probability scale that spread is hidden, because every large log-odds value maps to almost 100%.'},
+    {s: 'An analyst studies 50 companies that went bankrupt, finds most carried heavy debt, and concludes that heavy debt predicts bankruptcy. What is the first thing to ask for?',
+     o: ['A larger sample of bankrupt companies', 'How much debt the companies that did <em>not</em> go bankrupt carried', 'A logistic regression on the 50 companies'], a: 1,
+     e: 'Same trap as the flights with incidents: without the survivors there is no comparison. If healthy companies carry just as much debt, the finding means nothing. A regression on bankrupt companies alone has only 1s to fit.'}
+  ];
+  XP.quiz(Q);
+})();
+})();
+</script>
+</body>
+</html>

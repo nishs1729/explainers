@@ -174,7 +174,7 @@ window.EXPLAINERS = {
           "id": "regression",
           "title": "Relationships and regression",
           "blurb": "How one quantity moves with another, and how to tell when it really does. Every slope is shown with its bootstrap and shuffle counterparts.",
-          "topics": ["correlation", "least-squares", "regression-to-mean", "slope-inference", "multiple-regression", "simpsons-paradox", "overfitting", "logistic-regression", "glm"]
+          "topics": ["correlation", "least-squares", "regression-to-mean", "slope-inference", "multiple-regression", "simpsons-paradox", "overfitting", "logistic-regression", "glm", "challenger"]
         }
       ],
       "topics": [
@@ -482,6 +482,15 @@ window.EXPLAINERS = {
           "summary": "A straight line through 731 days of bike rentals forecasts −40 riders on the coldest day and assumes every day wobbles equally. Pick a distribution, a link and a linear predictor: Poisson's band leaves 95% of days outside, negative binomial fits.",
           "tags": ["Poisson regression", "overdispersion", "negative binomial", "link functions", "bike sharing"],
           "preview": { "select": "#heroPlay", "click": ["#heroGrow"] }
+        },
+        {
+          "id": "challenger",
+          "title": "The Challenger O-rings",
+          "short": "The Challenger O-rings",
+          "path": "statistics/challenger.html",
+          "summary": "The night before Challenger launched, the flights with O-ring damage showed no link to temperature (r = 0.02). Add the 16 undamaged flights, all at 66°F or warmer, and a logistic fit gives 94% at 53°F, with a bootstrap fan for the 31°F forecast.",
+          "tags": ["logistic regression", "selection bias", "bootstrap", "extrapolation", "case study"],
+          "preview": { "select": "#heroPlay", "click": ["#heroGo"] }
         }
       ]
     },
