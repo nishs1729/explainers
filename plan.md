@@ -64,7 +64,7 @@ See [docs/conventions-statistics.md](docs/conventions-statistics.md) first.
 - [x] [35. 📖 The Challenger O-rings](https://nishs1729.github.io/explainers/statistics/challenger.html)
 
 ### [Capstones](#capstones)
-- [ ] [36. Two lenses, one dataset](#two-lenses)
+- [x] [36. Two lenses, one dataset](https://nishs1729.github.io/explainers/statistics/two-lenses.html)
 - [ ] [37. A field guide to tests](#test-guide)
 
 ## Data science
@@ -97,31 +97,6 @@ shown with its bootstrap and shuffle counterparts.
 
 <a id="capstones"></a>
 ## Capstones
-
-<a id="two-lenses"></a>
-### **36. Two lenses, one dataset**
-
-> **Idea:** frequentist, Bayesian and regression methods answer subtly different questions about the same data; seeing them side by side shows what each one is really saying.
->
-> **Hook:** "The button test: p = 0.18, yet P(orange is better) ≈ 0.91. Who's right?"
->
-> **Predict first:** before the reveal, should the company switch to orange?
->
-> **Sections:**
->   - **The frequentist answer**: shuffle test, p-value, confidence interval
->   - **The Bayesian answer**: posteriors, P(B > A), credible interval, expected loss of switching
->   - **The regression answer**: logistic regression with colour as a predictor (and what adding covariates would do)
->   - **They agree more than they argue**: what each number means, side by side
->   - **The decision**: costs, power, and "run it longer"
->   - Quiz
->
-> **Widgets:**
->   - ★ Three panels on one dataset: change the counts once and all three analyses update together
->   - Decision dial: cost of switching vs benefit; recommended action under each lens
->
-> **Data:** button test, then heights as a second example.
->
-> **Links:** recaps Shuffling to test, p-values, Confidence intervals, Updating beliefs, Credible intervals, Logistic regression.
 
 <a id="test-guide"></a>
 ### **37. A field guide to tests**

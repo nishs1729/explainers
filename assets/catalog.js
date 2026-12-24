@@ -491,6 +491,15 @@ window.EXPLAINERS = {
           "summary": "The night before Challenger launched, the flights with O-ring damage showed no link to temperature (r = 0.02). Add the 16 undamaged flights, all at 66°F or warmer, and a logistic fit gives 94% at 53°F, with a bootstrap fan for the 31°F forecast.",
           "tags": ["logistic regression", "selection bias", "bootstrap", "extrapolation", "case study"],
           "preview": { "select": "#heroPlay", "click": ["#heroGo"] }
+        },
+        {
+          "id": "two-lenses",
+          "title": "Two lenses, one dataset",
+          "short": "Two lenses, one dataset",
+          "path": "statistics/two-lenses.html",
+          "summary": "Orange beat gray 64 clicks to 50. One analyst says p = 0.18, not significant; another says orange is 91% likely to be better. Run the shuffle test, the Bayesian update and the regression on the same 2,000 visitors, see why they nearly agree, then decide.",
+          "tags": ["A/B testing", "p-value", "posterior", "logistic regression", "decisions"],
+          "preview": { "select": "#heroPlay", "click": ["#heroGo"] }
         }
       ]
     },

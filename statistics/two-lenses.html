@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Two lenses, one dataset — a visual introduction</title>
+<script>try{var t=localStorage.getItem('xp-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/explainer.css">
+<style>
+/* page 36 */
+table.summary td:first-child{white-space:nowrap}
+table.summary td .nw{white-space:nowrap}
+table.summary td.num{color:var(--ink);font-weight:600}
+</style>
+<script src="../assets/catalog.js" defer></script>
+<script src="../assets/site.js" defer></script>
+</head>
+<body>
+<main>
+
+<header class="hero">
+  <p class="kicker">A visual introduction</p>
+  <h1>Two lenses, one dataset</h1>
+  <p class="lede">A website showed 1,000 visitors its old gray button and 1,000 others an orange one. Gray got 50 clicks, orange got 64. One analyst reports p = 0.18: not significant. Another reports a 91% chance that orange is better. They used the same 2,000 visitors, and neither made a mistake. Who is right?</p>
+  <div class="hero-play" id="heroPlay">
+    <p class="ask">Each dot is a visitor, and the large ones clicked. Before you see either analysis: what should the company do?</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Your decision">
+        <button class="btn" data-hg="switch" aria-pressed="false">Switch to orange</button>
+        <button class="btn" data-hg="keep" aria-pressed="false">Keep gray</button>
+        <button class="btn" data-hg="longer" aria-pressed="false">Run it longer</button>
+      </div>
+    </div>
+    <canvas id="heroChart" style="height:340px" role="img" aria-label="First, two blocks of 1,000 dots: 50 gray-button visitors and 64 orange-button visitors clicked. After the button is pressed, two histograms on the same scale: gaps made by shuffling the button labels, centered on zero, and draws of the true gap from the Bayesian posterior, centered on 1.4 points."></canvas>
+    <div class="controls">
+      <button class="btn primary" id="heroGo">Run both analyses</button>
+    </div>
+    <p class="hint" id="heroHint" aria-live="polite">Pick a decision, then run both analyses.</p>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#the-frequentist-answer">The frequentist answer</a></li>
+    <li><a href="#the-bayesian-answer">The Bayesian answer</a></li>
+    <li><a href="#the-regression-answer">The regression answer</a></li>
+    <li><a href="#they-agree-more-than">They agree more than they argue</a></li>
+    <li><a href="#the-decision">The decision</a></li>
+    <li><a href="#uses">Where you will meet it</a></li>
+  </ol>
+</nav>
+
+<!-- 1 -->
+<section id="the-frequentist-answer">
+  <div class="secnum">01</div>
+  <h2>The frequentist answer</h2>
+  <p>The first analyst asks: <em>if color made no difference, how often would chance alone produce a gap this big?</em> To find out, <a href="permutation-tests.html">shuffle the labels</a>. Keep the 114 clicks, deal the 2,000 visitors into two random groups of 1,000, and measure the gap. Over all possible deals, 21% give a gap of 14 clicks or more in one direction or the other. The textbook formula, a smooth approximation to the shuffle, gives 18%. That is the <a href="p-values.html"><strong>p-value</strong></a>.</p>
+  <p>Notice what is random here. The visitors are fixed, the true click rates are fixed, and only the deal varies. So the p-value is a statement about the data, given a world where nothing is going on. It says nothing directly about whether we live in that world.</p>
+  <p>The same lens can also give a range. The <a href="confidence-intervals.html"><strong>95% confidence interval</strong></a> for the lift runs from −0.6 to +3.4 percentage points. The 95% belongs to the recipe: across many tests, intervals built this way catch the true lift about 95% of the time. This one includes zero, a small loss, and a lift that would raise clicks by two thirds. “Not significant” means exactly that: zero is still among the plausible answers. It does not mean the answer is zero.</p>
+</section>
+
+<!-- 2 -->
+<section id="the-bayesian-answer">
+  <div class="secnum">02</div>
+  <h2>The Bayesian answer</h2>
+  <p>The second analyst asks: <em>given these clicks, what should I believe about the two click rates?</em> Now the data are fixed and the belief varies. Start with a flat <a href="choosing-priors.html">prior</a>, where every click rate from 0 to 100% is equally plausible, and <a href="updating-beliefs.html#compare">update on the clicks</a>. Gray’s rate becomes Beta(51, 951) and orange’s becomes Beta(65, 937). Draw one rate from each, over and over, and orange comes out ahead 91% of the time.</p>
+  <p>The <a href="credible-intervals.html"><strong>95% credible interval</strong></a> for the lift is −0.6 to +3.5 points, almost the same as the confidence interval. Its reading is the one people usually want: given the model and the prior, there is a 95% chance the true lift is in there.</p>
+  <p>This lens can also price a mistake. If the company switches and orange is really worse, it loses clicks. Average that loss over everything the posterior considers possible, counting zero whenever orange is in fact better, and you get the <strong>expected loss</strong>:</p>
+  <ul class="facts">
+    <li>Switch to orange: about <strong>0.4 clicks</strong> lost per 1,000 visitors, on average.</li>
+    <li>Keep gray: about <strong>14 clicks</strong> lost per 1,000 visitors, on average.</li>
+  </ul>
+  <p>That is a lopsided bet, even though the evidence is weak. But the 91% has a condition attached: the flat prior. It treats a tripling of clicks as no more surprising than a tiny change, and few button colors do that. Section 4 lets you swap in a more skeptical prior.</p>
+</section>
+
+<!-- 3 -->
+<section id="the-regression-answer">
+  <div class="secnum">03</div>
+  <h2>The regression answer</h2>
+  <p>A third analyst asks: <em>how do the odds of a click change with color, holding other things fixed?</em> Give each visitor a 1 if they saw orange and a 0 if they saw gray, and fit a <a href="logistic-regression.html">logistic regression</a> of clicking on that one column. The coefficient is 0.26 on the log-odds scale, so orange multiplies the odds of a click by e<sup>0.26</sup> = 1.30. This <a href="logistic-regression.html#coefficients-as-odds"><strong>odds ratio</strong></a> has a 95% interval from 0.89 to 1.90, and p = 0.18.</p>
+  <p>That is the same p-value as the first analyst’s formula. With one yes/no predictor, the regression has nothing extra to say: it is the comparison of two percentages, written as a model. It earns its keep when you add more columns, called <strong>covariates</strong>.</p>
+  <p>Suppose people on phones click 3% of the time and people on computers 7%, <em>whatever the color</em>. If a coin flip assigns the buttons, both get a similar mix of devices, and adding a device column barely moves the color coefficient. But suppose nobody randomized, and the gray button was mostly shown on phones. Move the slider.</p>
+
+  <div class="widget">
+    <p class="widget-title">An invented test where color does nothing</p>
+    <div class="controls">
+      <label class="ctrl">gray visitors on phones <input type="range" id="cvS" min="10" max="90" step="10" value="70"><output id="cvSOut"></output></label>
+    </div>
+    <canvas id="cvChart" style="height:170px" role="img" aria-label="Two odds ratios with 95% intervals: color alone, and color with device in the model. The first moves away from 1 as the device mix becomes unequal; the second stays at 1."></canvas>
+    <div class="readout" id="cvRead" aria-live="polite"></div>
+  </div>
+
+  <p>Color alone takes the credit, or the blame, for the device mix. Adding the device column removes it. This is the trap from <a href="simpsons-paradox.html">Simpson’s paradox</a>, and it catches every lens: a shuffle test or a posterior on the raw counts would be fooled just as badly. Nor is regression a cure for everything, because it can only adjust for what somebody recorded. Randomizing balances the rest too, on average.</p>
+</section>
+
+<!-- 4 -->
+<section id="they-agree-more-than">
+  <div class="secnum">04</div>
+  <h2>They agree more than they argue</h2>
+  <p>Here are all three on one dataset. Change the clicks once and every analysis updates. The three panels are lined up so that “no difference” falls at the same place in each.</p>
+
+  <div class="widget">
+    <p class="widget-title">★ One dataset, three analyses</p>
+    <div class="controls">
+      <label class="ctrl">gray clicks per 1,000 <input type="range" id="stA" min="5" max="150" step="1" value="50"><output id="stAOut"></output></label>
+      <label class="ctrl">orange clicks per 1,000 <input type="range" id="stB" min="5" max="150" step="1" value="64"><output id="stBOut"></output></label>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Visitors per button">
+        <button class="btn on" data-sn="1" aria-pressed="true">1,000 per button</button>
+        <button class="btn" data-sn="2" aria-pressed="false">2,000</button>
+        <button class="btn" data-sn="5" aria-pressed="false">5,000</button>
+        <button class="btn" data-sn="10" aria-pressed="false">10,000</button>
+      </div>
+      <div class="seg" role="group" aria-label="Prior">
+        <button class="btn on" data-sp="flat" aria-pressed="true">flat prior</button>
+        <button class="btn" data-sp="skep" aria-pressed="false">skeptical prior</button>
+      </div>
+      <button class="linkbtn" id="stReset">reset</button>
+    </div>
+    <canvas id="stChart" style="height:510px" role="img" aria-label="Three stacked panels sharing one zero line. Top: the gaps chance alone would make, with the observed gap marked. Middle: the posterior for the true lift. Bottom: the regression's estimate of the odds ratio. Each has a 95% interval below it."></canvas>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--ink-3);opacity:.45"></i><span>chance alone, or orange worse</span></span>
+      <span><i class="sw" style="background:var(--accent);opacity:.6"></i><span>at least as extreme, or orange better</span></span>
+      <span><i class="sw line" style="border-color:var(--accent)"></i><span>95% interval</span></span>
+    </div>
+    <div class="table-wrap"><table class="summary" id="stTable">
+      <thead><tr><th>Lens</th><th>What it asks</th><th>Answer</th><th>95% interval</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <div class="readout" id="stRead" aria-live="polite"></div>
+  </div>
+
+  <p>Look at the last line of the readout. The formula’s p-value counts both tails, so half of it, 0.09, is the chance of a gap this far in orange’s favor if color did nothing. The Bayesian chance that orange is <em>worse</em> is also 0.09. “p = 0.18” and “91% likely to be better” are nearly the same number in different clothes. With a flat prior and plenty of data, this holds for any one-directional question of this kind. The analysts were never far apart. One of them just sounded gloomier.</p>
+  <p>Now find what does pull them apart:</p>
+  <ul class="facts">
+    <li><strong>The prior.</strong> The skeptical prior acts as if each button had already been seen by 2,000 visitors who clicked 5% of the time. The chance that orange is better falls from 91% to 79%, and the likely lift from 1.4 points to 0.5. The other two panels don’t move, since they have no prior to change.</li>
+    <li><strong>The amount of data.</strong> Keep the percentages and raise the visitors to 5,000 per button. Now p = 0.003, and orange is better with more than 99% probability under <em>either</em> prior. Enough data settles most arguments between lenses.</li>
+    <li><strong>The question.</strong> “Is orange better?” and “is there <em>exactly</em> no difference?” are different questions. Begin with a 50% belief that color does nothing at all, and otherwise expect lifts of around ±1 point. The data then only move that 50% to 47%, and the chance that orange is better is just 44%. For questions about an exact zero, a p-value and a Bayesian answer can differ sharply, even with huge samples. This is known as <strong>Lindley’s paradox</strong>.</li>
+  </ul>
+
+  <h3>A second dataset, with a stronger signal</h3>
+  <p>The same comparison works for a slope. Take Galton’s families from <a href="slope-inference.html">Slope inference</a>: how much taller is a son for each extra inch of parent? Here the frequentist resamples the families’ sons (the <a href="bootstrap.html">bootstrap</a>), the regression uses its formula, and the Bayesian begins as a skeptic who expects a slope near 0, give or take 0.25.</p>
+
+  <div class="widget">
+    <p class="widget-title">Sons and parents, three ways</p>
+    <div class="controls">
+      <label class="ctrl">sons measured <input type="range" id="htN" min="0" max="5" step="1" value="1"><output id="htNOut"></output></label>
+      <button class="btn" id="htNew">Another sample</button>
+    </div>
+    <canvas id="htChart" style="height:250px" role="img" aria-label="Three estimates of the slope with 95% intervals, by bootstrap, by regression formula and by Bayesian updating from a skeptical prior. They are wide and spread apart for few sons, and narrow and close together for all 481."></canvas>
+    <div class="readout" id="htRead" aria-live="polite"></div>
+  </div>
+
+  <p>With 20 sons, the first two are wide and the skeptic’s estimate is pulled toward zero. With all 481, the regression says 0.71 (0.60 to 0.83) and the skeptic, almost fully persuaded, says 0.68 (0.56 to 0.79). Each lens would tell you the same story about height. (Brothers share parents, so 481 sons carry a little less information than 481 separate families would, and all three intervals ignore that. A shared assumption is a shared weakness.)</p>
+</section>
+
+<!-- 5 -->
+<section id="the-decision">
+  <div class="secnum">05</div>
+  <h2>The decision</h2>
+  <p>So, should the company switch? None of the numbers so far answers that, because none of them knows what switching costs. Changing a color might be free. Rebuilding a checkout page is not. Suppose the cost can be put in the same units as the gain: the lift orange must deliver to be worth the trouble.</p>
+  <p>Each lens then needs a rule for turning its numbers into an action. Two common ones:</p>
+  <ul class="facts">
+    <li><strong>Demand proof</strong> (frequentist and regression rows): switch only if the whole 95% interval is above the cost; keep gray if it is all below; otherwise keep testing.</li>
+    <li><strong>Play the odds</strong> (Bayesian row): choose whichever action has the smaller expected loss.</li>
+  </ul>
+
+  <div class="widget">
+    <p class="widget-title">The decision dial</p>
+    <div class="controls">
+      <label class="ctrl">lift needed to pay for switching <input type="range" id="dcC" min="0" max="30" step="1" value="0"><output id="dcCOut"></output></label>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Visitors per button">
+        <button class="btn on" data-dn="1000" aria-pressed="true">1,000 per button</button>
+        <button class="btn" data-dn="4300" aria-pressed="false">4,300</button>
+        <button class="btn" data-dn="10000" aria-pressed="false">10,000</button>
+      </div>
+    </div>
+    <canvas id="dcChart" style="height:270px" role="img" aria-label="Three 95% intervals for orange's lift, one per lens, against a vertical line at the cost of switching. Beside each is the action its rule recommends."></canvas>
+    <div class="readout" id="dcRead" aria-live="polite"></div>
+    <p class="cap">Larger tests assume the same percentages, 5.0% and 6.4%. The regression row converts its odds ratio to a lift, holding gray at 5%.</p>
+  </div>
+
+  <p>When switching is free, the odds favor orange and there is little to lose, so the Bayesian rule switches at once. The proof rule says keep testing. Both are sensible, for different situations. If a wrong choice is cheap and easy to undo, waiting for proof wastes clicks. If a wrong choice is expensive, or many such claims are being made and somebody has to be protected from the false ones, a demand for proof is the point.</p>
+  <p>Most of the disagreement here is about the <em>rule</em>, not the lens. A frequentist can use a looser threshold when mistakes are cheap, and a Bayesian can insist on 99%.</p>
+  <h3>Run it longer</h3>
+  <p>There is a third choice, and this test was asking for it from the start. If orange’s true lift is 1.4 points, a test with 1,000 visitors per button had only about a 27% chance of reaching p &lt; 0.05. It needed about 4,300 per button for an 80% chance (<a href="power.html">Power</a>). Pick 4,300 on the dial with free switching and all three rows agree.</p>
+  <div class="callout">
+    <p><strong>Choose the new size before you look.</strong> Checking every morning and stopping the first time p dips below 0.05 raises the <a href="errors.html">false alarm</a> rate well above 5%. Stopping when the Bayesian number first reaches 95% has the same effect on false alarms. The posterior still means what it says if the prior is right, but if most redesigns do nothing, a flat prior is not right.</p>
+  </div>
+</section>
+
+<!-- 6 -->
+<section id="uses">
+  <div class="secnum">06</div>
+  <h2>Where you will meet it</h2>
+  <div class="cards">
+    <div class="card"><h4>Website tests</h4><p>Some testing tools report a p-value, others a “chance to beat the original.” On the same data with a flat prior they are close to translations of each other. Experience argues for some skepticism: at Microsoft, only about a third of tested ideas improved the metric they were meant to improve.</p></div>
+    <div class="card"><h4>Medical trials</h4><p>The main result is often a p-value and a confidence interval, with a regression that adjusts for age or hospital. A Bayesian reanalysis can then show how convinced a skeptic and an enthusiast should each be.</p></div>
+    <div class="card"><h4>Reading the news</h4><p>“No significant difference” is not “no difference.” Look for the interval. If it is wide, the study has not ruled out much, whichever lens it used.</p></div>
+    <div class="card"><h4>Your own analysis</h4><p>Start from the question. Could this be chance? What should I believe? What else could explain it? What should I do? Then choose the lens that answers it, and say which one you used.</p></div>
+  </div>
+
+  <h3>Check yourself</h3>
+  <div class="widget">
+    <div class="quiz" id="quiz"></div>
+    <div class="readout" id="quizScore" style="margin-top:10px" aria-live="polite"></div>
+  </div>
+
+  <p>Sources: the button test and the phone example are invented; heights are Francis Galton’s family records as transcribed by James Hanley, “Transmuting women into men,” <em>The American Statistician</em> 58 (2004), the GaltonFamilies dataset (481 sons; mid-parent = (father + 1.08 × mother) / 2). On when p-values and posteriors match: George Casella and Roger Berger, “Reconciling Bayesian and frequentist evidence in the one-sided testing problem,” <em>Journal of the American Statistical Association</em> 82 (1987). On when they don’t: Dennis Lindley, “A statistical paradox,” <em>Biometrika</em> 44 (1957). On what a p-value is not: Ronald Wasserstein and Nicole Lazar, “The ASA’s statement on p-values: context, process, and purpose,” <em>The American Statistician</em> 70 (2016). On how often ideas work: Ron Kohavi, Thomas Crook, Roger Longbotham and colleagues, “Online experimentation at Microsoft” (2009).</p>
+  <p>Next, how to choose among all the tests in this series, and why they are really one test. <strong>A field guide to tests</strong> (coming soon).</p>
+</section>
+</main>
+
+<script src="../assets/explainer.js"></script>
+<script src="../assets/datasets.js"></script>
+<script>
+(function(){
+'use strict';
+const {$, $$, C, clamp, RM, fit, redraws, bindRange, setRange, setH, pickBtns, dot, vline, seg, hline, txt, tag, tagAt, panelTitle, rng, lf, lgam, Phi, comma, niceTicks} = XP.lib;
+
+/* ---------- the three analyses; gaps in percentage points ---------- */
+const Z = 1.959964;
+/* every deal of K clicks into two groups of n: pmf of orange's share, and the two-sided p-value */
+function shuffleWorld(a, b, n){
+  const K = a + b, lo = Math.max(0, K - n), hi = Math.min(K, n), c = 2 * lf(n) - lf(2 * n) + lf(K) + lf(2 * n - K), pts = [];
+  let p = 0;
+  for (let k = lo; k <= hi; k++){
+    const m = Math.exp(c - lf(k) - lf(n - k) - lf(K - k) - lf(n - K + k)), g = 2 * k - K;
+    if (m > 1e-9) pts.push([100 * g / n, m]);
+    if (Math.abs(g) >= Math.abs(b - a)) p += m;
+  }
+  return {pts, p: Math.min(1, p)};
+}
+function freq(a, b, n){
+  const pa = a / n, pb = b / n, pl = (a + b) / 2 / n, d = pb - pa, z = d / Math.sqrt(pl * (1 - pl) * 2 / n);
+  const se = Math.sqrt((pa * (1 - pa) + pb * (1 - pb)) / n);
+  return {d: 100 * d, z, se: 100 * se, p: 2 * (1 - Phi(Math.abs(z))), lo: 100 * (d - Z * se), hi: 100 * (d + Z * se)};
+}
+/* posterior of the lift: two Beta posteriors on a grid, then every pairwise difference */
+function bayes(a, b, n, pr){
+  const A = [a + pr[0], n - a + pr[1]], B = [b + pr[0], n - b + pr[1]];
+  const ms = q => { const s = q[0] + q[1], m = q[0] / s; return [m, Math.sqrt(m * (1 - m) / (s + 1))]; };
+  const [ma, sa] = ms(A), [mb, sb] = ms(B);
+  const lo = Math.max(0, Math.min(ma - 6 * sa, mb - 6 * sb)), hi = Math.min(1, Math.max(ma + 7 * sa, mb + 7 * sb)), M = 480, h = (hi - lo) / M;
+  const dens = q => { const c = lgam(q[0] + q[1]) - lgam(q[0]) - lgam(q[1]), f = []; let s = 0;
+    for (let i = 0; i < M; i++){ const x = lo + (i + 0.5) * h, v = Math.exp(c + (q[0] - 1) * Math.log(x) + (q[1] - 1) * Math.log(1 - x)); f.push(v); s += v; }
+    return f.map(v => v / s); };
+  const fa = dens(A), fb = dens(B), g = new Float64Array(2 * M - 1), st = 100 * h;
+  for (let i = 0; i < M; i++) if (fa[i] > 1e-12) for (let j = 0; j < M; j++) g[j - i + M - 1] += fa[i] * fb[j];
+  const x = i => (i - M + 1) * st;
+  const quant = q => { let s = 0; for (let i = 0; i < g.length; i++){ if (s + g[i] >= q) return x(i) - st / 2 + st * (q - s) / g[i]; s += g[i]; } return x(g.length - 1); };
+  const above = c => { let s = 0; for (let i = 0; i < g.length; i++) s += g[i] * clamp((x(i) + st / 2 - c) / st, 0, 1); return s; };
+  const loss = c => { let sw = 0, st2 = 0; for (let i = 0; i < g.length; i++){ const v = x(i) - c; if (v > 0) st2 += v * g[i]; else sw -= v * g[i]; } return {sw, stay: st2}; };
+  const pts = []; for (let i = 0; i < g.length; i++) if (g[i] > 1e-7) pts.push([x(i), g[i] / st]);
+  return {pts, quant, above, loss, mean: 100 * (mb - ma), lo: quant(0.025), hi: quant(0.975)};
+}
+function logit(a, b, n){
+  const beta = Math.log(b / (n - b)) - Math.log(a / (n - a)), se = Math.sqrt(1 / a + 1 / b + 1 / (n - a) + 1 / (n - b));
+  return {b: beta, se, p: 2 * (1 - Phi(Math.abs(beta / se))), lo: beta - Z * se, hi: beta + Z * se};
+}
+const FLAT = [1, 1], SKEP = [100, 1900];
+const pts1 = v => (v > 0.0499 ? '+' : v < -0.0499 ? '−' : '') + Math.abs(v).toFixed(1);
+const pF = p => p < 0.001 ? '&lt; 0.001' : p < 0.01 ? p.toFixed(3) : p.toFixed(2);
+const chance = p => p > 0.999 ? '&gt; 99.9%' : p < 0.001 ? '&lt; 0.1%' : (100 * p).toFixed(p > 0.99 || p < 0.01 ? 1 : 0) + '%';
+const strip = s => s.replace('&lt;', '<').replace('&gt;', '>');
+
+function area(ctx, pts, xs, Y, x0, x1, col, al){
+  /* fill under a polyline between x0 and x1 */
+  const at = x => { for (let i = 1; i < pts.length; i++) if (pts[i - 1][0] < x && pts[i][0] > x){ const a = pts[i - 1], b = pts[i]; return [[x, a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0])]]; } return []; };
+  const P = at(x0).concat(pts.filter(q => q[0] >= x0 && q[0] <= x1), at(x1)); if (P.length < 2) return;
+  ctx.save(); ctx.globalAlpha = al; ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(xs(P[0][0]), Y(0));
+  P.forEach(q => ctx.lineTo(xs(q[0]), Y(q[1]))); ctx.lineTo(xs(P[P.length - 1][0]), Y(0)); ctx.fill(); ctx.restore();
+}
+function line(ctx, pts, xs, Y, col){
+  ctx.strokeStyle = col; ctx.lineWidth = 1.8; ctx.beginPath();
+  pts.forEach((q, i) => i ? ctx.lineTo(xs(q[0]), Y(q[1])) : ctx.moveTo(xs(q[0]), Y(q[1]))); ctx.stroke();
+}
+function interval(ctx, xs, lo, mid, hi, y, col){
+  seg(ctx, xs(lo), y, xs(hi), y, col, 2.5);
+  seg(ctx, xs(lo), y - 5, xs(lo), y + 5, col, 2); seg(ctx, xs(hi), y - 5, xs(hi), y + 5, col, 2);
+  ctx.fillStyle = col; dot(ctx, xs(mid), y, 4.5);
+}
+
+/* ---------- hero ---------- */
+(function(){
+  const cv = $('#heroChart'), hint = $('#heroHint'), go = $('#heroGo'), TOT = 4000, W = 0.2, J = 30;
+  let guess = null, on = false, n = 0, timer = 0;
+  const pick = (k, seed) => { const r = rng(seed), s = new Set(); while (s.size < k) s.add(Math.floor(r() * 1000)); return s; };
+  const cA = pick(50, 3), cB = pick(64, 8);
+  const world = shuffleWorld(50, 64, 1000).pts, post = bayes(50, 64, 1000, FLAT), r = rng(36);
+  const sh = [], po = [];
+  for (let i = 0; i < TOT; i++){
+    let u = r(), k = 0; while (k < world.length - 1 && (u -= world[k][1]) > 0) k++;
+    sh.push(Math.round(world[k][0] / W)); // shuffled gaps sit on multiples of 0.2 points
+    po.push(Math.floor(post.quant(0.0001 + 0.9998 * r()) / W));
+  }
+  const hist = (a, m) => { const c = {}; for (let i = 0; i < m; i++) c[a[i]] = (c[a[i]] || 0) + 1; return c; };
+  const top = Math.max(...Object.values(hist(sh, TOT)), ...Object.values(hist(po, TOT)));
+  function say(){
+    if (!on){ hint.textContent = guess ? 'Now see what the two analysts say.' : 'Pick a decision, then run both analyses.'; return; }
+    const g = {switch: 'You said switch. ', keep: 'You said keep gray. ', longer: 'You said run it longer. '}[guess] || '';
+    hint.textContent = g + 'Top: when color does nothing, about 1 shuffle in 5 still makes a gap of 1.4 points or more, either way. Bottom: 91% of the plausible true gaps favor orange. The two charts are answers to different questions.';
+  }
+  function draw(){
+    const {ctx, w, h} = fit(cv), ac = C('--accent'), mu = C('--ink-3');
+    if (!on){
+      const cols = 100, cw = (w - 8) / cols, bh = (h - 74) / 2, rh = bh / 10;
+      [[cA, 'gray button: 50 of 1,000 clicked (5.0%)'], [cB, 'orange button: 64 of 1,000 clicked (6.4%)']].forEach((g, q) => {
+        const y0 = q * (bh + 40);
+        panelTitle(ctx, g[1], 4, y0 + 4);
+        for (let i = 0; i < 1000; i++){
+          const x = 4 + (i % cols + 0.5) * cw, y = y0 + 24 + (Math.floor(i / cols) + 0.5) * rh, hit = g[0].has(i);
+          ctx.globalAlpha = hit ? 1 : 0.35; ctx.fillStyle = hit ? ac : mu; dot(ctx, x, y, hit ? Math.min(4, cw * 0.75) : Math.min(1.3, cw * 0.3));
+        }
+        ctx.globalAlpha = 1;
+      });
+      return;
+    }
+    const X0 = 10, X1 = w - 10, xs = v => X0 + (v + J * W) / (2 * J * W) * (X1 - X0), ph = (h - 30) / 2;
+    [sh, po].forEach((a, q) => {
+      const base = (q + 1) * ph - 6 + q * 4, H = ph - 46, c = hist(a, n);
+      let hit = 0;
+      for (const key in c){
+        const j = +key, far = q ? j >= 0 : Math.abs(j) >= 7; if (far) hit += c[key];
+        if (Math.abs(j) > J - 1) continue;
+        const x = q ? xs(j * W) : xs((j - 0.5) * W), bw = xs(W) - xs(0), bh = c[key] / top * H;
+        ctx.fillStyle = far ? ac : mu; ctx.globalAlpha = far ? 0.85 : 0.5; ctx.fillRect(x + 0.5, base - bh, Math.max(1, bw - 1), bh);
+      }
+      ctx.globalAlpha = 1;
+      hline(ctx, X0, X1, base, C('--line'));
+      panelTitle(ctx, q ? 'the true gap, given the data' : 'gaps made by chance alone', X0, base - ph + 12);
+      if (n) txt(ctx, Math.round(100 * hit / n) + (q ? '% favor orange' : '% this big, either way'), X0, base - ph + 28, ac);
+      if (q) vline(ctx, xs(0), base, base - H, C('--ink-2'), [4, 4]);
+      else { vline(ctx, xs(1.4), base, base - H, ac, null, 2); vline(ctx, xs(-1.4), base, base - H, ac, [4, 4]); tagAt(ctx, 'observed: 1.4', xs(1.4) + 6, base - H, ac, X0, X1); }
+    });
+    [-4, -2, 0, 2, 4].forEach(v => txt(ctx, v === 0 ? '0' : pts1(v).replace('.0', ''), xs(v), h - 26, mu, 'center'));
+    txt(ctx, 'orange minus gray (percentage points)', (X0 + X1) / 2, h - 12, mu, 'center');
+  }
+  function step(){ n = Math.min(TOT, n + 100); draw(); if (n < TOT) timer = setTimeout(step, 20); }
+  pickBtns('hg', v => { guess = v; say(); });
+  go.addEventListener('click', () => {
+    clearTimeout(timer); on = !on; n = 0;
+    go.textContent = on ? 'Show the visitors again' : 'Run both analyses'; say();
+    if (on && !RM) step(); else { n = TOT; draw(); }
+  });
+  draw(); redraws.push(draw);
+})();
+
+/* ---------- covariates: color does nothing, device mix does ---------- */
+(function(){
+  const cv = $('#cvChart'), out = $('#cvRead');
+  let s = 70;
+  /* logistic fit on two-way table: intercept, color, device */
+  function adj(s){
+    const g = [[1, 0, 0, 3 * s / 10, 10 * s], [1, 1, 0, 3 * (100 - s) / 10, 10 * (100 - s)], [1, 0, 1, 7 * (100 - s) / 10, 10 * (100 - s)], [1, 1, 1, 7 * s / 10, 10 * s]];
+    const wt = g.map(r => { const p = r[3] / r[4]; return r[4] * p * (1 - p); });
+    /* the clicks fit the model exactly with color = 0, so only its standard error is needed */
+    const H = [0, 1, 2].map(i => [0, 1, 2].map(j => g.reduce((t, r, k) => t + wt[k] * r[i] * r[j], 0)));
+    const det = H[0][0] * (H[1][1] * H[2][2] - H[1][2] * H[2][1]) - H[0][1] * (H[1][0] * H[2][2] - H[1][2] * H[2][0]) + H[0][2] * (H[1][0] * H[2][1] - H[1][1] * H[2][0]);
+    const se = Math.sqrt((H[0][0] * H[2][2] - H[0][2] * H[2][0]) / det);
+    return {b: 0, lo: -Z * se, hi: Z * se};
+  }
+  function draw(){
+    const {ctx, w, h} = fit(cv), ac = C('--accent'), mu = C('--ink-3');
+    const a = (3 * s + 7 * (100 - s)) / 10, b = (3 * (100 - s) + 7 * s) / 10, raw = logit(a, b, 1000), ad = adj(s);
+    const X0 = 14, X1 = w - 14, L = Math.log(4), xs = v => X0 + (v + L) / (2 * L) * (X1 - X0), base = h - 32;
+    hline(ctx, X0, X1, base, C('--line'));
+    [[0.25, '0.25'], [0.5, '0.5'], [1, '1'], [2, '2'], [4, '4']].forEach(t => txt(ctx, t[1], xs(Math.log(t[0])), base + 5, mu, 'center'));
+    txt(ctx, 'odds of a click, orange ÷ gray', (X0 + X1) / 2, base + 19, mu, 'center');
+    vline(ctx, xs(0), base, 6, C('--ink-2'), [4, 4]);
+    txt(ctx, 'color alone', X0, 8, C('--ink-2')); interval(ctx, xs, raw.lo, raw.b, raw.hi, 38, ac);
+    txt(ctx, 'color + device', X0, 66, C('--ink-2')); interval(ctx, xs, ad.lo, ad.b, ad.hi, 96, ac);
+    out.innerHTML = 'Phones: ' + s + '% of gray’s visitors, ' + (100 - s) + '% of orange’s. Clicks: gray ' + a + ', orange ' + b + ' (of 1,000 each). Color alone: odds ratio <b>' + Math.exp(raw.b).toFixed(2) + '</b>, p = ' + pF(raw.p).replace('= &lt;', '&lt;') + '. With device in the model: <b>1.00</b>.' +
+      (raw.p < 0.05 ? ' <span class="warn">A “significant” effect of a color that does nothing.</span>' : s === 50 ? ' <span class="ok">Balanced groups: nothing to correct.</span>' : '');
+  }
+  bindRange($('#cvS'), $('#cvSOut'), v => { s = v; draw(); }, v => v + '%');
+  redraws.push(draw);
+})();
+
+/* ---------- ★ one dataset, three analyses ---------- */
+(function(){
+  const cv = $('#stChart'), out = $('#stRead'), tb = $('#stTable tbody'), sA = $('#stA'), sB = $('#stB');
+  let a1 = 50, b1 = 64, m = 1, prior = 'flat', R = null, ready = false;
+  function calc(){
+    const n = 1000 * m, a = a1 * m, b = b1 * m;
+    R = {n, a, b, S: shuffleWorld(a, b, n), F: freq(a, b, n), B: bayes(a, b, n, prior === 'flat' ? FLAT : SKEP), L: logit(a, b, n)};
+    const {S, F, B, L} = R, up = B.above(0), rt = v => Math.exp(v).toFixed(2);
+    tb.innerHTML = [
+      ['Frequentist', 'If color did nothing, how often would chance make a gap this big?', 'p = ' + pF(S.p) + ' shuffling, ' + pF(F.p) + ' formula', pts1(F.lo) + ' to ' + pts1(F.hi) + ' points'],
+      ['Bayesian', 'Given the data and the prior, how likely is it that orange is better?', chance(up), pts1(B.lo) + ' to ' + pts1(B.hi) + ' points'],
+      ['Regression', 'By what factor does orange multiply the odds of a click?', '× ' + rt(L.b) + ', p = ' + pF(L.p), '<span class="nw">× ' + rt(L.lo) + '</span> to <span class="nw">× ' + rt(L.hi) + '</span>']
+    ].map(r => '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td><td class="num">' + r[2].replace(/= &lt;/g, '&lt;') + '</td><td>' + r[3] + '</td></tr>').join('');
+    const one = 1 - Phi(F.z), worse = 1 - up, f3 = v => v < 0.001 ? 'under 0.001' : v.toFixed(3);
+    out.innerHTML = 'Gray ' + comma(a) + ' and orange ' + comma(b) + ' clicks from ' + comma(n) + ' visitors each: a gap of <b>' + pts1(F.d) + ' points</b>. ' +
+      'Chance of a gap at least this far in orange’s favor if color did nothing: <b>' + f3(one) + '</b>. Bayesian chance that orange is worse: <b>' + f3(worse) + '</b>.' +
+      (prior === 'skep' ? ' <span class="gd">The skeptical prior expects both buttons to be near 5%.</span>' : '');
+  }
+  function draw(){
+    if (!R) return;
+    const {ctx, w, h} = fit(cv), ac = C('--accent'), mu = C('--ink-3'), i2 = C('--ink-2'), {S, F, B, L, n} = R;
+    const pb = (R.a + R.b) / 2 / n, k = 100 * pb * (1 - pb); // log-odds → points, near the average click rate
+    const RG = Math.max(6, Math.ceil(Math.max(Math.abs(F.d) + 3.5 * F.se, Math.abs(L.b * k) + 3 * L.se * k)));
+    const X0 = 12, X1 = w - 12, xs = v => X0 + (v + RG) / (2 * RG) * (X1 - X0), ph = h / 3, H = ph - 78;
+    const dS = S.pts.map(q => [q[0], q[1] * n / 200]), dL = [];
+    for (let z = -4; z <= 4.001; z += 0.05) dL.push([(L.b + z * L.se) * k, Math.exp(-z * z / 2)]);
+    const tk = niceTicks(RG, 3).filter(v => v > 0 && v <= RG * 0.95);
+    const ticks = tk.map(v => -v).reverse().concat([0], tk);
+    [['Frequentist: gaps from chance alone', 'p = ' + pF(S.p), dS], ['Bayesian: belief about the true lift', chance(B.above(0)) + ' better', B.pts], ['Regression: effect on the odds', '× ' + Math.exp(L.b).toFixed(2), dL]].forEach((g, q) => {
+      const y0 = q * ph, base = y0 + 24 + H, mx = Math.max(...g[2].map(t => t[1])), Y = v => base - v / mx * (H - 4), yi = base + 13;
+      vline(ctx, xs(0), base + 22, y0 + 20, i2, [4, 4], 1);
+      const e = Math.abs(F.d) - 1e-9;
+      if (q === 0){
+        area(ctx, g[2], xs, Y, -RG, RG, mu, 0.35);
+        area(ctx, g[2], xs, Y, -RG, -e, ac, 0.6); area(ctx, g[2], xs, Y, e, RG, ac, 0.6);
+      } else { area(ctx, g[2], xs, Y, -RG, 0, mu, 0.45); area(ctx, g[2], xs, Y, 0, RG, ac, 0.45); }
+      line(ctx, g[2].filter(t => Math.abs(t[0]) <= RG), xs, Y, q ? ac : mu);
+      hline(ctx, X0, X1, base, C('--line'));
+      if (q === 0){ vline(ctx, xs(F.d), base, y0 + 24, ac, null, 2); if (F.d) vline(ctx, xs(-F.d), base, y0 + 24, ac, [4, 4]); interval(ctx, xs, F.lo, F.d, F.hi, yi, ac); }
+      else if (q === 1) interval(ctx, xs, B.lo, B.mean, B.hi, yi, ac);
+      else interval(ctx, xs, L.lo * k, L.b * k, L.hi * k, yi, ac);
+      panelTitle(ctx, g[0], X0, y0 + 4);
+      txt(ctx, strip(g[1].replace('= &lt;', '&lt;')), X1, y0 + 4, ac, 'right');
+      if (q < 2) ticks.forEach(v => txt(ctx, v === 0 ? '0' : pts1(v).replace('.0', ''), xs(v), base + 25, mu, 'center'));
+      else {
+        let last = -99;
+        [0.1, 0.2, 0.33, 0.5, 0.7, 1, 1.4, 2, 3, 5, 10].forEach(v => { const x = xs(Math.log(v) * k); if (x > X0 + 8 && x < X1 - 8 && x - last > 26 && (v === 1 || Math.abs(x - xs(0)) > 26)){ txt(ctx, '×' + v, x, base + 25, mu, 'center'); last = x; } });
+      }
+      txt(ctx, q < 2 ? 'lift (percentage points)' : 'odds ratio, orange ÷ gray', X1, base + 38, mu, 'right');
+    });
+  }
+  const upd = () => { if (ready){ calc(); draw(); } };
+  bindRange(sA, $('#stAOut'), v => { a1 = v; upd(); }, v => String(v));
+  bindRange(sB, $('#stBOut'), v => { b1 = v; upd(); }, v => String(v));
+  pickBtns('sn', v => { m = +v; upd(); });
+  pickBtns('sp', v => { prior = v; upd(); });
+  $('#stReset').addEventListener('click', () => {
+    setRange(sA, 50); setRange(sB, 64); [sA, sB].forEach(s => s.dispatchEvent(new Event('input')));
+    $('[data-sn="1"]').click(); $('[data-sp="flat"]').click();
+  });
+  ready = true; upd(); redraws.push(draw);
+})();
+
+/* ---------- heights: one slope, three intervals ---------- */
+(function(){
+  const cv = $('#htChart'), out = $('#htRead'), D = XP.data.SONS, NS = [10, 20, 40, 100, 200, D.length], PR = 0.25;
+  const T975 = {10: 2.306, 20: 2.101, 40: 2.024, 100: 1.984, 200: 1.972};
+  let n = 20, seed = 1, E = null;
+  function ols(P){
+    const k = P.length; let mx = 0, my = 0, a = 0, b = 0, c = 0;
+    P.forEach(q => { mx += q.mp / k; my += q.h / k; });
+    P.forEach(q => { a += (q.mp - mx) ** 2; b += (q.mp - mx) * (q.h - my); c += (q.h - my) ** 2; });
+    const s = b / a; return {s, se: Math.sqrt(Math.max(0, c - s * b) / (k - 2) / a)};
+  }
+  function calc(){
+    const r = rng(500 + seed), idx = D.map((_, i) => i);
+    for (let i = 0; i < n; i++){ const j = i + Math.floor(r() * (idx.length - i)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+    const P = idx.slice(0, n).map(i => D[i]), f = ols(P), t = T975[n] || 1.965, bs = [];
+    for (let i = 0; i < 1000; i++) bs.push(ols(P.map(() => P[Math.floor(r() * n)])).s);
+    bs.sort((x, y) => x - y);
+    const w = PR * PR / (PR * PR + f.se * f.se), sd = Math.sqrt(w) * f.se;
+    E = [['Frequentist: bootstrap', bs[25], f.s, bs[974]], ['Regression: formula', f.s - t * f.se, f.s, f.s + t * f.se], ['Bayesian: skeptical prior', w * f.s - Z * sd, w * f.s, w * f.s + Z * sd]];
+    out.innerHTML = '<b>' + n + ' sons</b>: ' + E.map(e => e[0].split(':')[0].replace(/^[FR]/, c => c.toLowerCase()) + ' <b>' + e[2].toFixed(2) + '</b> (' + (e[1].toFixed(2) + ' to ' + e[3].toFixed(2)).replace(/-/g, '−') + ')').join(', ') + '. The data make up <b>' + Math.round(100 * w) + '%</b> of the Bayesian estimate, the prior the other ' + (100 - Math.round(100 * w)) + '%.';
+  }
+  function draw(){
+    if (!E) return;
+    const {ctx, w, h} = fit(cv), ac = C('--accent'), mu = C('--ink-3'), X0 = 14, X1 = w - 14, base = h - 34, lo = -1, hi = 2.5;
+    const xs = v => X0 + (clamp(v, lo, hi) - lo) / (hi - lo) * (X1 - X0);
+    hline(ctx, X0, X1, base, C('--line'));
+    [-1, -0.5, 0, 0.5, 1, 1.5, 2, 2.5].forEach(v => txt(ctx, String(v).replace('-', '−'), xs(v), base + 5, mu, 'center'));
+    txt(ctx, 'inches of son per inch of parent', (X0 + X1) / 2, base + 20, mu, 'center');
+    vline(ctx, xs(0), base, 4, C('--ink-2'), [4, 4]);
+    E.forEach((e, i) => { const y = 10 + i * (base - 10) / 3; tag(ctx, e[0], X0, y, C('--ink-2'), 'left'); interval(ctx, xs, e[1], e[2], e[3], y + 34, ac); });
+  }
+  bindRange($('#htN'), $('#htNOut'), v => { n = NS[v]; $('#htNew').disabled = n === D.length; calc(); draw(); }, v => String(NS[v]));
+  $('#htNew').addEventListener('click', () => { seed++; calc(); draw(); });
+  redraws.push(draw);
+})();
+
+/* ---------- decision dial ---------- */
+(function(){
+  const cv = $('#dcChart'), out = $('#dcRead');
+  let c = 0, n = 1000, E = null, ready = false;
+  function calc(){
+    const a = 0.05 * n, b = 0.064 * n, F = freq(a, b, n), B = bayes(a, b, n, FLAT), L = logit(a, b, n);
+    const lift = v => { const o = 0.05 / 0.95 * Math.exp(v); return 100 * (o / (1 + o) - 0.05); };
+    E = {F, B, rows: [['Frequentist', F.lo, F.d, F.hi], ['Bayesian', B.lo, B.mean, B.hi], ['Regression', lift(L.lo), lift(L.b), lift(L.hi)]]};
+  }
+  const act = (e, i) => { if (i === 1){ const l = E.B.loss(c); return l.sw < l.stay ? 'switch' : 'keep gray'; } return e[1] > c ? 'switch' : e[3] < c ? 'keep gray' : 'keep testing'; };
+  function draw(){
+    if (!E) return;
+    const {ctx, w, h} = fit(cv), ac = C('--accent'), mu = C('--ink-3'), gd = C('--gold'), X0 = 14, X1 = w - 14, base = h - 34, lo = -1, hi = 4.5;
+    const xs = v => X0 + (v - lo) / (hi - lo) * (X1 - X0), col = {switch: C('--one'), 'keep gray': C('--zero'), 'keep testing': C('--ink-2')};
+    ctx.save(); ctx.globalAlpha = 0.1; ctx.fillStyle = mu; ctx.fillRect(X0, 22, xs(c) - X0, base - 22); ctx.restore();
+    hline(ctx, X0, X1, base, C('--line'));
+    [-1, 0, 1, 2, 3, 4].forEach(v => txt(ctx, v ? pts1(v).replace('.0', '') : '0', xs(v), base + 5, mu, 'center'));
+    txt(ctx, 'orange’s lift (percentage points)', (X0 + X1) / 2, base + 20, mu, 'center');
+    vline(ctx, xs(c), base, 18, gd, null, 2);
+    tagAt(ctx, 'worth it past here', xs(c) + 5, 4, gd, X0, X1);
+    E.rows.forEach((e, i) => {
+      const y = 28 + i * (base - 28) / 3, d = act(e, i);
+      tag(ctx, e[0], X0, y, C('--ink-2'), 'left'); tag(ctx, d, X1, y, col[d], 'right');
+      interval(ctx, xs, e[1], e[2], e[3], y + 34, ac);
+    });
+    const l = E.B.loss(c), f = v => { const k = v * 10; return k < 0.05 ? 'under 0.1' : k.toFixed(1); };
+    out.innerHTML = 'With ' + comma(n) + ' visitors per button and a needed lift of ' + c.toFixed(1) + ' points: frequentist <b>' + act(E.rows[0], 0) + '</b>, Bayesian <b>' + act(E.rows[1], 1) + '</b>, regression <b>' + act(E.rows[2], 2) + '</b>. The chance that orange pays for itself is <b>' + chance(E.B.above(c)) + '</b>. Expected loss per 1,000 visitors: ' + f(l.sw) + ' clicks if you switch, ' + f(l.stay) + ' if you keep gray.';
+  }
+  bindRange($('#dcC'), $('#dcCOut'), v => { c = v / 10; if (ready) draw(); }, v => (v / 10).toFixed(1) + ' points');
+  pickBtns('dn', v => { n = +v; calc(); draw(); });
+  calc(); ready = true; draw(); redraws.push(draw);
+})();
+
+/* ---------- quiz ---------- */
+(function(){
+  const Q = [
+    {s: 'Predict: another A/B test favors the new version, with a two-sided p-value of 0.04 by formula. With flat priors and plenty of visitors, roughly what is the Bayesian chance that the new version is better?',
+     o: ['4%', '96%', '98%'], a: 2,
+     e: 'Halve the two-sided p-value: 0.02. With a flat prior that is close to the chance that the new version is worse, which leaves 98% that it is better.'},
+    {s: 'The button test gave p = 0.18 and a 91% chance that orange is better. Which of these readings is wrong?',
+     o: ['If color did nothing, a gap this big would turn up about 18% of the time', 'There is an 18% chance that color makes no difference', 'With a flat prior, there is about a 9% chance that orange is worse'], a: 1,
+     e: 'The p-value is worked out by assuming color makes no difference, so it cannot be the probability of that assumption. The other two are correct readings of each lens.'},
+    {s: 'A skeptical prior cuts the chance that orange is better from 91% to 79%. What would bring the skeptic and the flat-prior analyst together?',
+     o: ['Using the p-value instead', 'More visitors', 'Adding a covariate'], a: 1,
+     e: 'The prior counts as a fixed number of pretend visitors. As real visitors pile up, it is outvoted: with 5,000 per button and the same percentages, both put the chance above 99%.'},
+    {s: 'When does adding “device” to the regression change the estimated effect of color a lot?',
+     o: ['When device affects clicks and the two buttons got different mixes of devices', 'Whenever device affects clicks', 'Whenever the test is large'], a: 0,
+     e: 'Both parts are needed. If a coin flip gave each button a similar mix, device cannot masquerade as color, and the color estimate barely moves.'},
+    {s: 'Switching is free and easy to undo, the lift is probably 1.4 points, and the 95% interval runs from −0.6 to +3.4. What is a fair summary?',
+     o: ['The test proves the color does not matter', 'Switching is a reasonable bet, though the evidence is weak', 'No decision can be made until p &lt; 0.05'], a: 1,
+     e: 'Evidence and decision are separate. The interval includes zero, so the claim “orange is better” is unproven, but with little to lose the odds still favor switching. If a mistake were costly, running a bigger test would be wiser.'}
+  ];
+  XP.quiz(Q);
+})();
+})();
+</script>
+</body>
+</html>
