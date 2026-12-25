@@ -65,7 +65,7 @@ See [docs/conventions-statistics.md](docs/conventions-statistics.md) first.
 
 ### [Capstones](#capstones)
 - [x] [36. Two lenses, one dataset](https://nishs1729.github.io/explainers/statistics/two-lenses.html)
-- [ ] [37. A field guide to tests](#test-guide)
+- [x] [37. A field guide to tests](https://nishs1729.github.io/explainers/statistics/test-guide.html)
 
 ## Data science
 
@@ -97,28 +97,5 @@ shown with its bootstrap and shuffle counterparts.
 
 <a id="capstones"></a>
 ## Capstones
-
-<a id="test-guide"></a>
-### **37. A field guide to tests**
-
-> **Idea:** which tool for which question: a map of the whole series, organised by what you want to know and what kind of data you have.
->
-> **Hook:** "You have data and a question. Where do you start?"
->
-> **Predict first:** a few quick scenarios; pick the tool before the guide answers.
->
-> **Sections:**
->   - **By question**: is there a difference? how big? is there a relationship? which model?
->   - **By data type**: means, proportions, counts, rankings, yes/no
->   - **The shuffle always works**: the universal fallback
->   - **Named tests and their shuffle equivalents** (t, χ², F, Mann–Whitney, Fisher's exact…)
->   - **Checklist before you trust a result**: sample, power, forks, confounders
->   - Quiz
->
-> **Widgets:**
->   - ★ Interactive decision tree: answer questions about your data and goal; lands on a card with the tool, its shuffle version and a link to the page
->   - Scenario quiz: 10 short real-world cases
->
-> **Links:** every page in the series; companion to A Field Guide to Distributions. Ends the statistics series.
 
 ---

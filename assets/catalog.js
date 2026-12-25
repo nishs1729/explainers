@@ -500,6 +500,15 @@ window.EXPLAINERS = {
           "summary": "Orange beat gray 64 clicks to 50. One analyst says p = 0.18, not significant; another says orange is 91% likely to be better. Run the shuffle test, the Bayesian update and the regression on the same 2,000 visitors, see why they nearly agree, then decide.",
           "tags": ["A/B testing", "p-value", "posterior", "logistic regression", "decisions"],
           "preview": { "select": "#heroPlay", "click": ["#heroGo"] }
+        },
+        {
+          "id": "test-guide",
+          "title": "A field guide to tests",
+          "short": "A field guide to tests",
+          "path": "statistics/test-guide.html",
+          "summary": "You have data and a question. Which test? Answer two or three questions and land on one of 23 tools, watch six named tests turn out to be the same shuffle, see useless trials pass as discoveries one time in four, then try ten real-world cases.",
+          "tags": ["choosing a test", "permutation test", "Mann–Whitney", "Fisher’s exact test", "checklist"],
+          "preview": { "select": "#heroPlay", "click": ["#heroSkip"] }
         }
       ]
     },

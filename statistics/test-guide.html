@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A field guide to tests — a visual introduction</title>
+<script>try{var t=localStorage.getItem('xp-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/explainer.css">
+<style>
+/* page 37 */
+.tq{font-family:var(--serif);font-size:1.25rem;margin:10px 0 12px;outline:none}
+.topts{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:8px;margin-bottom:14px}
+.topts .btn{text-align:left;height:auto;white-space:normal;padding:10px 12px;line-height:1.35}
+.tpath{font-size:14px;color:var(--ink-3);min-height:1.7em}
+.tcard{border:1px solid var(--accent);border-radius:12px;padding:14px 16px;margin:4px 0 16px;background:var(--surface)}
+.tcard h3{margin:0 0 6px;outline:none}
+.tcard p{margin:0 0 8px;font-size:16px}
+.tcard dl{display:grid;grid-template-columns:7.5em 1fr;gap:6px 12px;margin:10px 0;font-size:15px}
+.tcard dt{color:var(--ink-3)}
+.tcard dd{margin:0}
+@media (max-width:480px){.tcard dl{grid-template-columns:1fr;gap:2px}.tcard dd{margin-bottom:8px}}
+</style>
+<script src="../assets/catalog.js" defer></script>
+<script src="../assets/site.js" defer></script>
+</head>
+<body>
+<!-- plan (delete when done):
+  Idea: which tool for which question: a map of the whole series, organised by what you want to know and what kind of data you have.
+  Hook: "You have data and a question. Where do you start?"
+  Predict first: a few quick scenarios; pick the tool before the guide answers.
+  Widget: ★ Interactive decision tree: answer questions about your data and goal; lands on a card with the tool, its shuffle version and a link to the page
+  Widget: Scenario quiz: 10 short real-world cases
+  Links: every page in the series; companion to A Field Guide to Distributions. Ends the statistics series.
+-->
+<main>
+
+<header class="hero">
+  <p class="kicker">A visual introduction</p>
+  <h1>A field guide to tests</h1>
+  <p class="lede">You have data and a question. Where do you start? Textbooks answer with dozens of named tests, each with its own formula. You need far less than that: know what you are asking, know what kind of data you have, and the choice is nearly made for you.</p>
+  <div class="hero-play" id="heroPlay">
+    <p class="ask">Four datasets from this series, and four tools. Which tool goes with which picture?</p>
+    <canvas id="heroChart" class="tap" style="height:440px" role="img" aria-label="Four small charts. 1: click rates of two buttons, 5.0% and 6.4%. 2: extra hours of sleep for the same ten patients on two drugs, joined by lines. 3: dried weights of thirty plants in three groups. 4: a scatter plot of thirty sons' heights against their parents' average height."></canvas>
+    <p class="hint" id="heroHint" aria-live="polite"></p>
+    <div class="controls" role="group" aria-label="Tool for the outlined picture">
+      <button class="btn guess" data-ht="t">paired t-test</button>
+      <button class="btn guess" data-ht="chi">χ² test</button>
+      <button class="btn guess" data-ht="f">ANOVA</button>
+      <button class="btn guess" data-ht="slope">slope test</button>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="heroGo" disabled>Check my picks</button>
+      <button class="linkbtn" id="heroSkip">skip the guess</button>
+    </div>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#by-question">Start with the question</a></li>
+    <li><a href="#by-data-type">Then look at the data</a></li>
+    <li><a href="#shuffle">One test behind the names</a></li>
+    <li><a href="#breaks">When the shuffle fools you</a></li>
+    <li><a href="#checklist">Before you trust a result</a></li>
+    <li><a href="#uses">Ten cases</a></li>
+  </ol>
+</nav>
+
+<!-- 1 -->
+<section id="by-question">
+  <div class="secnum">01</div>
+  <h2>Start with the question</h2>
+  <p>The four pictures needed different tools because they show different kinds of data. But the data come second. First decide what you want to know, because the same data can answer several questions. From the button test you could ask whether orange beats gray at all, by how much, or how likely it is to be better. Those are three different tools.</p>
+  <p>Almost every question in this series is one of five:</p>
+  <ul>
+    <li><strong>Is there a difference</strong> between groups, or from a claimed value?</li>
+    <li><strong>Is there a relationship</strong> between one measurement and another?</li>
+    <li><strong>How big is it</strong>, and how uncertain is that number?</li>
+    <li><strong>How likely is a claim</strong>, given what I have seen and what I knew before?</li>
+    <li><strong>Which model</strong> describes or predicts the data better?</li>
+  </ul>
+  <p>Answer the questions below for some data of your own, or tap any tool on the map to see how you would get there.</p>
+
+  <div class="widget">
+    <p class="widget-title">★ Find your tool</p>
+    <div class="tpath" id="trPath"></div>
+    <div id="trBox" aria-live="polite"></div>
+    <canvas id="trMap" class="tap" style="height:540px" role="img" aria-label="A map of the decision tree. Five questions on the left branch through the kind of data to 23 tools on the right. The path you have chosen is highlighted. Everything on the map can also be reached with the buttons above."></canvas>
+  </div>
+
+  <p>Only the first two branches end in what people usually call a test. A test answers a narrow question: could chance alone have done this? If you want a size, a probability or a prediction, a test is the wrong tool, however carefully you pick it.</p>
+</section>
+
+<!-- 2 -->
+<section id="by-data-type">
+  <div class="secnum">02</div>
+  <h2>Then look at the data</h2>
+  <p>Within “is there a difference?” and “is there a relationship?”, two facts about the data settle most of the choice. What is each single observation: a number, a rank, a yes or no? And how are the observations arranged: one group, the same people twice, separate groups?</p>
+
+  <div class="table-wrap">
+    <table class="summary">
+      <thead><tr><th>Each observation is…</th><th>One group against a claim</th><th>Same units twice</th><th>Two separate groups</th><th>Three or more groups</th><th>Against a second number</th></tr></thead>
+      <tbody>
+        <tr><td><strong>a number</strong><br><small>hours, weight, price</small></td><td><a href="student-t.html#shortcut">one-sample t</a></td><td><a href="student-t.html#shortcut">paired t</a></td><td><a href="student-t.html#shortcut">Welch’s t</a></td><td><a href="anova.html">ANOVA</a></td><td><a href="slope-inference.html">slope test</a></td></tr>
+        <tr><td><strong>a rank or rating</strong><br><small>1st, 2nd; 1–5 stars</small></td><td>sign test</td><td>Wilcoxon signed-rank</td><td>Mann–Whitney</td><td>Kruskal–Wallis</td><td>Spearman’s correlation</td></tr>
+        <tr><td><strong>yes/no</strong><br><small>clicked, recovered</small></td><td><a href="../probability/binomial.html">binomial</a> test</td><td>McNemar’s test</td><td><a href="chi-square-tests.html#tables">χ²</a>, or Fisher’s exact if small</td><td><a href="chi-square-tests.html#tables">χ²</a></td><td><a href="logistic-regression.html">logistic regression</a></td></tr>
+        <tr><td><strong>one of several kinds</strong><br><small>die faces, blood types</small></td><td><a href="chi-square-tests.html#fit">χ² goodness of fit</a></td><td>beyond this series</td><td><a href="chi-square-tests.html#tables">χ²</a></td><td><a href="chi-square-tests.html#tables">χ²</a></td><td>beyond this series</td></tr>
+        <tr><td><strong>a count of events</strong><br><small>calls a day, goals</small></td><td><a href="../probability/poisson.html">Poisson</a> test</td><td colspan="3"><a href="glm.html#poisson-regression">Poisson regression</a>, with the group as an input</td><td><a href="glm.html#poisson-regression">Poisson regression</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>The rank row deserves a word, because it has had no page of its own. Replace every value by its place in line (smallest is 1, next is 2, and so on) and run the test on the places. An income of ten million is then simply “last”, so one wild value can’t take over the result. <strong>Mann–Whitney</strong> is the two-group version: it asks whether values in one group tend to be higher than values in the other. The price is that ranks forget how far apart the values were.</p>
+  <p>The column people most often get wrong is “same units twice”. In the sleep trial, each patient tried both drugs. Analyzed patient by patient, the drugs differ clearly (p = 0.003). Treat the 20 nights as if they came from 20 strangers and the same numbers give p = 0.08, because the large differences between patients drown the difference between drugs. <a href="student-t.html#shortcut">Student’s t</a> works through both.</p>
+</section>
+
+<!-- 3 -->
+<section id="shuffle">
+  <div class="secnum">03</div>
+  <h2>One test behind the names</h2>
+  <p>If you forget every name in that table, you can still test almost anything in its “difference” and “relationship” columns. This is the recipe from <a href="permutation-tests.html">Shuffling to Test</a>: compute a number that would be large if something were going on, shuffle whatever would be arbitrary if nothing were, and see how often the shuffled data do as well as the real data. The computer scientist Allen Downey puts it bluntly: there is only one test.</p>
+  <p>The named tests are shortcuts. Each replaces the pile of shuffles with a curve worked out in advance. Pick a dataset, run the shuffles, and compare the two.</p>
+
+  <div class="widget">
+    <p class="widget-title">Six tests, one machine</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Dataset">
+        <button class="btn on" data-sh="btn" aria-pressed="true">buttons</button>
+        <button class="btn" data-sh="sleep" aria-pressed="false">sleep</button>
+        <button class="btn" data-sh="plants" aria-pressed="false">plants</button>
+        <button class="btn" data-sh="sons" aria-pressed="false">sons</button>
+        <button class="btn" data-sh="ranks" aria-pressed="false">ranks</button>
+        <button class="btn" data-sh="tiny" aria-pressed="false">tiny table</button>
+      </div>
+    </div>
+    <p class="cap" id="shWhat"></p>
+    <canvas id="shChart" style="height:290px" role="img" aria-label="Histogram of the test statistic over many shuffles of the chosen dataset, with the named test's curve drawn over it and a vertical line at the value from the real data."></canvas>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--ink-3);opacity:.6"></i><span>shuffled data</span></span>
+      <span><i class="sw line" style="border-color:var(--ink)"></i><span>the named test’s curve</span></span>
+      <span><i class="sw line" style="border-color:var(--accent)"></i><span>real data</span></span>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="shMany">Shuffle 5,000 times</button>
+      <button class="btn" id="shOne">Just once</button>
+      <button class="btn" id="shClear">Clear</button>
+    </div>
+    <div class="readout" id="shRead" aria-live="polite"></div>
+  </div>
+
+  <p>For five of the six, the curve and the shuffles tell the same story. The tiny table is the exception: 0 clicks from 20 visitors against 4 from 20. The curve says p = 0.035, which many people would call significant. The shuffles say about 0.11. With only four clicks to deal out there are just five possible results, and no smooth curve can describe five bars. When the two disagree like this, trust the shuffle. Here the full list of shuffles has a name of its own, <strong>Fisher’s exact test</strong>.</p>
+
+  <div class="table-wrap">
+    <table class="summary">
+      <thead><tr><th>Named test</th><th>What to shuffle</th><th>Number to compute</th><th>Curve that replaces it</th></tr></thead>
+      <tbody>
+        <tr><td>paired t</td><td>flip the sign of each pair’s difference</td><td>average difference</td><td>Student’s t</td></tr>
+        <tr><td>two-sample t</td><td>group labels</td><td>gap between averages</td><td>Student’s t</td></tr>
+        <tr><td>Mann–Whitney</td><td>group labels, on ranks</td><td>sum of one group’s ranks</td><td>bell curve</td></tr>
+        <tr><td>ANOVA</td><td>labels of all the groups</td><td>F</td><td>F distribution</td></tr>
+        <tr><td>χ² for a table</td><td>which person got which outcome</td><td>χ²</td><td>chi-square</td></tr>
+        <tr><td>Fisher’s exact</td><td>the same, listing every possibility</td><td>one cell of the table</td><td>none needed</td></tr>
+        <tr><td>McNemar</td><td>flip a coin for each person who changed</td><td>changes one way minus the other</td><td>chi-square</td></tr>
+        <tr><td>slope or correlation</td><td>the y values</td><td>slope or r</td><td>Student’s t</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>So you never have to be stuck for a test. If your number is an odd one, such as the gap between two medians or the longest streak, there may be no named test for it at all, and the shuffle works just the same.</p>
+</section>
+
+<!-- 4 -->
+<section id="breaks">
+  <div class="secnum">04</div>
+  <h2>When the shuffle fools you</h2>
+  <p>A shuffle is fair only if the things you shuffle really would be interchangeable when nothing is going on. Statisticians call this <strong>exchangeability</strong>. The commonest way to break it is to shuffle things that come in clumps.</p>
+  <p>Suppose ten clinics join a trial. Five are picked at random to use a new treatment, five carry on as before, and ten patients are measured in each. That looks like 100 observations. But patients of one clinic share doctors, equipment and neighborhood, so they resemble each other. In the simulation below the treatment does <em>nothing</em>, so every “significant” result is a false alarm. An honest test should raise one about 5% of the time.</p>
+
+  <div class="widget">
+    <p class="widget-title">Shuffle patients, or shuffle clinics?</p>
+    <div class="controls">
+      <label class="ctrl">how much patients of one clinic resemble each other <input type="range" id="clR" min="0" max="50" step="5" value="20"><output id="clROut"></output></label>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="clMany">Run 500 useless trials</button>
+      <button class="btn" id="clOne">Just one</button>
+    </div>
+    <canvas id="clChart" style="height:350px" role="img" aria-label="Top: the most recent simulated trial, ten columns of ten patients, five clinics treated and five not. Bottom: the share of trials that gave a false alarm when patients were shuffled and when whole clinics were shuffled, against the promised 5%."></canvas>
+    <div class="legend">
+      <span><i class="sw dot" style="background:var(--cat-1)"></i><span>clinics with the new treatment</span></span>
+      <span><i class="sw dot" style="background:var(--cat-2)"></i><span>clinics without</span></span>
+    </div>
+    <div class="readout" id="clRead" aria-live="polite"></div>
+  </div>
+
+  <p>At 20% (a fifth of all the variation is between clinics), shuffling patients raises a false alarm in about one useless trial in four. Shuffling whole clinics keeps the promise at every setting, because clinics are what was assigned at random. A t-test on the 100 patients would be fooled in the same way. The rule is short: <strong>shuffle what was randomized</strong>.</p>
+  <p>Three more limits:</p>
+  <ul>
+    <li><strong>Unequal spreads.</strong> If one group is much more variable than another and the group sizes differ, the groups aren’t interchangeable even when their averages match. Use Welch’s version of the t-test or ANOVA; see <a href="anova.html#misleads">When it misleads</a>.</li>
+    <li><strong>Too few to shuffle.</strong> Three against three can be split only 20 ways, so a two-sided p-value can never be below 2 in 20, or 0.10, whatever the data say.</li>
+    <li><strong>It only tests.</strong> A shuffle says whether chance could do it, not how big the effect is. For the size, <a href="bootstrap.html">resample</a> instead of shuffling and report an interval.</li>
+  </ul>
+</section>
+
+<!-- 5 -->
+<section id="checklist">
+  <div class="secnum">05</div>
+  <h2>Before you trust a result</h2>
+  <p>Picking the right test is the easy part. A flawless t-test on a bad sample gives a precise answer to the wrong question. Most wrong conclusions in this series came from somewhere else, so run through this list for your own results and for the ones you read about.</p>
+  <ol class="facts">
+    <li><strong>Who is missing from the sample?</strong> If the data left out the planes that were shot down, no test will notice, and more data won’t help. <a href="selection-bias.html">Who’s Missing?</a></li>
+    <li><strong>What is one independent observation?</strong> Count what was sampled or randomized: clinics, not patients; people, not clicks.</li>
+    <li><strong>Could it be a confounder?</strong> Without random assignment, something else may be driving both sides, and it can even reverse the result. <a href="simpsons-paradox.html">Simpson’s paradox</a>, <a href="multiple-regression.html">Multiple regression</a></li>
+    <li><strong>Was the study big enough?</strong> With low power, “no significant difference” means little, and the effects that do reach significance are exaggerated. <a href="power.html">Power and Sample Size</a></li>
+    <li><strong>How many things were tried?</strong> Twenty tests of nothing give about one “discovery”. Ask how many outcomes, subgroups and cut-offs came before this one. <a href="forking-paths.html">The Garden of Forking Paths</a></li>
+    <li><strong>Were the cases picked for being extreme?</strong> The worst schools and the sickest patients tend to improve anyway. <a href="regression-to-mean.html">Regression to the mean</a></li>
+    <li><strong>How big is the effect?</strong> A tiny p-value can belong to a trivial difference. Look for the interval. <a href="confidence-intervals.html">Confidence Intervals</a></li>
+    <li><strong>Is the p-value being read backwards?</strong> It is the chance of data like these if nothing is going on, not the chance that nothing is going on. <a href="p-values.html#not">p-values</a>, <a href="prosecutors-fallacy.html">The Prosecutor’s Fallacy</a></li>
+  </ol>
+  <p>The first five are settled before the data arrive, which is why a statistician is worth more before a study than after it. The <a href="polio-trial.html">1954 polio vaccine trial</a> shows what it looks like when they are settled well.</p>
+</section>
+
+<!-- 6 -->
+<section id="uses">
+  <div class="secnum">06</div>
+  <h2>Ten cases</h2>
+  <p>Out in the world, nobody hands you the name of the test. Here are ten situations. For each, ask what the question is and what one observation is, then choose.</p>
+
+  <div class="widget">
+    <div class="quiz" id="quiz"></div>
+    <div class="readout" id="quizScore" style="margin-top:10px" aria-live="polite"></div>
+  </div>
+
+  <p>Sources: the idea that there is only one test is from Allen Downey, <a href="https://allendowney.blogspot.com/2011/05/there-is-only-one-test.html">“There is only one test!”</a> (2011). Jonas Kristoffer Lindeløv’s <a href="https://lindeloev.github.io/tests-as-linear/">“Common statistical tests are linear models”</a> (2019) shows a second way to unite the named tests, as regressions. The sleep data are from A. R. Cushny and A. R. Peebles (1905), as used by Student in “The probable error of a mean”, <i>Biometrika</i> 6 (1908). The plant weights are the PlantGrowth data that come with R, from A. J. Dobson, <i>An Introduction to Statistical Modelling</i> (1983). The heights are Francis Galton’s, as transcribed by J. A. Hanley, “‘Transmuting’ women into men”, <i>The American Statistician</i> 58 (2004). The button test, the tiny table, the clinics and the ten cases are invented.</p>
+  <p>This is the last page of the statistics series. It began with <a href="is-it-real.html">one question</a>: is that pattern real, or could chance have made it? Every tool here is a way of asking it carefully. For the chance side of the story, the companion guide is <a href="../probability/field-guide.html"><strong>A Field Guide to Distributions</strong></a>.</p>
+</section>
+</main>
+
+<script src="../assets/explainer.js"></script>
+<script src="../assets/datasets.js"></script>
+<script>
+(function(){
+'use strict';
+const {$, $$, C, clamp, MONO, RM, fit, redraws, setH, bindRange, pressSeg, cax, dot, vline, hline, seg, txt, panelTitle, tagAt, roundRect, rng, gauss, comma, ibeta, lgam, Phi, phi, emptyNote} = XP.lib;
+const {SLEEP_D1, SLEEP_D2, SONS} = XP.data;
+
+/* ---------- data ---------- */
+/* PlantGrowth (R datasets; Dobson 1983) */
+const PG = [
+  [4.17, 5.58, 5.18, 6.11, 4.50, 4.61, 5.17, 4.53, 5.33, 5.14],
+  [4.81, 4.17, 4.41, 3.59, 5.87, 3.83, 6.03, 4.89, 4.32, 4.69],
+  [6.31, 5.12, 5.54, 5.50, 5.37, 5.29, 4.92, 6.15, 5.80, 5.26]
+];
+/* the same 30 sons as on "Is the slope real?" */
+const P30 = (() => { const R = rng(36), I = new Set(); while (I.size < 30) I.add(Math.floor(R() * SONS.length)); return [...I].map(i => ({x: SONS[i].mp, y: SONS[i].h})); })();
+const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+function shuf(a){ for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+/* ---------- hero ---------- */
+(function(){
+  const cv = $('#heroChart'), hint = $('#heroHint'), go = $('#heroGo');
+  const NAME = {t: 'paired t-test', chi: 'χ² test', f: 'ANOVA', slope: 'slope test'};
+  const P = [
+    {a: 'chi', t: 'button clicks', q: '1,000 visitors saw each button. Do the colors get different click rates?', p: '0.18'},
+    {a: 't', t: 'sleep on two drugs', q: 'the same 10 patients tried both drugs. Does one give more extra sleep?', p: '0.003'},
+    {a: 'f', t: 'plant weights', q: '30 plants, three growing conditions. Do the average weights differ?', p: '0.016'},
+    {a: 'slope', t: 'sons and parents', q: '30 families. Do taller parents have taller sons?', p: '0.011'}
+  ];
+  const pick = [null, null, null, null];
+  let cur = 0, done = false, box = [];
+  function say(){
+    if (done) {
+      const k = pick.filter((v, i) => v === P[i].a).length, any = pick.some(Boolean);
+      hint.innerHTML = (any ? `<b>${k} of 4.</b> ` : '') + 'Yes/no answers in groups: χ². The same people twice: paired t. A number in three or more groups: ANOVA. A number against a number: a slope.';
+    } else hint.textContent = `Picture ${cur + 1}: ${P[cur].q}`;
+    go.disabled = done || pick.some(v => !v);
+    $$('[data-ht]').forEach(b => { b.disabled = done; b.classList.toggle('on', !done && pick[cur] === b.dataset.ht); });
+  }
+  function draw(){
+    const {ctx, w, h} = fit(cv), g = 12, bw = (w - g) / 2, bh = (h - g) / 2;
+    const acc = C('--accent'), i2 = C('--ink-2'), i3 = C('--ink-3'), line = C('--line'), gold = C('--gold');
+    box = [];
+    P.forEach((o, i) => {
+      const x = (i % 2) * (bw + g), y = (i > 1 ? 1 : 0) * (bh + g);
+      box.push({x, y, w: bw, h: bh});
+      const on = !done && i === cur;
+      roundRect(ctx, x + 1, y + 1, bw - 2, bh - 2, 10); ctx.strokeStyle = on ? gold : line; ctx.lineWidth = on ? 2 : 1; ctx.stroke();
+      txt(ctx, `${i + 1} ${o.t}`, x + 10, y + 10, i2);
+      const L = x + 16, Rr = x + bw - 16, T = y + 36, B = y + bh - 50, xc = (L + Rr) / 2;
+      if (i === 0) {
+        [[.05, 'gray', '5.0%'], [.064, 'orange', '6.4%']].forEach(([v, n, s], k) => {
+          const cx = L + (Rr - L) * (k ? .7 : .3), bh2 = v / .075 * (B - T);
+          ctx.fillStyle = acc; ctx.globalAlpha = k ? 1 : .5; ctx.fillRect(cx - 18, B - bh2, 36, bh2); ctx.globalAlpha = 1;
+          txt(ctx, s, cx, B - bh2 - 14, i2, 'center'); txt(ctx, n, cx, B + 5, i3, 'center');
+        });
+        hline(ctx, L, Rr, B, i3);
+      } else if (i === 1) {
+        const ys = v => B - (v + 2) / 8 * (B - T), a = L + (Rr - L) * .25, b = L + (Rr - L) * .75;
+        SLEEP_D1.forEach((v, k) => { seg(ctx, a, ys(v), b, ys(SLEEP_D2[k]), acc, 1.2, null, .5); ctx.fillStyle = acc; dot(ctx, a, ys(v), 3); dot(ctx, b, ys(SLEEP_D2[k]), 3); });
+        txt(ctx, 'drug 1', a, B + 5, i3, 'center'); txt(ctx, 'drug 2', b, B + 5, i3, 'center');
+      } else if (i === 2) {
+        const ys = v => B - (v - 3.4) / 3.1 * (B - T);
+        PG.forEach((gr, k) => { const cx = L + (Rr - L) * (k + .5) / 3;
+          ctx.fillStyle = acc; gr.forEach((v, j) => dot(ctx, cx + ((j * 7) % 10 - 4.5) * 1.6, ys(v), 2.8));
+          hline(ctx, cx - 14, cx + 14, ys(mean(gr)), C('--ink'), 2); txt(ctx, 'ABC'[k], cx, B + 5, i3, 'center'); });
+      } else {
+        const xs = v => L + (v - 64) / 8.5 * (Rr - L), ys = v => B - (v - 61.5) / 14 * (B - T);
+        ctx.fillStyle = acc; P30.forEach(p => dot(ctx, xs(p.x), ys(p.y), 2.8));
+        hline(ctx, L, Rr, B, i3); txt(ctx, 'parents’ height', xc, B + 5, i3, 'center');
+      }
+      const yb = y + bh - 24;
+      if (done) {
+        const ok = pick[i] === o.a, tx = `${NAME[o.a]}, p = ${o.p}`;
+        txt(ctx, (pick[i] ? (ok ? '✓ ' : '✗ ') : '') + tx, xc, yb, pick[i] ? C(ok ? '--one' : '--zero') : C('--ink'), 'center', (bw < 190 ? '10px ' : '12px ') + MONO);
+      } else txt(ctx, pick[i] ? NAME[pick[i]] : '?', xc, yb, pick[i] ? gold : i3, 'center', '12px ' + MONO);
+    });
+  }
+  const upd = () => { say(); draw(); };
+  cv.addEventListener('click', e => {
+    if (done) return;
+    const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    const k = box.findIndex(b => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
+    if (k >= 0) { cur = k; upd(); }
+  });
+  $$('[data-ht]').forEach(b => b.addEventListener('click', () => {
+    pick[cur] = b.dataset.ht;
+    const nx = [1, 2, 3].map(k => (cur + k) % 4).find(k => !pick[k]);
+    if (nx !== undefined) cur = nx;
+    upd();
+  }));
+  const reveal = () => { done = true; $('#heroSkip').hidden = true; upd(); };
+  go.addEventListener('click', reveal); $('#heroSkip').addEventListener('click', reveal);
+  upd(); redraws.push(draw);
+})();
+
+/* ---------- 1. ★ decision tree ---------- */
+(function(){
+  /* leaf: [option text, map label, {n name, u use, s shuffle version, f shortcut, w watch out, l [[href, title]…]}] */
+  const leaf = (opt, lab, n, u, s, f, w, ...l) => ({opt, lab, card: {n, u, s, f, w, l}});
+  const PT = ['permutation-tests.html', 'Shuffling to Test'], ST = ['student-t.html#shortcut', 'Student’s t'], CH = ['chi-square-tests.html#tables', 'Chi-Square Tests'];
+  const TREE = {q: 'What do you want to know?', kids: [
+    {opt: 'Is there a difference?', lab: 'difference', q: 'What is each observation?', kids: [
+      {opt: 'A number, such as hours or weight', lab: 'numbers', q: 'What are you comparing?', kids: [
+        leaf('One group with a claimed value', 'one-sample t', 'One-sample t-test', 'Does the average of one group differ from a value someone claimed?', 'Subtract the claimed value, then flip each remainder’s sign at random.', 'average gap ÷ its standard error, against Student’s t', 'Small, skewed samples: both the curve and the sign flips assume rough symmetry.', ST),
+        leaf('The same people or things, measured twice', 'paired t', 'Paired t-test', 'Did the same units change, or respond differently to two treatments?', 'Flip the sign of each pair’s difference at random.', 'average difference ÷ its standard error, against Student’s t', 'Don’t analyze pairs as two separate groups. You would throw away the pairing.', ST, PT),
+        leaf('Two separate groups', 'Welch’s t', 'Two-sample t-test (Welch’s)', 'Do the averages of two unrelated groups differ?', 'Deal the group labels out at random.', 'gap between averages ÷ its standard error, against Student’s t', 'Wild outliers can hide a real gap. Look at the data first; consider ranks.', ST, PT),
+        leaf('Three or more groups', 'ANOVA', 'ANOVA (F test)', 'Do several group averages differ at all?', 'Deal all the group labels out at random and recompute F.', 'spread between groups ÷ spread within groups, against the F curve', 'It doesn’t say which groups differ. Follow up with corrected comparisons.', ['anova.html', 'ANOVA'])]},
+      {opt: 'A rank or rating, or numbers with wild outliers', lab: 'ranks', q: 'What are you comparing?', kids: [
+        leaf('The same people or things, twice', 'signed-rank', 'Wilcoxon signed-rank test', 'A paired comparison that one huge difference can’t dominate.', 'Rank the differences by size, then flip their signs at random.', 'sum of the ranks of the gains, against a bell curve', 'With fewer than 6 pairs, a two-sided p-value can’t get below 0.05.', PT),
+        leaf('Two separate groups', 'Mann–Whitney', 'Mann–Whitney test', 'Do values in one group tend to be higher than in the other?', 'Replace values by ranks, then deal the labels out at random.', 'rank sum of one group, against a bell curve', 'It is not strictly a test of medians: groups with the same median can still differ.', PT),
+        leaf('Three or more groups', 'Kruskal–Wallis', 'Kruskal–Wallis test', 'ANOVA’s question, asked of ranks.', 'Replace values by ranks, then deal all the labels out at random.', 'spread of the average ranks, against a chi-square curve', 'Like ANOVA, it doesn’t say which groups differ.', ['anova.html', 'ANOVA'])]},
+      {opt: 'Yes/no, or one of several kinds', lab: 'yes/no, kinds', q: 'What do the counts look like?', kids: [
+        leaf('One set of counts against a theory', 'χ² fit', 'χ² goodness of fit', 'Do the counts match what a theory predicts: fair dice, 3 : 1 peas?', 'Nothing to shuffle: simulate counts from the theory itself.', 'Σ (observed − expected)² ÷ expected, against a chi-square curve', 'Use counts, never percentages.', ['chi-square-tests.html#fit', 'Chi-Square Tests']),
+        leaf('Counts for two or more separate groups', 'χ² table', 'χ² test for a table', 'Do the groups have different rates? With two groups and yes/no it is the two-proportion z-test.', 'Deal the outcomes out to people at random.', 'Σ (observed − expected)² ÷ expected, against a chi-square curve', 'One count per person. Expected counts below about 5 call for the exact version.', CH, PT),
+        leaf('The same, but only a handful of cases', 'Fisher’s exact', 'Fisher’s exact test', 'A table of counts too small for the χ² curve.', 'This is the shuffle, with every possible deal listed instead of sampled.', 'none needed; the tea test, 1 in 70, is one', 'With very few cases, even a large effect can fail to reach significance.', ['permutation-tests.html#tea', 'The tea test'], ['chi-square-tests.html#breaks', 'When χ² breaks']),
+        leaf('The same people, asked twice', 'McNemar', 'McNemar’s test', 'Did more people switch from no to yes than from yes to no?', 'Flip a coin for each person who switched.', '(switches one way − the other)² ÷ all switches, against a chi-square curve', 'People who didn’t change carry no information here, however many there are.', ['permutation-tests.html#flips', 'Sign flips for paired data'])]}]},
+    {opt: 'Is there a relationship?', lab: 'relationship', q: 'What are you trying to explain?', kids: [
+      leaf('A number that rises or falls in a straight line', 'slope test', 'Correlation or slope test', 'Does y change steadily with x?', 'Shuffle the y values, so each x meets a random y.', 'slope ÷ its standard error, against Student’s t', 'Plot it first. A curve or a single outlier can make r meaningless.', ['slope-inference.html', 'Is the slope real?'], ['correlation.html', 'Correlation']),
+      leaf('Something that rises, but not in a straight line', 'Spearman', 'Spearman’s rank correlation', 'Does y tend to go up when x does, whatever the shape?', 'Replace both by ranks, then shuffle one of them.', 'the correlation of the ranks, against Student’s t', 'It misses relationships that go up and then down.', ['correlation.html#what-r-hides', 'What r hides']),
+      leaf('A number, with something else held constant', 'multiple reg.', 'Multiple regression', 'Does x still matter among cases with the same z?', 'Shuffle what the other inputs leave unexplained.', 'coefficient ÷ its standard error, against Student’s t', 'It can only hold constant what you measured.', ['multiple-regression.html', 'Multiple regression'], ['simpsons-paradox.html', 'Simpson’s paradox']),
+      leaf('A yes/no outcome', 'logistic reg.', 'Logistic regression', 'How does the chance of a yes change with x?', 'Shuffle the yeses and noes.', 'coefficient ÷ its standard error, against a bell curve', 'Coefficients are odds ratios, not ratios of chances.', ['logistic-regression.html', 'Logistic regression'], ['challenger.html', 'The Challenger O-rings']),
+      leaf('A count of events', 'Poisson reg.', 'Poisson regression', 'How does the rate of events change with x?', 'Shuffle the counts.', 'coefficient ÷ its standard error, against a bell curve', 'Real counts are often lumpier than Poisson. Check for overdispersion.', ['glm.html#poisson-regression', 'Generalized linear models'])]},
+    {opt: 'How big is it?', lab: 'how big', q: 'What are you estimating?', kids: [
+      leaf('An average, a proportion or a gap between two', 'confidence int.', 'Confidence interval', 'A range of values that fit the data.', 'Resample the data with replacement (the bootstrap), which measures wobble instead of testing.', 'estimate ± about 2 standard errors', 'The 95% describes the method, not this one interval.', ['confidence-intervals.html', 'Confidence Intervals']),
+      leaf('Anything else: a median, a ratio, a ranking', 'bootstrap', 'The bootstrap', 'How much would this number wobble if you collected the data again?', 'Resample the data with replacement and recompute, thousands of times.', 'often none exists', 'Poor for extremes such as the maximum, and for very small samples.', ['bootstrap.html', 'The Bootstrap']),
+      leaf('Many groups at once, some of them small', 'shrinkage', 'Shrinkage', 'Better estimates for players, hospitals or counties with little data each.', 'No shuffle: each group is pulled toward the overall average.', 'overall average + (share kept) × (group’s gap from it)', 'Unusual groups are undersold, because each is assumed to be ordinary.', ['shrinkage.html', 'Shrinkage'])]},
+    {opt: 'How likely is a claim?', lab: 'how likely', q: 'What kind of claim?', kids: [
+      leaf('A yes/no fact: ill or not, guilty or not', 'Bayes’ theorem', 'Bayes’ theorem', 'Turn “how often would a sick person test positive?” into “how likely is this positive person to be sick?”', 'Imagine 1,000 people, sort them, and count.', 'odds before × strength of the evidence = odds after', 'Forgetting the base rate is the classic mistake.', ['bayes-theorem.html', 'Bayes’ Theorem']),
+      leaf('A claim about an unknown number', 'posterior', 'Posterior and credible interval', 'How likely is it that orange is better, or that the rate is above 5%?', 'Draw worlds from the prior and keep the ones that reproduce your data.', 'the beta–binomial rule for rates; MCMC when no formula exists', 'The answer depends on the prior. Say which one you used.', ['updating-beliefs.html', 'Updating Beliefs'], ['credible-intervals.html', 'Credible Intervals'], ['mcmc.html', 'MCMC'])]},
+    {opt: 'Which model is better?', lab: 'which model', q: 'Better at what?', kids: [
+      leaf('Predicting data it hasn’t seen', 'cross-validation', 'Cross-validation', 'Which model will do best on new cases?', 'Deal the data into parts at random; fit on all but one, score on the one left out.', 'none needed', 'Never judge a model by its fit to the data it was trained on.', ['overfitting.html#cross-validation', 'Overfitting']),
+      leaf('Explaining the data I have', 'Bayes factor', 'Bayes factor', 'Which of two explanations made these data more likely?', 'Simulate data from each model and see how often each produces yours.', 'chance of the data under one model ÷ under the other', 'Sensitive to how vague each model’s prior is.', ['model-comparison.html', 'Comparing Models'])]}
+  ]};
+  const leaves = [], nodes = [];
+  (function walk(n, path){
+    n.path = path; nodes.push(n);
+    if (n.kids) { n.kids.forEach((k, i) => walk(k, path.concat(i))); n.row = (n.kids[0].row + n.kids[n.kids.length - 1].row) / 2; }
+    else { n.row = leaves.length; leaves.push(n); }
+  })(TREE, []);
+  let path = [];
+  const at = p => p.reduce((n, i) => n.kids[i], TREE);
+  const box = $('#trBox'), crumbs = $('#trPath'), cv = $('#trMap');
+  function render(focus){
+    const n = at(path);
+    crumbs.innerHTML = path.length ? '<button class="linkbtn" data-cr="0">start over</button>' + path.map((_, i) => {
+      const o = at(path.slice(0, i + 1)).opt;
+      return ' › ' + (i < path.length - 1 ? `<button class="linkbtn" data-cr="${i + 1}">${o}</button>` : o);
+    }).join('') : 'Two or three questions to a tool.';
+    if (n.kids) box.innerHTML = `<p class="tq" tabindex="-1">${n.q}</p><div class="topts">` + n.kids.map((k, i) => `<button class="btn" data-op="${i}">${k.opt}</button>`).join('') + '</div>';
+    else {
+      const c = n.card;
+      box.innerHTML = `<div class="tcard"><h3 class="tq" tabindex="-1">${c.n}</h3><p>${c.u}</p><dl><dt>By simulation</dt><dd>${c.s}</dd><dt>Shortcut</dt><dd>${c.f}</dd><dt>Watch out</dt><dd>${c.w}</dd></dl>` +
+        `<p>Read more: ${c.l.map(([h, t]) => `<a href="${h}">${t}</a>`).join(' · ')}</p></div>`;
+    }
+    $$('[data-op]', box).forEach(b => b.addEventListener('click', () => { path = path.concat(+b.dataset.op); render(true); }));
+    $$('[data-cr]', crumbs).forEach(b => b.addEventListener('click', () => { path = path.slice(0, +b.dataset.cr); render(true); }));
+    if (focus) $('.tq', box).focus({preventScroll: true});
+    draw();
+  }
+  const TOP = 16;
+  const rh = h => (h - TOP * 2) / (leaves.length - 1);
+  function draw(){
+    const {ctx, w, h} = fit(cv), nar = w < 560, r = rh(h);
+    const acc = C('--accent'), ink = C('--ink'), i2 = C('--ink-2'), i3 = C('--ink-3');
+    const LX = w - (nar ? 122 : 170), X = nar ? [6, 46, 122] : [12, w * .2, w * .46];
+    const px = n => n.card ? LX : X[n.path.length], py = n => TOP + n.row * r;
+    const on = n => n.path.every((v, i) => path[i] === v);
+    const under = n => path.every((v, i) => n.path[i] === v);
+    const link = (a, b, hot) => { const x0 = px(a), y0 = py(a), x1 = px(b), y1 = py(b), m = Math.min(x0 + (nar ? 26 : 60), (x0 + x1) / 2 + 20);
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.bezierCurveTo(m, y0, x0 + (m - x0) * .4, y1, m + (nar ? 8 : 20), y1); ctx.lineTo(x1, y1);
+      ctx.strokeStyle = hot ? acc : i3; ctx.lineWidth = hot ? 2.5 : 1; ctx.globalAlpha = hot ? 1 : under(b) ? .6 : .2; ctx.stroke(); ctx.globalAlpha = 1; };
+    [false, true].forEach(hot => nodes.forEach(n => (n.kids || []).forEach(k => { if (on(k) === hot) link(n, k, hot); })));
+    nodes.forEach(n => {
+      const hot = on(n), lit = hot || under(n);
+      ctx.fillStyle = hot ? acc : i3; ctx.globalAlpha = lit ? 1 : .45; dot(ctx, px(n), py(n), n.card ? 3.5 : 4.5); ctx.globalAlpha = 1;
+      if (n.card) { ctx.globalAlpha = lit ? 1 : .5; txt(ctx, n.lab, LX + 9, py(n), hot ? acc : lit ? ink : i2, 'left', (hot ? 'bold ' : '') + '12px ' + MONO, 'middle'); ctx.globalAlpha = 1; }
+      else if (n.lab) tagAt(ctx, nar ? n.lab.split(',')[0] : n.lab, px(n), py(n) - 19, hot ? acc : lit ? i2 : i3, 0, w);
+    });
+  }
+  cv.addEventListener('click', e => {
+    const b = cv.getBoundingClientRect(), k = clamp(Math.round((e.clientY - b.top - TOP) / rh(b.height)), 0, leaves.length - 1);
+    if (e.clientX - b.left < b.width - (b.width < 560 ? 132 : 185)) return;
+    path = leaves[k].path.slice(); render(false);
+  });
+  render(false); redraws.push(draw);
+})();
+
+/* ---------- 3. six tests, one machine ---------- */
+(function(){
+  const cv = $('#shChart'), rd = $('#shRead'), CAP = 5000;
+  const tpdf = df => t => Math.exp(lgam((df + 1) / 2) - lgam(df / 2) - .5 * Math.log(df * Math.PI) - (df + 1) / 2 * Math.log(1 + t * t / df));
+  const tp = (t, df) => ibeta(df / (df + t * t), df / 2, .5), zp = z => 2 * (1 - Phi(Math.abs(z)));
+  /* z for a 2×2 table: c clicks among 2n visitors, b of them in the second group */
+  const tab = (n, c) => { const p = c / (2 * n), se = Math.sqrt(p * (1 - p) * 2 / n); return {z: b => (2 * b - c) / n / se, step: 2 / n / se,
+    deal: () => { let b = 0; for (let i = 0; i < c; i++) if (Math.random() < (n - b) / (2 * n - i)) b++; return b; }}; };
+  const A = tab(1000, 114), T = tab(20, 4);
+  const df = SLEEP_D2.map((v, i) => v - SLEEP_D1[i]);
+  const t1 = a => { const m = mean(a), s2 = a.reduce((s, v) => s + (v - m) ** 2, 0) / (a.length - 1); return m / Math.sqrt(s2 / a.length); };
+  const flat = PG.flat(), gm = mean(flat), sst = flat.reduce((s, v) => s + (v - gm) ** 2, 0);
+  const F = a => { let b = 0; for (let g = 0; g < 3; g++) b += 10 * (mean(a.slice(g * 10, g * 10 + 10)) - gm) ** 2; return b / 2 / ((sst - b) / 27); };
+  const X = P30.map(p => p.x), Y = P30.map(p => p.y), mx = mean(X), my = mean(Y);
+  const sxx = X.reduce((s, v) => s + (v - mx) ** 2, 0), syy = Y.reduce((s, v) => s + (v - my) ** 2, 0);
+  const slopeT = y => { const r = X.reduce((s, v, i) => s + (v - mx) * (y[i] - my), 0) / Math.sqrt(sxx * syy); return r * Math.sqrt(28 / (1 - r * r)); };
+  const two = PG[1].concat(PG[2]), ord = two.slice().sort((a, b) => a - b), rk = two.map(v => ord.indexOf(v) + 1), sdW = Math.sqrt(175);
+  const W = a => (a.slice(10).reduce((s, v) => s + v, 0) - 105) / sdW;
+  const D = {
+    btn: {what: 'Two buttons, 50 and 64 clicks from 1,000 visitors each. Shuffle which visitors clicked.', test: 'χ² test', stat: 'z = √χ²', obs: A.z(64), gen: () => A.z(A.deal()), bw: A.step, pdf: phi, p: zp, m: 4},
+    sleep: {what: 'Ten patients, two drugs each. Flip the sign of each patient’s difference.', test: 'paired t-test', stat: 't', obs: t1(df), gen: () => t1(df.map(v => Math.random() < .5 ? v : -v)), k: 12, pdf: tpdf(9), p: t => tp(t, 9), m: 5.4},
+    plants: {what: 'Thirty plants, three conditions. Deal the 30 weights back out at random.', test: 'ANOVA', stat: 'F', obs: F(flat), gen: () => F(shuf(flat.slice())), one: true, pdf: f => Math.pow(1 + 2 * f / 27, -14.5), p: f => Math.pow(1 + 2 * f / 27, -13.5), m: 8.5, ym: 1.1},
+    sons: {what: 'Thirty sons and their parents. Shuffle the sons’ heights.', test: 'slope test', stat: 't', obs: slopeT(Y), gen: () => slopeT(shuf(Y.slice())), k: 9, pdf: tpdf(28), p: t => tp(t, 28), m: 4.6},
+    ranks: {what: 'Two of the plant groups (treatment 1 and treatment 2), with weights replaced by ranks 1 to 20. Deal the ranks out at random.', test: 'Mann–Whitney test', stat: 'rank sum, as z', obs: W(rk), gen: () => W(shuf(rk.slice())), bw: 1 / sdW, pdf: phi, p: zp, m: 4},
+    tiny: {what: 'Two buttons, 0 and 4 clicks from 20 visitors each. Shuffle which visitors clicked.', test: 'χ² test', stat: 'z = √χ²', obs: T.z(4), gen: () => T.z(T.deal()), bw: T.step, pdf: phi, p: zp, m: 4}
+  };
+  Object.values(D).forEach(d => { if (d.one) d.bw = d.obs / 14; else if (d.k) d.bw = d.obs / (d.k + .5); d.c = new Map(); d.n = 0; d.hit = 0; });
+  let id = 'btn', run = 0;
+  const bin = (d, v) => d.one ? Math.floor(v / d.bw) : Math.round(v / d.bw);
+  function add(d, k){ for (; k > 0 && d.n < CAP; k--) { const v = d.gen(), b = bin(d, v); d.c.set(b, (d.c.get(b) || 0) + 1); d.n++; if (Math.abs(v) >= Math.abs(d.obs) - 1e-9) d.hit++; } }
+  const fp = p => p < .01 ? p.toFixed(4) : p.toFixed(3);
+  function say(){
+    const d = D[id];
+    $('#shWhat').textContent = d.what;
+    rd.innerHTML = (d.n ? `<b>${comma(d.n)}</b> shuffle${d.n > 1 ? 's' : ''}: ${comma(d.hit)} at least as far out as the real data` + (d.n >= 500 ? `, p ≈ <b>${fp(d.hit / d.n)}</b>` : '') + '. ' : `Real data: ${d.stat} = ${d.obs.toFixed(2)}. `) +
+      `The ${d.test}’s curve gives p = <b>${fp(d.p(d.obs))}</b>.`;
+  }
+  function draw(){
+    const d = D[id], {ctx, w, h} = fit(cv), i3 = C('--ink-3'), acc = C('--accent');
+    const Ax = cax(ctx, w, h, {xmin: d.one ? 0 : -d.m, xmax: d.m, ymax: d.ym || .5, left: 14, top: 30, ygrid: false, yticks: []});
+    panelTitle(ctx, d.stat + ' in shuffled data', 14, 6);
+    d.c.forEach((n, b) => {
+      const c = d.one ? (b + .5) * d.bw : b * d.bw, x0 = Math.max(Ax.X0, Ax.xs(c - d.bw / 2)), x1 = Math.min(Ax.X1, Ax.xs(c + d.bw / 2)), y = Math.max(Ax.Y1 < Ax.Y0 ? Ax.Y1 : Ax.Y0, Ax.ys(n / d.n / d.bw));
+      if (x1 <= x0) return;
+      const far = Math.abs(c) >= Math.abs(d.obs) - 1e-9, base = Ax.ys(0);
+      ctx.fillStyle = far ? acc : i3; ctx.globalAlpha = far ? .9 : .5; ctx.fillRect(x0 + .3, y, Math.max(1, x1 - x0 - (x1 - x0 > 4 ? 1 : 0)), base - y); ctx.globalAlpha = 1;
+    });
+    ctx.beginPath(); for (let i = 0; i <= 240; i++) { const x = (d.one ? 0 : -d.m) + i / 240 * (d.one ? d.m : 2 * d.m), X1 = Ax.xs(x), Yy = Ax.ys(d.pdf(x)); i ? ctx.lineTo(X1, Yy) : ctx.moveTo(X1, Yy); }
+    ctx.strokeStyle = C('--ink'); ctx.lineWidth = 1.8; ctx.stroke();
+    const yt = 34, yb = Ax.ys(0), xo = Ax.xs(d.obs);
+    vline(ctx, xo, yt, yb, acc, null, 2);
+    if (!d.one) vline(ctx, Ax.xs(-d.obs), yt, yb, acc, [4, 4], 1.2);
+    tagAt(ctx, 'real data ' + d.obs.toFixed(2), xo, yt - 14, acc, Ax.X0, Ax.X1);
+  }
+  const upd = () => { say(); draw(); };
+  $$('[data-sh]').forEach(b => b.addEventListener('click', () => { run++; id = b.dataset.sh; pressSeg('[data-sh]', 'sh', id); upd(); }));
+  $('#shOne').addEventListener('click', () => { run++; add(D[id], 1); upd(); });
+  $('#shClear').addEventListener('click', () => { run++; const d = D[id]; d.c.clear(); d.n = d.hit = 0; upd(); });
+  $('#shMany').addEventListener('click', () => {
+    const me = ++run, d = D[id];
+    if (d.n >= CAP) { d.c.clear(); d.n = d.hit = 0; }
+    if (RM) { add(d, CAP); upd(); return; }
+    (function step(){ if (me !== run) return; add(d, 80); draw(); if (d.n < CAP) requestAnimationFrame(step); else say(); })();
+  });
+  upd(); redraws.push(draw);
+})();
+
+/* ---------- 4. clinics ---------- */
+(function(){
+  const cv = $('#clChart'), K = 10, M = 10, N = K * M, SPL = [];
+  for (let m = 0; m < 1024; m++) { const s = []; for (let i = 0; i < K; i++) if (m >> i & 1) s.push(i); if (s.length === 5) SPL.push(s); }
+  let rho = .2, last = null, n = 0, fa = 0, fb = 0, run = 0;
+  function trial(){
+    const V = [], S = []; let T = 0;
+    for (let k = 0; k < K; k++) { const u = gauss() * Math.sqrt(rho); let s = 0; for (let j = 0; j < M; j++) { const v = u + gauss() * Math.sqrt(1 - rho); V.push(v); s += v; } S.push(s); T += s; }
+    const o = Math.abs(2 * (S[0] + S[1] + S[2] + S[3] + S[4]) - T) - 1e-9;   // the first five clinics are the treated ones
+    const v = V.slice(); let h = 1;
+    for (let q = 0; q < 199; q++) { let s = 0; for (let i = 0; i < N / 2; i++) { const j = i + Math.floor(Math.random() * (N - i)), t = v[i]; v[i] = v[j]; v[j] = t; s += v[i]; } if (Math.abs(2 * s - T) >= o) h++; }
+    let c = 0; SPL.forEach(a => { let s = 0; for (const i of a) s += S[i]; if (Math.abs(2 * s - T) >= o) c++; });
+    last = {V, S, pa: h / 200, pb: c / SPL.length};
+    n++; if (last.pa <= .05) fa++; if (last.pb <= .05) fb++;
+  }
+  function draw(){
+    const {ctx, w, h} = fit(cv), i2 = C('--ink-2'), i3 = C('--ink-3'), ink = C('--ink'), zero = C('--zero');
+    const L = 12, R = w - 12, T = 28, B = 196, cw = (R - L) / K, ys = v => clamp(B - (v + 3.2) / 6.4 * (B - T), T, B);
+    panelTitle(ctx, 'latest trial: ten clinics, ten patients each', L, 6);
+    hline(ctx, L, R, B + 4, C('--line'));
+    if (last) for (let k = 0; k < K; k++) {
+      const x = L + (k + .5) * cw; ctx.fillStyle = C(k < 5 ? '--cat-1' : '--cat-2'); ctx.globalAlpha = .65;
+      for (let j = 0; j < M; j++) dot(ctx, x + ((j * 7) % 10 - 4.5) * Math.min(2, cw / 14), ys(last.V[k * M + j]), 2.8);
+      ctx.globalAlpha = 1; hline(ctx, x - cw * .34, x + cw * .34, ys(last.S[k] / M), ink, 2);
+    }
+    panelTitle(ctx, 'false alarms so far', L, 218);
+    const xs = v => L + v / .6 * (R - L - 44);
+    [['shuffling patients', fa, 240], ['shuffling clinics', fb, 288]].forEach(([s, c, y]) => {
+      const p = n ? c / n : 0; txt(ctx, s, L, y, i2);
+      ctx.fillStyle = C('--line'); ctx.fillRect(L, y + 16, xs(.6) - L, 16);
+      ctx.fillStyle = p > .08 && n >= 100 ? zero : i3; ctx.fillRect(L, y + 16, xs(Math.min(p, .6)) - L, 16);
+      txt(ctx, n ? (100 * p).toFixed(n < 100 ? 0 : 1) + '%' : '', xs(.6) + 6, y + 19, ink);
+    });
+    [256, 304].forEach(y => vline(ctx, xs(.05), y - 2, y + 18, ink, null, 2)); txt(ctx, 'promised 5%', xs(.05) + 4, 330, i2);
+  }
+  function say(){
+    const f = p => p < .01 ? 'below 0.01' : '= ' + p.toFixed(2);
+    $('#clRead').innerHTML = n === 1 ? `This useless trial: shuffling patients gives p ${f(last.pa)}, shuffling clinics p ${f(last.pb)}.` :
+      `<b>${comma(n)}</b> useless trials. Shuffling patients cried wolf in <b>${(100 * fa / n).toFixed(1)}%</b>, shuffling clinics in <b>${(100 * fb / n).toFixed(1)}%</b>.`;
+  }
+  function reset(){ run++; n = fa = fb = 0; trial(); draw(); say(); }
+  $('#clOne').addEventListener('click', () => { run++; trial(); draw(); say(); });
+  $('#clMany').addEventListener('click', () => {
+    const me = ++run, end = n < 2 ? 500 : n + 500;
+    if (RM) { while (n < end) trial(); draw(); say(); return; }
+    (function step(){ if (me !== run) return; for (let i = 0; i < 10 && n < end; i++) trial(); draw(); if (n < end) requestAnimationFrame(step); else say(); })();
+  });
+  bindRange($('#clR'), $('#clROut'), v => { rho = v / 100; reset(); }, v => v + '%');
+  redraws.push(draw);
+})();
+
+/* ---------- 6. ten cases ---------- */
+(function(){
+  const Q = [
+    {s: 'Twelve runners each run 5 km in their old shoes and again in a new pair, in random order. Are the new shoes faster?',
+     o: ['Two-sample t-test on 24 times', 'Paired t-test on 12 differences', 'χ² test'], a: 1,
+     e: 'The same runners ran twice, so the unit is the runner. Taking differences removes how fast each runner is. The shuffle version flips the sign of each runner’s difference.'},
+    {s: 'A site shows three versions of its sign-up page to 2,000 visitors each and counts who signs up. Do the versions differ?',
+     o: ['χ² test on a table of counts', 'ANOVA on three averages of time spent', 'Three separate tests, then report the smallest p-value'], a: 0,
+     e: 'Each observation is a yes or no, in three separate groups: a table of counts. Reporting the best of three tests is a forking path.'},
+    {s: 'Customers rate two branches of a café from 1 to 5 stars. Do ratings tend to be higher at one of them?',
+     o: ['Mann–Whitney test', 'Paired t-test', 'Slope test'], a: 0,
+     e: 'Ratings have an order, but the step from 1 to 2 stars need not equal the step from 4 to 5. Two separate groups of ordered values: compare ranks.'},
+    {s: 'You have 80 house sales and want to report the median price and how uncertain it is.',
+     o: ['A t-test against zero', 'Mann–Whitney test', 'The bootstrap'], a: 2,
+     e: 'The question is “how big?”, not “is there a difference?”. There is no simple formula for the wobble of a median, so resample the 80 sales and recompute it.'},
+    {s: 'Predict: 5 of 6 patients recover on a drug, 1 of 6 without it. The χ² curve gives p = 0.02. What will the full list of shuffles (Fisher’s exact test) say?',
+     o: ['About 0.005', 'About 0.02 as well', 'About 0.08'], a: 2,
+     e: 'Of the 924 ways to deal 6 recoveries to 12 patients, 74 are at least this lopsided one way or the other: 74 / 924 = 0.08. With so few patients the smooth curve overstates the evidence.'},
+    {s: 'A disease affects 1 person in 1,000. Your screening test, which is wrong for 5% of healthy people, comes back positive. How worried should you be?',
+     o: ['Use a p-value: 0.05, so 95% sure', 'Use Bayes’ theorem with the 1 in 1,000 base rate', 'Use a confidence interval'], a: 1,
+     e: 'The question is how likely a claim is. Among 1,000 people there is about 1 true case and about 50 false alarms, so a positive result means roughly a 2% chance of having the disease.'},
+    {s: 'Six classrooms are drawn at random to try a new reading method and six keep the old one. There are 300 pupils. What should the shuffle deal out?',
+     o: ['The 300 pupils', 'The 12 classrooms', 'The test scores within each classroom'], a: 1,
+     e: 'Classrooms were randomized, and pupils in one classroom share a teacher. Shuffling pupils would raise far too many false alarms.'},
+    {s: 'People who drink more coffee have more heart disease, but they also smoke more. You have data on all three. What next?',
+     o: ['A slope test of heart disease on coffee alone', 'A larger sample of the same kind', 'A regression with both coffee and smoking in it'], a: 2,
+     e: 'Smoking may be a confounder. Regression compares coffee drinkers with others who smoke the same amount. More data of the same kind would only make the confounded answer more precise.'},
+    {s: 'An ANOVA on four diets, 8 people each, gives p = 0.30. Which reading is <em>wrong</em>?',
+     o: ['Differences like these are common by chance alone', 'The diets have been shown to work equally well', 'A bigger study might still find a difference'], a: 1,
+     e: 'Absence of evidence is not evidence of absence. With 8 people per diet the study had little power, so it can’t rule out differences that matter.'},
+    {s: 'A straight line and a wiggly 9th-degree curve are both fitted to last year’s sales. Which should forecast next year?',
+     o: ['The one that passes closer to last year’s points', 'The one with the smaller p-value', 'The one with the smaller error on data held out of the fit'], a: 2,
+     e: 'The wigglier curve always fits its own data at least as well. For prediction, compare errors on data the model hasn’t seen. For sales over time, hold out the latest months.'}
+  ];
+  XP.quiz(Q);
+})();
+})();
+</script>
+</body>
+</html>
